@@ -48,7 +48,227 @@ function buildPassport(){const k=val('kind'),r=rigs[k];const label={human:'че�
 function findImage(obj,depth=0){if(!obj||depth>8)return'';if(typeof obj==='string'){if(/^https?:\/\//i.test(obj)&&/\.(png|jpe?g|webp)(\?|$)/i.test(obj))return obj;return''}if(Array.isArray(obj)){for(const x of obj){const u=findImage(x,depth+1);if(u)return u}return''}if(typeof obj==='object'){for(const key of ['object_url','image_url','url','download_url','result_url','file_url']){const x=obj[key];if(typeof x==='string'&&/^https?:\/\//i.test(x))return x}for(const [k,v] of Object.entries(obj)){if(/image|media|file|result|data|message/i.test(k)){const u=findImage(v,depth+1);if(u)return u}}}return''}
 async function api(path,body){const base=val('server').replace(/\/$/,'');const key=val('accessKey');if(!base||!key)throw Error('Укажи адрес сервера и ключ доступа Киномастер.');const opts={method:body?'POST':'GET',headers:{'X-Kino-Key':key,'Accept':'application/json'}};if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}const response=await fetch(base+path,opts);const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.message||data.error||('Ошибка сервера '+response.status));return data}
 async function pollImage(chatId){const started=Date.now();while(Date.now()-started<180000){await new Promise(r=>setTimeout(r,3500));const data=await api('/api/character/image/status?chat_id='+encodeURIComponent(chatId));const url=findImage(data);if(url)return url;if(data.progress&&Array.isArray(data.progress)&&data.progress.length===0&&Date.now()-started>20000){const u=findImage(data.messages);if(u)return u}}throw Error('Сервер принял задачу, но изображение не удалось получить за 3 минуты. Проверь статус чата в SYNTX. Идентификатор чата: '+chatId)}
-async function generate(){if(!$('form').reportValidity())return;if(!val('accessKey')){setStatus('Сначала введи ключ доступа Киномастер.');return}setBusy(true);$('imageActions').classList.add('hidden');$('imageArea').className='placeholder';$('imageArea').textContent='Отправляем описание в SYNTX. Генерация может занять некоторое время…';try{const prompt=makePrompt();const submitted=await api('/api/character/image',{prompt,title:'Персонаж: '+val('name'),ai_name:val('provider'),model_type:val('model'),resolution:val('resolution'),quality:val('quality')});lastChatId=submitted.chat_uuid||submitted.chat_id||'';let url=findImage(submitted.result)||findImage(submitted);if(!url&&lastChatId)url=await pollImage(lastChatId);if(!url)throw Error('SYNTX принял запрос, но в ответе пока нет прямой ссылки на изображение. Проверь результат чата в SYNTX.');lastImageUrl=url;$('imageArea').className='';$('imageArea').innerHTML='';const img=document.createElement('img');img.className='preview';img.alt='Сгенерированный персонаж '+val('name');img.src=url;$('imageArea').append(img);$('imageActions').classList.remove('hidden');setStatus('Изображение получено. Проверь внешность. Паспорт пока не сохранён — сначала подтверди результат.')}catch(e){$('imageArea').className='placeholder';$('imageArea').textContent='Не удалось получить изображение.\n'+e.message;setStatus('Проверь адрес сервера, ключ и настройки SYNTX на Render.')}finally{setBusy(false)}}
+
+async function generate(){
+  if(!$('form').reportValidity())return;
+  if(!val('accessKey')){
+    setStatus('Сначала введи ключ доступа Киномастер.');
+    return;
+  }
+  setBusy(true);
+  $('imageActions').classList.add('hidden');
+  $('imageArea').className='placeholder';
+  $('imageArea').textContent='Создаём персонажа через Cloudflare AI…';
+  try{
+    const base=val('server').replace(/\/$/,'');
+    const prompt=makePrompt();
+    const response=await fetch(base+'/api/image/generate',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-KinoMaster-Key':val('accessKey')
+      },
+      body:JSON.stringify({prompt})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||'Ошибка Cloudflare: '+response.status);
+    if(!data.image_data_url)throw Error('Cloudflare не вернул изображение.');
+    lastChatId='';
+    lastImageUrl=data.image_data_url;
+    $('imageArea').className='';
+    $('imageArea').innerHTML='';
+    const img=document.createElement('img');
+    img.className='preview';
+    img.alt='Сгенерированный персонаж '+val('name');
+    img.src=lastImageUrl;
+    $('imageArea').append(img);
+    $('imageActions').classList.remove('hidden');
+    setStatus('Изображение получено. Проверь внешность персонажа.');
+  }catch(e){
+    $('imageArea').className='placeholder';
+    $('imageArea').textContent='Не удалось создать изображение.\n'+e.message;
+    setStatus('Проверь адрес Worker и ключ доступа.');
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function generate(){
+  if(!$('form').reportValidity())return;
+  if(!val('accessKey')){
+    setStatus('Сначала введи ключ доступа Киномастер.');
+    return;
+  }
+  setBusy(true);
+  $('imageActions').classList.add('hidden');
+  $('imageArea').className='placeholder';
+  $('imageArea').textContent='Создаём персонажа через Cloudflare AI…';
+  try{
+    const base=val('server').replace(/\/$/,'');
+    const prompt=makePrompt();
+    const response=await fetch(base+'/api/image/generate',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-KinoMaster-Key':val('accessKey')
+      },
+      body:JSON.stringify({prompt})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||'Ошибка Cloudflare: '+response.status);
+    if(!data.image_data_url)throw Error('Cloudflare не вернул изображение.');
+    lastChatId='';
+    lastImageUrl=data.image_data_url;
+    $('imageArea').className='';
+    $('imageArea').innerHTML='';
+    const img=document.createElement('img');
+    img.className='preview';
+    img.alt='Сгенерированный персонаж '+val('name');
+    img.src=lastImageUrl;
+    $('imageArea').append(img);
+    $('imageActions').classList.remove('hidden');
+    setStatus('Изображение получено. Проверь внешность персонажа.');
+  }catch(e){
+    $('imageArea').className='placeholder';
+    $('imageArea').textContent='Не удалось создать изображение.\n'+e.message;
+    setStatus('Проверь адрес Worker и ключ доступа.');
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function generate(){
+  if(!$('form').reportValidity())return;
+  if(!val('accessKey')){
+    setStatus('Сначала введи ключ доступа Киномастер.');
+    return;
+  }
+  setBusy(true);
+  $('imageActions').classList.add('hidden');
+  $('imageArea').className='placeholder';
+  $('imageArea').textContent='Создаём персонажа через Cloudflare AI…';
+  try{
+    const base=val('server').replace(/\/$/,'');
+    const prompt=makePrompt();
+    const response=await fetch(base+'/api/image/generate',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-KinoMaster-Key':val('accessKey')
+      },
+      body:JSON.stringify({prompt})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||'Ошибка Cloudflare: '+response.status);
+    if(!data.image_data_url)throw Error('Cloudflare не вернул изображение.');
+    lastChatId='';
+    lastImageUrl=data.image_data_url;
+    $('imageArea').className='';
+    $('imageArea').innerHTML='';
+    const img=document.createElement('img');
+    img.className='preview';
+    img.alt='Сгенерированный персонаж '+val('name');
+    img.src=lastImageUrl;
+    $('imageArea').append(img);
+    $('imageActions').classList.remove('hidden');
+    setStatus('Изображение получено. Проверь внешность персонажа.');
+  }catch(e){
+    $('imageArea').className='placeholder';
+    $('imageArea').textContent='Не удалось создать изображение.\n'+e.message;
+    setStatus('Проверь адрес Worker и ключ доступа.');
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function generate(){
+  if(!$('form').reportValidity())return;
+  if(!val('accessKey')){
+    setStatus('Сначала введи ключ доступа Киномастер.');
+    return;
+  }
+  setBusy(true);
+  $('imageActions').classList.add('hidden');
+  $('imageArea').className='placeholder';
+  $('imageArea').textContent='Создаём персонажа через Cloudflare AI…';
+  try{
+    const base=val('server').replace(/\/$/,'');
+    const prompt=makePrompt();
+    const response=await fetch(base+'/api/image/generate',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-KinoMaster-Key':val('accessKey')
+      },
+      body:JSON.stringify({prompt})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||'Ошибка Cloudflare: '+response.status);
+    if(!data.image_data_url)throw Error('Cloudflare не вернул изображение.');
+    lastChatId='';
+    lastImageUrl=data.image_data_url;
+    $('imageArea').className='';
+    $('imageArea').innerHTML='';
+    const img=document.createElement('img');
+    img.className='preview';
+    img.alt='Сгенерированный персонаж '+val('name');
+    img.src=lastImageUrl;
+    $('imageArea').append(img);
+    $('imageActions').classList.remove('hidden');
+    setStatus('Изображение получено. Проверь внешность персонажа.');
+  }catch(e){
+    $('imageArea').className='placeholder';
+    $('imageArea').textContent='Не удалось создать изображение.\n'+e.message;
+    setStatus('Проверь адрес Worker и ключ доступа.');
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function generate(){
+  if(!$('form').reportValidity())return;
+  if(!val('accessKey')){
+    setStatus('Сначала введи ключ доступа Киномастер.');
+    return;
+  }
+  setBusy(true);
+  $('imageActions').classList.add('hidden');
+  $('imageArea').className='placeholder';
+  $('imageArea').textContent='Создаём персонажа через Cloudflare AI…';
+  try{
+    const base=val('server').replace(/\/$/,'');
+    const prompt=makePrompt();
+    const response=await fetch(base+'/api/image/generate',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-KinoMaster-Key':val('accessKey')
+      },
+      body:JSON.stringify({prompt})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(data.error||'Ошибка Cloudflare: '+response.status);
+    if(!data.image_data_url)throw Error('Cloudflare не вернул изображение.');
+    lastChatId='';
+    lastImageUrl=data.image_data_url;
+    $('imageArea').className='';
+    $('imageArea').innerHTML='';
+    const img=document.createElement('img');
+    img.className='preview';
+    img.alt='Сгенерированный персонаж '+val('name');
+    img.src=lastImageUrl;
+    $('imageArea').append(img);
+    $('imageActions').classList.remove('hidden');
+    setStatus('Изображение получено. Проверь внешность персонажа.');
+  }catch(e){
+    $('imageArea').className='placeholder';
+    $('imageArea').textContent='Не удалось создать изображение.\n'+e.message;
+    setStatus('Проверь адрес Worker и ключ доступа.');
+  }finally{
+    setBusy(false);
+  }
+}
+
 function readLibrary(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}function writeLibrary(a){localStorage.setItem(KEY,JSON.stringify(a))}function copy(text){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>setStatus('Скопировано.')).catch(()=>fallbackCopy(text));else fallbackCopy(text)}function fallbackCopy(t){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();try{document.execCommand('copy');setStatus('Скопировано.')}catch(e){setStatus('Не удалось скопировать автоматически.')}x.remove()}
 function renderLibrary(){const host=$('library');host.innerHTML='';const list=readLibrary();if(!list.length){host.textContent='Библиотека пока пуста.';host.className='muted';return}host.className='';list.slice().reverse().forEach(p=>{const row=document.createElement('div');row.className='saved';const left=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=p.name;small.textContent=p.typeLabel+' · '+new Date(p.createdAt).toLocaleDateString('ru-RU');left.append(strong,small);const actions=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button');open.className=del.className='secondary';open.textContent='Открыть';del.textContent='Удалить';open.onclick=()=>{current=p;lastImageUrl=p.imageUrl||'';$('passportArea').innerHTML='';showPassport(p)};del.onclick=()=>{if(confirm('Удалить паспорт «'+p.name+'» из этой библиотеки?')){writeLibrary(readLibrary().filter(x=>x.id!==p.id));renderLibrary()}};actions.append(open,del);row.append(left,actions);host.append(row)})}
 function showPassport(p){const area=$('passportArea');area.innerHTML='';const tags=document.createElement('div');tags.innerHTML='<span class="tag">Паспорт v2</span><span class="tag">Изображение создано</span>';const pre=document.createElement('pre');pre.className='output';pre.textContent=JSON.stringify(p,null,2);const actions=document.createElement('div');actions.className='actions';const cp=document.createElement('button');cp.className='secondary';cp.textContent='Копировать JSON';cp.onclick=()=>copy(JSON.stringify(p,null,2));const dl=document.createElement('button');dl.className='secondary';dl.textContent='Скачать JSON';dl.onclick=()=>{const b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=(p.name.replace(/[^\wа-яё-]+/gi,'_')||'character')+'.json';a.click();URL.revokeObjectURL(u)};actions.append(cp,dl);area.append(tags,pre,actions)}
