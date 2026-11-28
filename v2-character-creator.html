@@ -229,7 +229,246 @@ async function generateImage() {
   } finally {
     setBusy(false);
   }
+
+function buildPassport() {
+  const now = new Date().toISOString();
+  return {
+    schema: 'kinomaster-character-v2',
+    id: 'character-' + Date.now(),
+    createdAt: now,
+    updatedAt: now,
+    name: value('name'),
+    kind: value('kind'),
+    age: value('age'),
+    style: value('style'),
+    appearance: value('appearance'),
+    clothes: value('clothes'),
+    personality: value('personality'),
+    voice: value('voice'),
+    locks: value('locks'),
+    prompt: currentPrompt,
+    imageData: currentImageData,
+    rigPlan: getRigPlan(),
+    animationStatus: 'not_yet_rigged',
+    voiceStatus: 'not_yet_configured'
+  };
 }
+
+function readLibrary() {
+  try {
+    const data = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLibrary(items) {
+  localStorage.setItem(LIBRARY_KEY, JSON.stringify(items));
+}
+
+function savePassport() {
+  if (!currentImageData) {
+    setStatus('Сначала создай изображение персонажа.', true);
+    return;
+  }
+
+  try {
+    const passport = buildPassport();
+    const library = readLibrary();
+    library.unshift(passport);
+    writeLibrary(library);
+    showPassport(passport);
+    renderLibrary();
+    setStatus('Паспорт персонажа «' + passport.name + '» сохранён.');
+  } catch (error) {
+    setStatus('Ошибка сохранения паспорта: ' + error.message, true);
+  }
+}
+
+function showPassport(passport) {
+  $('passportArea').innerHTML = '';
+
+  const title = document.createElement('strong');
+  title.textContent = passport.name;
+
+  const details = document.createElement('p');
+  details.className = 'muted';
+  details.textContent =
+    `Тип: ${passport.kind}. Риг: ${passport.rigPlan.type}. Частей для сегментации: ${passport.rigPlan.parts.length}.`;
+
+  const parts = document.createElement('div');
+  passport.rigPlan.parts.forEach(part => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = part;
+    parts.appendChild(tag);
+  });
+
+  const motions = document.createElement('p');
+  motions.className = 'muted';
+  motions.textContent =
+    'План движений: ' + passport.rigPlan.motions.join(', ');
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+
+  const download = document.createElement('button');
+  download.className = 'secondary';
+  download.textContent = 'Скачать паспорт JSON';
+  download.addEventListener('click', () => downloadPassport(passport));
+
+  const copy = document.createElement('button');
+  copy.className = 'secondary';
+  copy.textContent = 'Копировать паспорт JSON';
+  copy.addEventListener('click', () => copyPassport(passport));
+
+  actions.append(download, copy);
+  $('passportArea').append(title, details, parts, motions, actions);
+}
+
+function downloadPassport(passport) {
+  const blob = new Blob(
+    [JSON.stringify(passport, null, 2)],
+    {type:'application/json'}
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (passport.name || 'character')
+    .replace(/[^\p{L}\p{N}_-]+/gu, '_') + '-passport.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function copyPassport(passport) {
+  try {
+    await navigator.clipboard.writeText(
+      JSON.stringify(passport, null, 2)
+    );
+    setStatus('Паспорт JSON скопирован.');
+  } catch {
+    setStatus('Не удалось скопировать. Используй скачивание JSON.', true);
+  }
+}
+
+function renderLibrary() {
+  const library = readLibrary();
+  $('library').innerHTML =
+    '<h3>Сохранённые персонажи (' + library.length + ')</h3>';
+
+  if (!library.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Пока нет сохранённых персонажей.';
+    $('library').appendChild(empty);
+    return;
+  }
+
+  library.forEach((passport, index) => {
+    const item = document.createElement('div');
+    item.className = 'saved';
+
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = passport.name || 'Без имени';
+
+    const date = document.createElement('small');
+    date.textContent = passport.createdAt
+      ? new Date(passport.createdAt).toLocaleString('ru-RU')
+      : '';
+
+    info.append(name, date);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const open = document.createElement('button');
+    open.className = 'secondary';
+    open.textContent = 'Открыть';
+    open.addEventListener('click', () => loadPassport(index));
+
+    const remove = document.createElement('button');
+    remove.className = 'secondary';
+    remove.textContent = 'Удалить';
+    remove.addEventListener('click', () => deletePassport(index));
+
+    actions.append(open, remove);
+    item.append(info, actions);
+    $('library').appendChild(item);
+  });
+}
+
+function loadPassport(index) {
+  const passport = readLibrary()[index];
+  if (!passport) return;
+
+  $('name').value = passport.name || '';
+  $('kind').value = passport.kind || 'human';
+  $('age').value = passport.age || '';
+  $('style').value = passport.style || '';
+  $('appearance').value = passport.appearance || '';
+  $('clothes').value = passport.clothes || '';
+  $('personality').value = passport.personality || '';
+  $('voice').value = passport.voice || '';
+  $('locks').value = passport.locks || '';
+  $('rig').value = passport.rigPlan?.type || 'auto';
+
+  currentPrompt = passport.prompt || '';
+  currentImageData = passport.imageData || '';
+
+  if (currentImageData) {
+    const image = document.createElement('img');
+    image.className = 'preview';
+    image.alt = 'Персонаж ' + (passport.name || '');
+    image.src = currentImageData;
+    $('imageArea').className = '';
+    $('imageArea').replaceChildren(image);
+    $('imageActions').classList.remove('hidden');
+  } else {
+    $('imageArea').className = 'placeholder';
+    $('imageArea').textContent =
+      'В этом паспорте нет сохранённого изображения.';
+    $('imageActions').classList.add('hidden');
+  }
+
+  showPassport(passport);
+  setStatus('Загружен паспорт: ' + passport.name);
+}
+
+function deletePassport(index) {
+  const library = readLibrary();
+  const passport = library[index];
+  if (!passport) return;
+
+  if (!confirm('Удалить паспорт «' + passport.name + '»?')) return;
+
+  library.splice(index, 1);
+  writeLibrary(library);
+  renderLibrary();
+  $('passportArea').textContent = 'Паспорт удалён из библиотеки.';
+  setStatus('Паспорт удалён.');
+}
+
+function restorePetrovich() {
+  $('name').value = 'Петрович';
+  $('kind').value = 'human';
+  $('age').value = '55 лет';
+  $('style').value =
+    'Качественный выразительный 3D-мультфильм, кинематографичный дизайн персонажа';
+  $('appearance').value =
+    'Крепкий коренастый мужчина около 55 лет. Круглое доброе лицо, густые пышные усы, слегка растрёпанные волосы. Выразительные глаза, узнаваемый силуэт, естественные пропорции тела.';
+  $('clothes').value =
+    'Клетчатая рубашка, тёмные брюки, домашние тапочки.';
+  $('personality').value =
+    'Добродушный, немного хитроватый, любит вкусно поесть и пошутить.';
+  $('voice').value =
+    'Мужской голос среднего-низкого регистра, естественный, тёплый, слегка хрипловатый.';
+  $('rig').value = 'auto';
+  $('locks').value =
+    'Круглое лицо, густые усы, слегка растрёпанные волосы, клетчатая рубашка, тёмные брюки и домашние тапочки. Не менять эти признаки между сценами.';
 
   setStatus('Описание Петровича восстановлено. Проверь поля и нажми «Сгенерировать изображение».');
 }
