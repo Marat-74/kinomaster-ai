@@ -1,0 +1,4 @@
+Cloudflare Workers deployment trigger
+Branch: v2-foundation
+Created: 2026-11-28
+This file is a harmless deployment trigger.
