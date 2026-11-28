@@ -1,0 +1,10 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kinomaster-ai",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-28",
+  "ai": {
+    "binding": "AI"
+  }
+}
