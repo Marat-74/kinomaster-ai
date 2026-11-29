@@ -63,7 +63,21 @@ button:disabled{opacity:.5;cursor:wait}
       <div><label for="kind">Тип</label>
         <select id="kind">
           <option value="human">Человек</option><option value="bird">Птица</option>
-          <option value="quadruped">Четвероногое животное</option><option value="fantasy">Фантастическое существо</option><option value="other">Другой</option>
+      <h2 style="margin-top:22px">2. Персонаж из библиотеки</h2>
+<label for="referenceCharacter">Выбрать сохранённого персонажа</label>
+<select id="referenceCharacter">
+  <option value="">Не использовать образец — генерация по описанию</option>
+</select>
+<div id="referencePreview" class="muted" style="margin-top:10px">
+  Здесь появится выбранный образец.
+</div>
+<label for="referenceInstruction">Что нужно изобразить?</label>
+<textarea id="referenceInstruction" placeholder="Например: Петрович стоит прямо, руки немного отведены от тела. Можно оставить пустым для исходного вида."></textarea>
+<div class="actions">
+  <button class="secondary" id="reloadCharacters" type="button">Обновить библиотеку</button>
+</div>
+
+<h2 style="margin-top:22px">3. Описание персонажа</h2>    <option value="quadruped">Четвероногое животное</option><option value="fantasy">Фантастическое существо</option><option value="other">Другой</option>
         </select>
       </div>
     </div>
