@@ -6,511 +6,826 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Киномастер-Ай 2.0 — Конструктор персонажа</title>
 <style>
-:root{color-scheme:dark;--bg:#10131b;--panel:#191f2b;--line:#30394b;--text:#eef2fa;--muted:#aab4c6;--accent:#76a9ff;--good:#83d6ae;--warn:#e8bd72}
-*{box-sizing:border-box}
-body{margin:0;background:linear-gradient(145deg,#10131b,#172235);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:1180px;margin:auto;padding:22px 15px 60px}
-.top{margin-bottom:20px}.top small{color:var(--accent);font-weight:800;letter-spacing:.08em}
-.top h1{font-size:clamp(26px,5vw,42px);margin:5px 0}
-.muted{color:var(--muted)}
-.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:16px}
-.panel{background:rgba(25,31,43,.97);border:1px solid var(--line);border-radius:17px;padding:18px;min-width:0}
-.panel h2{margin:0 0 13px;font-size:20px}
-label{display:block;font-weight:650;margin:12px 0 5px}
-input,select,textarea{width:100%;background:#101722;color:var(--text);border:1px solid #3a465b;border-radius:10px;padding:10px 11px;font:inherit}
-textarea{min-height:75px;resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-button{border:0;border-radius:10px;padding:11px 14px;font:700 14px system-ui;cursor:pointer;background:var(--accent);color:#0b1422}
-button.secondary{background:#2b3547;color:var(--text)}
-button:disabled{opacity:.5;cursor:wait}
-.status{min-height:25px;margin-top:10px;color:var(--good);white-space:pre-wrap}
-.notice{border-left:3px solid var(--warn);background:#29251b;padding:11px;border-radius:8px;color:#e9d8b5;font-size:13px;margin-top:13px}
-.preview{width:100%;min-height:280px;max-height:620px;object-fit:contain;background:#0d131d;border:1px solid var(--line);border-radius:12px}
-.placeholder{min-height:280px;display:grid;place-items:center;text-align:center;color:var(--muted);background:#0d131d;border:1px dashed var(--line);border-radius:12px;padding:20px;white-space:pre-wrap}
-.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d131d;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:260px;overflow:auto;font:12px/1.55 ui-monospace,monospace}
-.saved{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-.saved small{display:block;color:var(--muted)}.saved button{padding:7px 9px}
-.tag{display:inline-block;background:#253247;border-radius:20px;padding:3px 9px;color:#b9d2ff;font-size:12px;margin:2px}
-.hidden{display:none!important}
-@media(max-width:780px){.layout,.two{grid-template-columns:1fr}.panel{padding:15px}}
+:root {
+  color-scheme: dark;
+  --panel:#191f2b;
+  --line:#30394b;
+  --text:#eef2fa;
+  --muted:#aab4c6;
+  --accent:#76a9ff;
+  --good:#83d6ae;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:linear-gradient(145deg,#10131b,#172235);
+  color:var(--text);
+  font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;
+}
+main { max-width:1180px;margin:auto;padding:22px 15px 60px }
+.top { margin-bottom:20px }
+.top small { color:var(--accent);font-weight:800;letter-spacing:.08em }
+.top h1 { font-size:clamp(26px,5vw,42px);margin:5px 0 }
+.muted { color:var(--muted) }
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);
+  gap:16px;
+}
+.panel {
+  background:rgba(25,31,43,.97);
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:18px;
+  min-width:0;
+}
+.panel h2 { margin:0 0 13px;font-size:20px }
+label { display:block;font-weight:650;margin:12px 0 5px }
+input,select,textarea {
+  width:100%;
+  background:#101722;
+  color:var(--text);
+  border:1px solid #3a465b;
+  border-radius:10px;
+  padding:10px 11px;
+  font:inherit;
+}
+textarea { min-height:75px;resize:vertical }
+.two { display:grid;grid-template-columns:1fr 1fr;gap:10px }
+.actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:14px }
+button {
+  border:0;
+  border-radius:10px;
+  padding:11px 14px;
+  font:700 14px system-ui;
+  cursor:pointer;
+  background:var(--accent);
+  color:#0b1422;
+}
+button.secondary { background:#2b3547;color:var(--text) }
+button.danger { background:#67343b;color:#fff }
+button:disabled { opacity:.5;cursor:wait }
+.status { min-height:25px;margin-top:10px;color:var(--good);white-space:pre-wrap }
+.notice {
+  border-left:3px solid #e8bd72;
+  background:#29251b;
+  padding:11px;
+  border-radius:8px;
+  color:#e9d8b5;
+  font-size:13px;
+  margin-top:13px;
+}
+.preview {
+  width:100%;
+  min-height:180px;
+  max-height:620px;
+  object-fit:contain;
+  background:#0d131d;
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.placeholder {
+  min-height:180px;
+  display:grid;
+  place-items:center;
+  text-align:center;
+  color:var(--muted);
+  background:#0d131d;
+  border:1px dashed var(--line);
+  border-radius:12px;
+  padding:20px;
+  white-space:pre-wrap;
+}
+.saved {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:10px 0;
+  border-bottom:1px solid var(--line);
+}
+.saved small { display:block;color:var(--muted) }
+.saved button { padding:7px 9px }
+.tag {
+  display:inline-block;
+  background:#253247;
+  border-radius:20px;
+  padding:3px 9px;
+  color:#b9d2ff;
+  font-size:12px;
+  margin:2px;
+}
+.hidden { display:none!important }
+.reference-box {
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:13px;
+  margin:14px 0;
+  background:#111925;
+}
+.reference-box img {
+  max-width:100%;
+  max-height:230px;
+  object-fit:contain;
+  display:block;
+  margin-top:10px;
+  border-radius:9px;
+}
+hr { border:0;border-top:1px solid var(--line);margin:20px 0 }
+@media(max-width:780px) {
+  .layout,.two { grid-template-columns:1fr }
+  .panel { padding:15px }
+}
 </style>
 </head>
 <body>
 <main>
+
 <header class="top">
   <small>КИНОМАСТЕР-Ай 2.0 · CHARACTER LAB</small>
   <h1>Конструктор персонажа</h1>
-  <p class="muted">Опиши героя → создай изображение через Cloudflare Workers AI → проверь результат → сохрани паспорт персонажа.</p>
+  <p class="muted">Создание персонажей, использование образцов из библиотеки и сохранение паспортов героев.</p>
 </header>
 
 <div class="layout">
+
 <section class="panel">
+
   <h2>1. Подключение генератора</h2>
+
   <label for="workerUrl">Адрес Cloudflare Worker</label>
-  <input id="workerUrl" value="https://kinomaster-ai.mar1ik-b07.workers.dev" autocomplete="url">
+  <input id="workerUrl" value="https://kinomaster-ai.mar1ik-b07.workers.dev">
+
   <label for="accessKey">Секретный ключ Worker</label>
   <input id="accessKey" type="password" autocomplete="off" placeholder="Вставь сохранённый ключ Cloudflare">
+
   <div class="actions">
     <button class="secondary" id="checkConnection" type="button">Проверить подключение</button>
   </div>
-  <p class="muted">Ключ используется только для запроса генерации и не сохраняется в паспорте. Не отправляй его никому и не публикуй в GitHub.</p>
 
-  <h2 style="margin-top:22px">2. Описание персонажа</h2>
+  <p class="muted">Ключ не публикуй в GitHub и никому не отправляй.</p>
+  <div id="connectionStatus" class="status"></div>
+
+  <hr>
+
+  <div class="reference-box">
+    <h2>2. Персонаж из библиотеки</h2>
+    <p class="muted">Выбери ранее загруженного героя. Его изображение будет передано модели как образец внешности.</p>
+
+    <label for="referenceCharacter">Сохранённые персонажи</label>
+    <select id="referenceCharacter">
+      <option value="">Не использовать образец</option>
+    </select>
+
+    <div id="referencePreview" class="muted">Образец не выбран.</div>
+
+    <label for="referenceInstruction">Что нужно изобразить?</label>
+    <textarea id="referenceInstruction" placeholder="Например: Петрович стоит прямо, руки немного отведены от тела. Можно оставить пустым."></textarea>
+
+    <div class="actions">
+      <button class="secondary" id="reloadCharacters" type="button">Обновить библиотеку</button>
+    </div>
+    <div id="libraryStatus" class="muted"></div>
+  </div>
+
+  <h2>3. Описание персонажа</h2>
+
   <form id="characterForm">
-    <div class="two">
-      <div><label for="name">Имя *</label><input id="name" required placeholder="Петрович"></div>
-      <div><label for="kind">Тип</label>
-        <select id="kind">
-          <option value="human">Человек</option><option value="bird">Птица</option>
-      <h2 style="margin-top:22px">2. Персонаж из библиотеки</h2>
-<label for="referenceCharacter">Выбрать сохранённого персонажа</label>
-<select id="referenceCharacter">
-  <option value="">Не использовать образец — генерация по описанию</option>
-</select>
-<div id="referencePreview" class="muted" style="margin-top:10px">
-  Здесь появится выбранный образец.
-</div>
-<label for="referenceInstruction">Что нужно изобразить?</label>
-<textarea id="referenceInstruction" placeholder="Например: Петрович стоит прямо, руки немного отведены от тела. Можно оставить пустым для исходного вида."></textarea>
-<div class="actions">
-  <button class="secondary" id="reloadCharacters" type="button">Обновить библиотеку</button>
-</div>
 
-<h2 style="margin-top:22px">3. Описание персонажа</h2>    <option value="quadruped">Четвероногое животное</option><option value="fantasy">Фантастическое существо</option><option value="other">Другой</option>
+    <label for="name">Имя персонажа</label>
+    <input id="name" required maxlength="80" placeholder="Например: Петрович">
+
+    <div class="two">
+      <div>
+        <label for="kind">Тип персонажа</label>
+        <select id="kind">
+          <option value="human">Человек</option>
+          <option value="animal">Животное</option>
+          <option value="fantasy">Сказочный персонаж</option>
+          <option value="robot">Робот</option>
+          <option value="other">Другой</option>
         </select>
       </div>
-    </div>
-    <div class="two">
-      <div><label for="age">Возраст / впечатление</label><input id="age" placeholder="Около 55 лет"></div>
-      <div><label for="style">Визуальный стиль</label><input id="style" placeholder="Качественный выразительный 3D-мультфильм"></div>
-    </div>
-    <label for="appearance">Внешность и телосложение *</label>
-    <textarea id="appearance" required placeholder="Рост, пропорции, лицо, глаза, волосы, отличительные детали..."></textarea>
-    <label for="clothes">Одежда и аксессуары</label>
-    <textarea id="clothes" placeholder="Одежда, обувь, головной убор..."></textarea>
-    <label for="personality">Характер и поведение</label>
-    <textarea id="personality" placeholder="Добродушный, хитроватый, любит пошутить..."></textarea>
-    <div class="two">
-      <div><label for="voice">Голосовой образ</label><input id="voice" placeholder="Низкий, спокойный, хрипловатый"></div>
-      <div><label for="rig">Тип рига</label>
-        <select id="rig"><option value="auto">Автоматически</option><option value="2d skeletal">2D скелетный</option><option value="3d skeletal">3D скелетный</option><option value="hybrid">Гибридный</option></select>
+      <div>
+        <label for="age">Возраст</label>
+        <input id="age" placeholder="Например: 60 лет">
       </div>
     </div>
-    <label for="locks">Постоянные признаки — не менять</label>
-    <textarea id="locks" placeholder="Например: густые усы, клетчатая рубашка..."></textarea>
+
+    <label for="appearance">Внешность и одежда</label>
+    <textarea id="appearance" placeholder="Подробно опиши лицо, фигуру, одежду, цвет волос и другие особенности."></textarea>
+
+    <label for="personality">Характер и поведение</label>
+    <textarea id="personality" placeholder="Добродушный, хитроватый, весёлый, осторожный..."></textarea>
+
+    <label for="style">Стиль изображения</label>
+    <select id="style">
+      <option value="high quality stylized 3D animated cartoon character, cinematic lighting">Качественный 3D-мультфильм</option>
+      <option value="high quality 2D animated cartoon illustration">Качественная 2D-анимация</option>
+      <option value="cinematic realistic stylized animated character">Кинематографичный мультреализм</option>
+      <option value="detailed family animated feature film character design">Стиль семейного мультфильма</option>
+    </select>
+
+    <label for="pose">Положение тела</label>
+    <select id="pose">
+      <option value="full body, standing upright, facing camera, arms slightly away from body">Стоит прямо, вид спереди</option>
+      <option value="full body, standing in three quarter view">Стоит вполоборота</option>
+      <option value="full body, sitting on a chair">Сидит на стуле</option>
+      <option value="full body, walking">Идёт</option>
+      <option value="full body, running">Бежит</option>
+    </select>
+
+    <label for="extra">Дополнительные пожелания</label>
+    <textarea id="extra" placeholder="Фон, выражение лица, дополнительные детали..."></textarea>
+
     <div class="actions">
-      <button id="generate" type="button">Сгенерировать изображение</button>
-      <button class="secondary" id="restorePetrovich" type="button">Восстановить Петровича</button>
-      <button class="secondary" type="reset">Очистить форму</button>
+      <button type="submit" id="generateButton">Создать персонажа</button>
+      <button class="secondary" type="button" id="restorePetrovich">Образ Петровича</button>
+      <button class="secondary" type="button" id="clearForm">Очистить форму</button>
     </div>
   </form>
-  <div id="status" class="status" role="status" aria-live="polite"></div>
-  <div class="notice">Сейчас подключена только генерация исходного изображения. Автоматическая сегментация частей тела, построение скелета, мимика, библиотека движений и экспорт .iki — отдельные следующие этапы; эта страница не выдаёт их за уже готовые функции.</div>
+
+  <div id="generationStatus" class="status"></div>
+
+  <div class="notice">
+    При выборе героя из библиотеки генератор использует его изображение как визуальный образец. Без образца персонаж создаётся по текстовому описанию.
+  </div>
+
 </section>
 
 <section class="panel">
-  <h2>3. Изображение персонажа</h2>
-  <div id="imageArea" class="placeholder">После генерации здесь появится изображение персонажа.</div>
-  <div id="imageActions" class="actions hidden">
-    <button id="approve" type="button">Подтвердить внешний вид и сохранить паспорт</button>
-    <button class="secondary" id="retry" type="button">Сгенерировать ещё раз</button>
+
+  <h2>4. Результат генерации</h2>
+
+  <div id="imagePlaceholder" class="placeholder">
+    Здесь появится созданный персонаж.
   </div>
-  <h2 style="margin-top:24px">4. Паспорт и библиотека</h2>
-  <div id="passportArea" class="muted">Паспорт появится после успешной генерации и подтверждения изображения.</div>
-  <div id="library" style="margin-top:12px"></div>
+
+  <img id="resultImage" class="preview hidden" alt="Созданный персонаж">
+
+  <div class="actions">
+    <button class="secondary" id="downloadImage" type="button" disabled>Сохранить изображение</button>
+    <button class="secondary" id="savePassport" type="button" disabled>Сохранить паспорт</button>
+  </div>
+
+  <div id="resultStatus" class="status"></div>
+
+  <hr>
+
+  <h2>5. Сохранённые паспорта</h2>
+  <p class="muted">Здесь хранятся описания созданных персонажей и ссылки на их изображения в этом браузере.</p>
+  <div id="passportList"></div>
+
 </section>
+
 </div>
 </main>
 
 <script>
-(() => {
-'use strict';
+"use strict";
 
-const LIBRARY_KEY = 'kinomasterCharacterPassportsV2';
+const DB_NAME = "KinoMasterCharacterLibrary";
+const STORE_NAME = "characters";
+const PASSPORT_KEY = "kinomasterCharacterPassportsV2";
+
 const $ = id => document.getElementById(id);
-let currentImageData = '';
-let currentPrompt = '';
-let busy = false;
 
-const rigPlans = {
-  human: {parts:['голова','волосы','торс','плечи','предплечья','кисти рук','таз','бёдра','голени','ступни'], motions:['idle','blink','talk','look_left','look_right','walk','run','wave','sit']},
-  bird: {parts:['туловище','шея','голова','клюв','левое крыло','правое крыло','ноги','хвост'], motions:['idle','blink','look_left','look_right','walk','run','wing_flap']},
-  quadruped: {parts:['туловище','шея','голова','передние лапы','задние лапы','хвост'], motions:['idle','blink','look','walk','run','sit','tail_wag']},
-  fantasy: {parts:['корпус','голова','лицо','верхние конечности','нижние конечности','дополнительные элементы'], motions:['idle','blink','look','talk','walk','run','gesture']},
-  other: {parts:['основной корпус','голова','дополнительные элементы'], motions:['idle','look','talk','move']}
-};
+let libraryRecords = [];
+let selectedRecord = null;
+let currentImageData = "";
+let currentPassport = null;
+let referenceObjectUrl = null;
 
-const value = id => $(id).value.trim();
-const workerBase = () => value('workerUrl').replace(/\/+$/, '');
-
-function setStatus(message, isError=false) {
-  $('status').textContent = message;
-  $('status').style.color = isError ? '#ffb1a8' : 'var(--good)';
-}
-function setBusy(state) {
-  busy = state;
-  $('generate').disabled = state;
-  $('retry').disabled = state;
-  $('checkConnection').disabled = state;
-  $('generate').textContent = state ? 'Генерируем…' : 'Сгенерировать изображение';
+function setStatus(id, message) {
+  $(id).textContent = message || "";
 }
 
-function makePrompt() {
-  const labels = {human:'человек',bird:'птица',quadruped:'четвероногое животное',fantasy:'фантастическое существо',other:'персонаж'};
-  return [
-    'Создай высококачественный профессиональный дизайн персонажа для анимационного мультфильма.',
-    `Имя: ${value('name')}. Тип: ${labels[value('kind')] || 'персонаж'}.`,
-    `Возраст или впечатление: ${value('age') || 'не задано'}.`,
-    `Визуальный стиль: ${value('style') || 'качественная выразительная мультфильмовая стилизация'}.`,
-    `Внешность и телосложение: ${value('appearance')}.`,
-    `Одежда и аксессуары: ${value('clothes') || 'подобрать гармонично к персонажу'}.`,
-    `Характер: ${value('personality') || 'передать через естественное выразительное лицо и позу'}.`,
-    'Композиция: персонаж в полный рост, целиком помещается в кадр, фронтальный вид, нейтральная A-поза, руки слегка отведены от туловища, кисти и ступни полностью видны, ничего не обрезано.',
-    'Однотонный светлый фон, мягкий равномерный студийный свет, чёткий силуэт, анатомически понятные пропорции, высокое качество деталей.',
-    'Изображение предназначено для дальнейшей послойной сегментации и 2D-скелетной анимации. Не добавлять текст, подписи, рамки, предметы в руках и других персонажей.',
-    `Неизменные признаки: ${value('locks') || 'строго соблюдать описание внешности и одежды выше'}.`
-  ].join('\n');
-}
-
-function getRigPlan() {
-  const kind = value('kind');
-  const chosen = value('rig');
-  return {
-    type: chosen === 'auto' ? '2d skeletal' : chosen,
-    parts: rigPlans[kind].parts,
-    motions: rigPlans[kind].motions
-  };
-}
-
-async function checkConnection() {
-  if (busy) return;
-  const base = workerBase();
-  if (!base) return setStatus('Укажи адрес Cloudflare Worker.', true);
+function readPassports() {
   try {
-    $('checkConnection').disabled = true;
-    setStatus('Проверяем Worker…');
-    const response = await fetch(base + '/health', {method:'GET'});
-    const data = await response.json();
-    if (!response.ok || data.status !== 'ok') throw new Error(data.error || `HTTP ${response.status}`);
-    setStatus(`Связь есть. ${data.service || 'Worker'} · ${data.model || 'модель доступна'}`);
-  } catch (error) {
-    setStatus('Не удалось проверить Worker: ' + error.message, true);
-  } finally {
-    $('checkConnection').disabled = false;
-  }
-}
-
-async function generateImage() {
-  if (busy || !$('characterForm').reportValidity()) return;
-  const base = workerBase();
-  const key = value('accessKey');
-  if (!base) return setStatus('Не указан адрес Cloudflare Worker.', true);
-  if (!key) return setStatus('Вставь секретный ключ Cloudflare Worker. Не отправляй его в чат.', true);
-
-  setBusy(true);
-  $('imageActions').classList.add('hidden');
-  $('imageArea').className = 'placeholder';
-  $('imageArea').textContent = 'Отправляем описание в Cloudflare Workers AI. Это может занять некоторое время…';
-  currentImageData = '';
-  currentPrompt = makePrompt();
-
-  try {
-    const response = await fetch(base + '/api/image/generate', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json','X-KinoMaster-Key':key},
-      body: JSON.stringify({prompt:currentPrompt})
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Ошибка Worker: HTTP ${response.status}`);
-    if (!data.image_data_url || !data.image_data_url.startsWith('data:image/')) {
-      throw new Error('Worker ответил, но не вернул изображение.');
-    }
-
-    currentImageData = data.image_data_url;
-    const image = document.createElement('img');
-    image.className = 'preview';
-    image.alt = 'Изображение персонажа ' + value('name');
-    image.src = currentImageData;
-    $('imageArea').className = '';
-    $('imageArea').replaceChildren(image);
-    $('imageActions').classList.remove('hidden');
-    setStatus('Изображение получено. Проверь внешность. Паспорт пока не сохранён — сначала подтверди результат.');
-  } catch (error) {
-    $('imageArea').className = 'placeholder';
-    $('imageArea').textContent = 'Не удалось создать изображение.\n' + error.message;
-    setStatus('Проверь адрес Worker, ключ и доступность модели.', true);
-  } finally {
-    setBusy(false);
-  }
-}
-function buildPassport() {
-  const now = new Date().toISOString();
-  return {
-    schema: 'kinomaster-character-v2',
-    id: 'character-' + Date.now(),
-    createdAt: now,
-    updatedAt: now,
-    name: value('name'),
-    kind: value('kind'),
-    age: value('age'),
-    style: value('style'),
-    appearance: value('appearance'),
-    clothes: value('clothes'),
-    personality: value('personality'),
-    voice: value('voice'),
-    locks: value('locks'),
-    prompt: currentPrompt,
-    imageData: currentImageData,
-    rigPlan: getRigPlan(),
-    animationStatus: 'not_yet_rigged',
-    voiceStatus: 'not_yet_configured'
-  };
-}
-
-function readLibrary() {
-  try {
-    const data = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
+    const data = JSON.parse(localStorage.getItem(PASSPORT_KEY) || "[]");
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
 }
 
-function writeLibrary(items) {
-  localStorage.setItem(LIBRARY_KEY, JSON.stringify(items));
+function writePassports(items) {
+  localStorage.setItem(PASSPORT_KEY, JSON.stringify(items));
 }
 
-function savePassport() {
-  if (!currentImageData) {
-    setStatus('Сначала создай изображение персонажа.', true);
-    return;
-  }
+function openCharacterDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      reject(new Error("Браузер не поддерживает IndexedDB."));
+      return;
+    }
 
-  try {
-    const passport = buildPassport();
-    const library = readLibrary();
-    library.unshift(passport);
-    writeLibrary(library);
-    showPassport(passport);
-    renderLibrary();
-    setStatus('Паспорт персонажа «' + passport.name + '» сохранён.');
-  } catch (error) {
-    setStatus('Ошибка сохранения паспорта: ' + error.message, true);
-  }
-}
+    const request = indexedDB.open(DB_NAME);
 
-function showPassport(passport) {
-  $('passportArea').innerHTML = '';
-
-  const title = document.createElement('strong');
-  title.textContent = passport.name;
-
-  const details = document.createElement('p');
-  details.className = 'muted';
-  details.textContent =
-    `Тип: ${passport.kind}. Риг: ${passport.rigPlan.type}. Частей для сегментации: ${passport.rigPlan.parts.length}.`;
-
-  const parts = document.createElement('div');
-  passport.rigPlan.parts.forEach(part => {
-    const tag = document.createElement('span');
-    tag.className = 'tag';
-    tag.textContent = part;
-    parts.appendChild(tag);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Не удалось открыть библиотеку."));
+    request.onblocked = () => reject(new Error("База данных занята другой вкладкой."));
   });
-
-  const motions = document.createElement('p');
-  motions.className = 'muted';
-  motions.textContent =
-    'План движений: ' + passport.rigPlan.motions.join(', ');
-
-  const actions = document.createElement('div');
-  actions.className = 'actions';
-
-  const download = document.createElement('button');
-  download.className = 'secondary';
-  download.textContent = 'Скачать паспорт JSON';
-  download.addEventListener('click', () => downloadPassport(passport));
-
-  const copy = document.createElement('button');
-  copy.className = 'secondary';
-  copy.textContent = 'Копировать паспорт JSON';
-  copy.addEventListener('click', () => copyPassport(passport));
-
-  actions.append(download, copy);
-  $('passportArea').append(title, details, parts, motions, actions);
 }
 
-function downloadPassport(passport) {
-  const blob = new Blob(
-    [JSON.stringify(passport, null, 2)],
-    {type:'application/json'}
-  );
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = (passport.name || 'character')
-    .replace(/[^\p{L}\p{N}_-]+/gu, '_') + '-passport.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+async function loadCharacterLibrary() {
+  setStatus("libraryStatus", "Загружаю библиотеку...");
 
-async function copyPassport(passport) {
   try {
-    await navigator.clipboard.writeText(
-      JSON.stringify(passport, null, 2)
+    const db = await openCharacterDatabase();
+
+    if (!db.objectStoreNames.contains(STORE_NAME)) {
+      db.close();
+      libraryRecords = [];
+      fillReferenceSelect();
+      setStatus("libraryStatus", "Библиотека персонажей пока не найдена или пуста.");
+      return;
+    }
+
+    const records = await new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readonly");
+      const request = transaction.objectStore(STORE_NAME).getAll();
+
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+
+    db.close();
+
+    libraryRecords = records.filter(item => item && item.blob);
+    fillReferenceSelect();
+
+    setStatus(
+      "libraryStatus",
+      libraryRecords.length
+        ? "Найдено персонажей: " + libraryRecords.length
+        : "В библиотеке пока нет загруженных изображений."
     );
-    setStatus('Паспорт JSON скопирован.');
-  } catch {
-    setStatus('Не удалось скопировать. Используй скачивание JSON.', true);
+
+  } catch (error) {
+    setStatus("libraryStatus", "Ошибка библиотеки: " + error.message);
   }
 }
 
-function renderLibrary() {
-  const library = readLibrary();
-  $('library').innerHTML =
-    '<h3>Сохранённые персонажи (' + library.length + ')</h3>';
+function fillReferenceSelect() {
+  const select = $("referenceCharacter");
+  select.replaceChildren();
 
-  if (!library.length) {
-    const empty = document.createElement('p');
-    empty.className = 'muted';
-    empty.textContent = 'Пока нет сохранённых персонажей.';
-    $('library').appendChild(empty);
-    return;
-  }
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = "Не использовать образец";
+  select.appendChild(first);
 
-  library.forEach((passport, index) => {
-    const item = document.createElement('div');
-    item.className = 'saved';
-
-    const info = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = passport.name || 'Без имени';
-
-    const date = document.createElement('small');
-    date.textContent = passport.createdAt
-      ? new Date(passport.createdAt).toLocaleString('ru-RU')
-      : '';
-
-    info.append(name, date);
-
-    const actions = document.createElement('div');
-    actions.className = 'actions';
-
-    const open = document.createElement('button');
-    open.className = 'secondary';
-    open.textContent = 'Открыть';
-    open.addEventListener('click', () => loadPassport(index));
-
-    const remove = document.createElement('button');
-    remove.className = 'secondary';
-    remove.textContent = 'Удалить';
-    remove.addEventListener('click', () => deletePassport(index));
-
-    actions.append(open, remove);
-    item.append(info, actions);
-    $('library').appendChild(item);
+  libraryRecords.forEach((record, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = record.name || ("Персонаж " + (index + 1));
+    select.appendChild(option);
   });
 }
 
-function loadPassport(index) {
-  const passport = readLibrary()[index];
-  if (!passport) return;
-
-  $('name').value = passport.name || '';
-  $('kind').value = passport.kind || 'human';
-  $('age').value = passport.age || '';
-  $('style').value = passport.style || '';
-  $('appearance').value = passport.appearance || '';
-  $('clothes').value = passport.clothes || '';
-  $('personality').value = passport.personality || '';
-  $('voice').value = passport.voice || '';
-  $('locks').value = passport.locks || '';
-  $('rig').value = passport.rigPlan?.type || 'auto';
-
-  currentPrompt = passport.prompt || '';
-  currentImageData = passport.imageData || '';
-
-  if (currentImageData) {
-    const image = document.createElement('img');
-    image.className = 'preview';
-    image.alt = 'Персонаж ' + (passport.name || '');
-    image.src = currentImageData;
-    $('imageArea').className = '';
-    $('imageArea').replaceChildren(image);
-    $('imageActions').classList.remove('hidden');
-  } else {
-    $('imageArea').className = 'placeholder';
-    $('imageArea').textContent =
-      'В этом паспорте нет сохранённого изображения.';
-    $('imageActions').classList.add('hidden');
+function clearReferencePreview() {
+  if (referenceObjectUrl) {
+    URL.revokeObjectURL(referenceObjectUrl);
+    referenceObjectUrl = null;
   }
 
-  showPassport(passport);
-  setStatus('Загружен паспорт: ' + passport.name);
+  $("referencePreview").replaceChildren();
+  $("referencePreview").textContent = "Образец не выбран.";
+  selectedRecord = null;
 }
 
-function deletePassport(index) {
-  const library = readLibrary();
-  const passport = library[index];
-  if (!passport) return;
+function selectReference() {
+  const value = $("referenceCharacter").value;
 
-  if (!confirm('Удалить паспорт «' + passport.name + '»?')) return;
+  if (value === "") {
+    clearReferencePreview();
+    return;
+  }
 
-  library.splice(index, 1);
-  writeLibrary(library);
-  renderLibrary();
-  $('passportArea').textContent = 'Паспорт удалён из библиотеки.';
-  setStatus('Паспорт удалён.');
+  const record = libraryRecords[Number(value)];
+
+  if (!record || !record.blob) {
+    clearReferencePreview();
+    setStatus("libraryStatus", "Не удалось прочитать изображение персонажа.");
+    return;
+  }
+
+  selectedRecord = record;
+
+  if (referenceObjectUrl) {
+    URL.revokeObjectURL(referenceObjectUrl);
+  }
+
+  referenceObjectUrl = URL.createObjectURL(record.blob);
+
+  const preview = document.createElement("img");
+  preview.src = referenceObjectUrl;
+  preview.alt = "Выбранный образец";
+
+  const info = document.createElement("div");
+  info.className = "muted";
+  info.textContent = "Выбран образец: " + (record.name || "Без имени");
+
+  $("referencePreview").replaceChildren(info, preview);
+
+  if (!$("name").value.trim() && record.name) {
+    $("name").value = record.name;
+  }
+
+  if (!$("appearance").value.trim() && record.notes) {
+    $("appearance").value = record.notes;
+  }
+}
+
+function resizeBlobToDataUrl(blob, maxSide = 511) {
+  return new Promise((resolve, reject) => {
+    const imageUrl = URL.createObjectURL(blob);
+    const image = new Image();
+
+    image.onload = () => {
+      try {
+        const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+        const width = Math.max(1, Math.round(image.naturalWidth * scale));
+        const height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext("2d");
+
+        if (!context) {
+          throw new Error("Не удалось подготовить изображение.");
+        }
+
+        context.drawImage(image, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+        URL.revokeObjectURL(imageUrl);
+        resolve(dataUrl);
+
+      } catch (error) {
+        URL.revokeObjectURL(imageUrl);
+        reject(error);
+      }
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(imageUrl);
+      reject(new Error("Не удалось открыть изображение-образец."));
+    };
+
+    image.src = imageUrl;
+  });
+}
+
+function makePrompt() {
+  const name = $("name").value.trim();
+  const kind = $("kind").selectedOptions[0].textContent;
+  const age = $("age").value.trim();
+  const appearance = $("appearance").value.trim();
+  const personality = $("personality").value.trim();
+  const style = $("style").value;
+  const pose = $("pose").value;
+  const extra = $("extra").value.trim();
+
+  return [
+    "Create an original high quality animated character design.",
+    "Character name: " + name + ".",
+    "Character type: " + kind + ".",
+    age ? "Age: " + age + "." : "",
+    appearance ? "Appearance and clothing: " + appearance + "." : "",
+    personality ? "Personality: " + personality + "." : "",
+    "Visual style: " + style + ".",
+    "Pose: " + pose + ".",
+    extra ? "Additional requirements: " + extra + "." : "",
+    "Show the complete character from head to toe.",
+    "Keep the whole body inside the image.",
+    "Clear silhouette, detailed face, detailed clothing, natural anatomy.",
+    "Professional character design, clean composition, high quality rendering.",
+    "No text, no labels, no watermark."
+  ].filter(Boolean).join(" ");
+}
+
+function makeReferencePrompt() {
+  const name = $("name").value.trim() || selectedRecord?.name || "Character";
+  const instruction = $("referenceInstruction").value.trim();
+  const appearance = $("appearance").value.trim();
+  const personality = $("personality").value.trim();
+  const style = $("style").value;
+
+  return [
+    "Use the supplied reference image as the identity reference for the character.",
+    "Preserve the same recognizable character identity, face, facial proportions, hairstyle, body shape, colors and clothing.",
+    "Do not redesign or replace the character.",
+    "Character name: " + name + ".",
+    "Visual style: " + style + ".",
+    appearance ? "Additional appearance details: " + appearance + "." : "",
+    personality ? "Character personality: " + personality + "." : "",
+    instruction ? "Requested scene and pose: " + instruction + "." : "Create a full body standing character reference, facing the camera.",
+    "Keep the entire character visible from head to toe.",
+    "Clean composition, professional animated character design.",
+    "No text, no labels, no watermark."
+  ].filter(Boolean).join(" ");
+}
+
+async function checkConnection() {
+  const button = $("checkConnection");
+  const base = $("workerUrl").value.trim().replace(/\/+$/, "");
+
+  if (!base) {
+    setStatus("connectionStatus", "Укажи адрес Worker.");
+    return;
+  }
+
+  button.disabled = true;
+  setStatus("connectionStatus", "Проверяю Worker...");
+
+  try {
+    const response = await fetch(base + "/health");
+    const data = await response.json();
+
+    if (!response.ok || data.status !== "ok") {
+      throw new Error(data.error || "Worker вернул ошибку.");
+    }
+
+    setStatus(
+      "connectionStatus",
+      "Worker отвечает. Модель: " + (data.model || "не указана") +
+      (data.reference_model ? "\nМодель работы с образцом: " + data.reference_model : "")
+    );
+
+  } catch (error) {
+    setStatus("connectionStatus", "Не удалось проверить Worker: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function generateImage(event) {
+  event.preventDefault();
+
+  const button = $("generateButton");
+  const base = $("workerUrl").value.trim().replace(/\/+$/, "");
+  const key = $("accessKey").value.trim();
+  const name = $("name").value.trim();
+
+  if (!name) {
+    setStatus("generationStatus", "Сначала укажи имя персонажа.");
+    return;
+  }
+
+  if (!base || !key) {
+    setStatus("generationStatus", "Укажи адрес Worker и секретный ключ.");
+    return;
+  }
+
+  button.disabled = true;
+  $("savePassport").disabled = true;
+  $("downloadImage").disabled = true;
+  $("resultImage").classList.add("hidden");
+  $("imagePlaceholder").classList.remove("hidden");
+  $("imagePlaceholder").textContent = "Создаю изображение. Это может занять некоторое время...";
+  setStatus("generationStatus", "Подготавливаю запрос...");
+
+  try {
+    let referenceDataUrl = "";
+
+    if (selectedRecord && selectedRecord.blob) {
+      setStatus("generationStatus", "Подготавливаю образец персонажа...");
+      referenceDataUrl = await resizeBlobToDataUrl(selectedRecord.blob, 511);
+    }
+
+    const prompt = selectedRecord ? makeReferencePrompt() : makePrompt();
+
+    if (prompt.length > 2048) {
+      throw new Error("Описание слишком длинное. Сократи текст до 2048 символов.");
+    }
+
+    setStatus("generationStatus", "Отправляю запрос генератору...");
+
+    const response = await fetch(base + "/api/image/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-KinoMaster-Key": key
+      },
+      body: JSON.stringify({
+        prompt,
+        reference_image_data_url: referenceDataUrl
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || data.details || "Ошибка генерации.");
+    }
+
+    if (!data.image_data_url) {
+      throw new Error("Сервер не вернул изображение.");
+    }
+
+    currentImageData = data.image_data_url;
+
+    $("resultImage").src = currentImageData;
+    $("resultImage").classList.remove("hidden");
+    $("imagePlaceholder").classList.add("hidden");
+
+    currentPassport = {
+      id: Date.now(),
+      name,
+      kind: $("kind").value,
+      age: $("age").value.trim(),
+      appearance: $("appearance").value.trim(),
+      personality: $("personality").value.trim(),
+      style: $("style").value,
+      pose: $("pose").value,
+      extra: $("extra").value.trim(),
+      image: currentImageData,
+      model: data.model || "",
+      createdAt: new Date().toISOString()
+    };
+
+    $("savePassport").disabled = false;
+    $("downloadImage").disabled = false;
+
+    setStatus(
+      "generationStatus",
+      "Готово! Модель: " + (data.model || "Cloudflare") +
+      (data.used_reference ? "\nИспользован образец из библиотеки." : "\nСоздано по текстовому описанию.")
+    );
+
+  } catch (error) {
+    $("imagePlaceholder").textContent = "Не удалось создать изображение.";
+    setStatus("generationStatus", "Ошибка: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function downloadCurrentImage() {
+  if (!currentImageData) return;
+
+  const link = document.createElement("a");
+  link.href = currentImageData;
+  link.download = ($("name").value.trim() || "character").replace(/[^\p{L}\p{N}_-]+/gu, "_") + ".jpg";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function saveCurrentPassport() {
+  if (!currentPassport) {
+    setStatus("resultStatus", "Сначала создай персонажа.");
+    return;
+  }
+
+  try {
+    const items = readPassports();
+    items.unshift(currentPassport);
+    writePassports(items);
+    renderPassports();
+    setStatus("resultStatus", "Паспорт персонажа сохранён в этом браузере.");
+  } catch (error) {
+    setStatus("resultStatus", "Не удалось сохранить паспорт: " + error.message);
+  }
+}
+
+function renderPassports() {
+  const container = $("passportList");
+  container.replaceChildren();
+
+  const items = readPassports();
+
+  if (!items.length) {
+    container.textContent = "Пока нет сохранённых паспортов.";
+    return;
+  }
+
+  items.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "saved";
+
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = item.name || "Без имени";
+
+    const details = document.createElement("small");
+    details.textContent = item.createdAt
+      ? new Date(item.createdAt).toLocaleString("ru-RU")
+      : "Дата не указана";
+
+    info.append(title, details);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const openButton = document.createElement("button");
+    openButton.className = "secondary";
+    openButton.type = "button";
+    openButton.textContent = "Открыть";
+    openButton.addEventListener("click", () => loadPassport(item.id));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "danger";
+    deleteButton.type = "button";
+    deleteButton.textContent = "Удалить";
+    deleteButton.addEventListener("click", () => deletePassport(item.id));
+
+    actions.append(openButton, deleteButton);
+    row.append(info, actions);
+    container.appendChild(row);
+  });
+}
+
+function loadPassport(id) {
+  const item = readPassports().find(entry => entry.id === id);
+
+  if (!item) return;
+
+  $("name").value = item.name || "";
+  $("kind").value = item.kind || "human";
+  $("age").value = item.age || "";
+  $("appearance").value = item.appearance || "";
+  $("personality").value = item.personality || "";
+  $("style").value = item.style || $("style").options[0].value;
+  $("pose").value = item.pose || $("pose").options[0].value;
+  $("extra").value = item.extra || "";
+
+  if (item.image) {
+    currentImageData = item.image;
+    currentPassport = item;
+
+    $("resultImage").src = item.image;
+    $("resultImage").classList.remove("hidden");
+    $("imagePlaceholder").classList.add("hidden");
+    $("downloadImage").disabled = false;
+    $("savePassport").disabled = false;
+  }
+
+  setStatus("resultStatus", "Паспорт загружен в конструктор.");
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+
+function deletePassport(id) {
+  if (!confirm("Удалить этот паспорт персонажа?")) return;
+
+  const items = readPassports().filter(item => item.id !== id);
+  writePassports(items);
+  renderPassports();
+  setStatus("resultStatus", "Паспорт удалён.");
 }
 
 function restorePetrovich() {
-  $('name').value = 'Петрович';
-  $('kind').value = 'human';
-  $('age').value = '55 лет';
-  $('style').value =
-    'Качественный выразительный 3D-мультфильм, кинематографичный дизайн персонажа';
-  $('appearance').value =
-    'Крепкий коренастый мужчина около 55 лет. Круглое доброе лицо, густые пышные усы, слегка растрёпанные волосы. Выразительные глаза, узнаваемый силуэт, естественные пропорции тела.';
-  $('clothes').value =
-    'Клетчатая рубашка, тёмные брюки, домашние тапочки.';
-  $('personality').value =
-    'Добродушный, немного хитроватый, любит вкусно поесть и пошутить.';
-  $('voice').value =
-    'Мужской голос среднего-низкого регистра, естественный, тёплый, слегка хрипловатый.';
-  $('rig').value = 'auto';
-  $('locks').value =
-    'Круглое лицо, густые усы, слегка растрёпанные волосы, клетчатая рубашка, тёмные брюки и домашние тапочки. Не менять эти признаки между сценами.';
+  $("name").value = "Петрович";
+  $("kind").value = "human";
+  $("age").value = "55–65 лет";
 
-  setStatus('Описание Петровича восстановлено. Проверь поля и нажми «Сгенерировать изображение».');
+  $("appearance").value =
+    "Коренастый мужчина 55–65 лет, крепкое телосложение, заметный живот, круглое доброе лицо, большой нос, густые седые усы без бороды, немного растрёпанные волосы, хитрые добрые глаза. На голове коричневая кепка. Красно-синяя клетчатая рубашка, коричневая жилетка с карманами, синие джинсы с заплаткой на бедре, ремень с пряжкой, высокие тёмные сапоги. Все детали одежды и внешности должны быть хорошо видны.";
+
+  $("personality").value =
+    "Добродушный, немного хитрый, любит пошутить, покушать и поворчать. Выразительное лицо, живые глаза.";
+
+  $("style").value = $("style").options[0].value;
+  $("pose").value = $("pose").options[0].value;
+  $("extra").value =
+    "Полный рост, персонаж целиком в кадре, нейтральный простой фон. Сохранить узнаваемые пропорции и все детали одежды.";
+
+  $("referenceCharacter").value = "";
+  clearReferencePreview();
+
+  setStatus("generationStatus", "Загружено описание Петровича.");
 }
 
-$('checkConnection').addEventListener('click', checkConnection);
-$('generate').addEventListener('click', generateImage);
-$('retry').addEventListener('click', generateImage);
-$('approve').addEventListener('click', savePassport);
-$('restorePetrovich').addEventListener('click', restorePetrovich);
+function clearForm() {
+  if (!confirm("Очистить описание персонажа?")) return;
 
-$('characterForm').addEventListener('reset', () => {
-  setTimeout(() => {
-    currentImageData = '';
-    currentPrompt = '';
-    $('imageArea').className = 'placeholder';
-    $('imageArea').textContent = 'После генерации здесь появится изображение персонажа.';
-    $('imageActions').classList.add('hidden');
-    $('passportArea').textContent = 'Паспорт появится после успешной генерации и подтверждения изображения.';
-    setStatus('');
-  }, 0);
-});
+  $("characterForm").reset();
+  $("referenceCharacter").value = "";
+  clearReferencePreview();
 
-renderLibrary();
+  setStatus("generationStatus", "Форма очищена.");
+}
 
-})();
+$("characterForm").addEventListener("submit", generateImage);
+$("checkConnection").addEventListener("click", checkConnection);
+$("reloadCharacters").addEventListener("click", loadCharacterLibrary);
+$("referenceCharacter").addEventListener("change", selectReference);
+$("downloadImage").addEventListener("click", downloadCurrentImage);
+$("savePassport").addEventListener("click", saveCurrentPassport);
+$("restorePetrovich").addEventListener("click", restorePetrovich);
+$("clearForm").addEventListener("click", clearForm);
+
+renderPassports();
+loadCharacterLibrary();
 </script>
+
 </body>
 </html>
+
 
 
 
