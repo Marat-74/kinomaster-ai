@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Киномастер-Ай — загрузка персонажа</title>
+<style>
+:root{color-scheme:dark;--bg:#111827;--panel:#1b2435;--line:#344155;--text:#f4f6fb;--muted:#aab4c7;--blue:#79a8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:20px}
+main{max-width:760px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0}
+h1{font-size:clamp(25px,6vw,34px);line-height:1.15;margin:8px 0 12px}h2{font-size:21px;margin:0 0 12px}
+p{color:var(--muted)}label{display:block;font-weight:650;margin:14px 0 7px}
+input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0f1725;color:var(--text);padding:13px;font:inherit}
+textarea{min-height:84px;resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button,.filebutton{border:0;border-radius:13px;padding:13px 17px;background:#2c374b;color:var(--text);font:700 15px system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.primary{background:var(--blue);color:#10203c}.filebutton input{display:none}
+#preview{width:100%;max-height:68vh;object-fit:contain;background:#0d1420;border:1px dashed #46536a;border-radius:16px;display:none}
+#empty{border:1px dashed #46536a;border-radius:16px;padding:48px 18px;text-align:center;color:var(--muted)}
+.status{min-height:26px;margin-top:12px;color:#b8d0ff}.small{font-size:13px;color:var(--muted)}
+.saved{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.saved img{width:74px;height:74px;object-fit:cover;border-radius:10px;background:#0d1420}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Загрузка персонажа</h1>
+<p>Загрузи готовое изображение героя с телефона. Длинное текстовое описание не требуется.</p>
+<section class="panel">
+<h2>1. Выбери изображение</h2>
+<label for="characterName">Имя персонажа</label>
+<input id="characterName" type="text" value="Петрович" maxlength="60">
+<div class="actions">
+<label class="filebutton primary">Загрузить персонажа<input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<button id="loadSaved" type="button">Открыть сохранённого</button>
+</div>
+<p class="small">PNG, JPG или WEBP. Максимум 15 МБ. Лучше загружать персонажа в полный рост на простом фоне.</p>
+</section>
+<section class="panel">
+<h2>2. Предпросмотр</h2>
+<div id="empty">Здесь появится выбранный персонаж</div>
+<img id="preview" alt="Предпросмотр загруженного персонажа">
+<label for="notes">Дополнительная заметка (необязательно)</label>
+<textarea id="notes" placeholder="Например: сохранить кепку, усы и клетчатую рубашку. Можно оставить пустым."></textarea>
+<div class="actions">
+<button id="save" class="primary" type="button" disabled>Сохранить в библиотеку</button>
+<button id="download" type="button" disabled>Скачать изображение</button>
+<button id="clear" type="button">Очистить</button>
+</div>
+<div id="status" class="status" role="status"></div>
+</section>
+<section class="panel">
+<h2>3. Библиотека на этом устройстве</h2>
+<div id="library"><p>Пока нет сохранённых персонажей.</p></div>
+<p class="small">Изображения хранятся в браузере на этом устройстве. Очистка данных Safari может удалить библиотеку. Это модуль загрузки и хранения исходных изображений; генерация с опорой на загруженный референс подключается отдельно.</p>
+</section>
+</main>
+<script>
+(()=>{
+const DB_NAME='KinoMasterCharacterLibrary',STORE='characters';
+let db=null,currentBlob=null,currentUrl=null,currentFileName='petrovich';
+const $=id=>document.getElementById(id);
+const status=msg=>$('status').textContent=msg;
+function openDb(){return new Promise((resolve,reject)=>{
+const req=indexedDB.open(DB_NAME,1);
+req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};
+req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+});}
+function transaction(mode,work){return new Promise((resolve,reject)=>{
+const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE);let req;
+try{req=work(store);}catch(e){reject(e);return;}
+tx.oncomplete=()=>resolve(req&&'result'in req?req.result:undefined);tx.onerror=()=>reject(tx.error);
+});}
+function showBlob(blob,name){
+if(currentUrl)URL.revokeObjectURL(currentUrl);currentBlob=blob;currentFileName=name||'character';
+currentUrl=URL.createObjectURL(blob);$('preview').src=currentUrl;$('preview').style.display='block';$('empty').classList.add('hidden');
+$('save').disabled=false;$('download').disabled=false;
+}
+function clearPreview(){
+if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=null;currentBlob=null;
+$('preview').removeAttribute('src');$('preview').style.display='none';$('empty').classList.remove('hidden');
+$('save').disabled=true;$('download').disabled=true;
+}
+async function renderLibrary(){
+const items=await transaction('readonly',s=>s.getAll()),root=$('library');root.innerHTML='';
+if(!items.length){root.innerHTML='<p>Пока нет сохранённых персонажей.</p>';return;}
+items.sort((a,b)=>b.updated-a.updated);
+items.forEach(item=>{
+const row=document.createElement('div');row.className='saved';
+const img=document.createElement('img');img.src=URL.createObjectURL(item.blob);img.alt='';
+const info=document.createElement('div');info.style.flex='1';
+const name=document.createElement('strong');name.textContent=item.name;
+const date=document.createElement('div');date.className='small';date.textContent=new Date(item.updated).toLocaleString('ru-RU');
+info.append(name,date);
+const open=document.createElement('button');open.textContent='Открыть';open.onclick=()=>{showBlob(item.blob,item.name);$('characterName').value=item.name;$('notes').value=item.notes||'';status('Персонаж загружен из библиотеки.');};
+row.append(img,info,open);root.append(row);
+});
+}
+$('fileInput').addEventListener('change',e=>{
+const file=e.target.files&&e.target.files[0];if(!file)return;
+if(!['image/png','image/jpeg','image/webp'].includes(file.type)){status('Выбери PNG, JPG или WEBP.');return;}
+if(file.size>15*1024*1024){status('Файл больше 15 МБ. Выбери изображение поменьше.');return;}
+showBlob(file,file.name.replace(/\.[^.]+$/,''));status('Изображение загружено. Теперь сохрани его в библиотеку.');
+});
+$('save').onclick=async()=>{
+if(!currentBlob)return;
+const name=$('characterName').value.trim()||'Персонаж';
+const item={id:name.toLowerCase().replace(/\s+/g,'-'),name,notes:$('notes').value.trim(),blob:currentBlob,updated:Date.now()};
+try{await transaction('readwrite',s=>s.put(item));await renderLibrary();status('Сохранено в библиотеку на этом устройстве.');}
+catch(e){status('Не удалось сохранить: '+(e.message||e));}
+};
+$('loadSaved').onclick=async()=>{
+try{const items=await transaction('readonly',s=>s.getAll());if(!items.length){status('В библиотеке пока пусто.');return;}
+items.sort((a,b)=>b.updated-a.updated);const x=items[0];showBlob(x.blob,x.name);$('characterName').value=x.name;$('notes').value=x.notes||'';status('Открыт последний сохранённый персонаж.');}
+catch(e){status('Не удалось открыть библиотеку: '+(e.message||e));}
+};
+$('download').onclick=()=>{
+if(!currentBlob)return;const a=document.createElement('a'),url=URL.createObjectURL(currentBlob);
+a.href=url;a.download=(currentFileName||'character')+'.'+(currentBlob.type==='image/png'?'png':currentBlob.type==='image/webp'?'webp':'jpg');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('clear').onclick=()=>{clearPreview();$('fileInput').value='';$('notes').value='';status('');};
+openDb().then(async value=>{db=value;await renderLibrary();}).catch(e=>status('Хранилище браузера недоступно: '+(e.message||e)));
+})();
+</script>
+</body>
+</html>
