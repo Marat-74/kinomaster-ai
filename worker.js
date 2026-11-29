@@ -1,5 +1,5 @@
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
-const IMG2IMG_MODEL = "@cf/runwayml/stable-diffusion-v1-5-img2img";
+const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -75,7 +75,7 @@ export default {
       const referenceDataUrl = String(body.reference_image_data_url || "").trim();
 
       if (!prompt) {
-        return json({ error: "Не задано описание персонажа" }, 400);
+        return json({ error: "Не задано описание персонажа или действие" }, 400);
       }
       if (prompt.length > 2048) {
         return json({ error: "Описание слишком длинное: максимум 2048 символов" }, 400);
@@ -85,23 +85,30 @@ export default {
       let usedModel = MODEL;
 
       if (referenceDataUrl) {
-        const match = referenceDataUrl.match(/^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+        const match = referenceDataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
         if (!match) {
           return json({ error: "Образец должен быть изображением PNG, JPG или WEBP" }, 400);
         }
 
-        const binary = atob(match[1]);
+        const mimeType = match[1];
+        const binary = atob(match[2]);
         if (binary.length > 8 * 1024 * 1024) {
           return json({ error: "Изображение-образец слишком большое: максимум 8 МБ" }, 413);
         }
 
         const imageBytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        const form = new FormData();
+        form.append("prompt", prompt);
+        form.append("input_image_0", new Blob([imageBytes], { type: mimeType }), "reference-image");
+        form.append("width", "1024");
+        form.append("height", "1024");
+
+        const multipartRequest = new Response(form);
         result = await env.AI.run(IMG2IMG_MODEL, {
-          prompt,
-          image: Array.from(imageBytes),
-          strength: 0.35,
-          num_steps: 20,
-          guidance: 7.5
+          multipart: {
+            body: multipartRequest.body,
+            contentType: multipartRequest.headers.get("content-type")
+          }
         });
         usedModel = IMG2IMG_MODEL;
       } else {
