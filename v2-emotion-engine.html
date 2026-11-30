@@ -1,0 +1,788 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KinoMaster Emotion Engine</title>
+<style>
+:root {
+  --bg:#10131c;--panel:#1b2130;--panel2:#242c3e;
+  --text:#f2f4fa;--muted:#aab3c5;--accent:#8b7cff;
+  --green:#42d6a4;--red:#ff6b78;--border:#343e54;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,sans-serif;padding:16px}
+main{max-width:1050px;margin:auto}
+h1{font-size:25px;margin:5px 0}
+h2{font-size:18px;margin:0 0 14px}
+p{line-height:1.5}
+.sub{color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--border);
+border-radius:15px;padding:16px;margin:14px 0}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input,select,textarea{
+width:100%;padding:12px;border-radius:9px;border:1px solid var(--border);
+background:#111725;color:var(--text);font-size:15px;outline:none
+}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+button{border:0;border-radius:9px;padding:12px 15px;
+background:var(--accent);color:white;font-weight:bold;font-size:14px;
+cursor:pointer;margin:5px 4px 5px 0}
+button.secondary{background:var(--panel2);border:1px solid var(--border)}
+button.green{background:#167c61}
+button.danger{background:#873c4b}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>*{flex:1;min-width:190px}
+.status{padding:10px;border-radius:8px;background:#111725;
+color:var(--muted);font-size:13px;margin-top:10px;white-space:pre-wrap}
+.status.ok{color:var(--green)}
+.status.error{color:var(--red)}
+.character-card{display:flex;gap:13px;align-items:center;
+background:#111725;border:1px solid var(--border);padding:10px;
+border-radius:10px;margin-top:10px}
+.character-card img{width:72px;height:72px;object-fit:contain;
+border-radius:8px;background:#252b3a}
+.character-card strong{display:block;margin-bottom:5px}
+.timeline-item{padding:12px;border:1px solid var(--border);
+border-radius:10px;margin:9px 0;background:#111725}
+.timeline-item.active{border-color:var(--accent);background:#292541}
+.timeline-item button{margin-top:8px}
+.tag{display:inline-block;background:#34304f;color:#c9c1ff;
+padding:4px 8px;border-radius:20px;font-size:11px;margin:3px}
+.face-wrap{display:flex;justify-content:center;padding:15px}
+.face{width:150px;height:175px;border-radius:48% 48% 45% 45%;
+background:#e8bc91;position:relative;box-shadow:inset 0 -8px 0 #d9a77d;
+transition:all .2s}
+.eyes{position:absolute;top:58px;left:25px;right:25px;
+display:flex;justify-content:space-between}
+.eye{width:20px;height:12px;background:#fff;border-radius:50%;
+position:relative}
+.eye:after{content:"";position:absolute;background:#29242a;
+width:7px;height:9px;border-radius:50%;left:7px;top:2px}
+.brows{position:absolute;top:43px;left:22px;right:22px;
+display:flex;justify-content:space-between}
+.brow{width:31px;height:5px;background:#51372c;border-radius:5px}
+.mouth{position:absolute;top:112px;left:53px;width:44px;height:12px;
+border-bottom:5px solid #873d43;border-radius:50%}
+.face.happy .mouth,.face.laugh .mouth{height:28px;background:#873d43;
+border:3px solid #873d43;border-radius:10px 10px 24px 24px}
+.face.angry .brow:first-child{transform:rotate(18deg)}
+.face.angry .brow:last-child{transform:rotate(-18deg)}
+.face.sad .brow{transform:rotate(-12deg)}
+.face.sad .mouth{transform:rotate(180deg);top:120px}
+.face.surprised .mouth,.face.shout .mouth,.face.cry .mouth{
+height:27px;border:4px solid #873d43;border-radius:50%;background:#873d43}
+.face.worried .brow{transform:rotate(-15deg)}
+.face.worried .mouth{width:30px;left:60px;border-radius:50%}
+.face.disgust .mouth{transform:rotate(-12deg)}
+.face.bored .eyes{transform:scaleY(.5)}
+.face.love .mouth{border-bottom-color:#d94d72}
+.preview-note{text-align:center;color:var(--muted);font-size:11px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.gallery-card{background:#111725;border:1px solid var(--border);
+padding:9px;border-radius:10px;min-width:0}
+.gallery-card img{width:100%;aspect-ratio:1;object-fit:contain;
+background:#252b3a;border-radius:7px}
+.gallery-card strong{display:block;font-size:13px;margin:8px 0}
+.gallery-card button{font-size:11px;padding:8px}
+hr{border:0;border-top:1px solid var(--border);margin:17px 0}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
+@media(max-width:600px){
+body{padding:9px}.panel{padding:12px}h1{font-size:21px}
+.row>*{min-width:100%}.face{transform:scale(.9)}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="tag">KINOMASTER AI 2.0</div>
+  <h1>🎭 Emotion Engine</h1>
+  <p class="sub">Система распознавания эмоций, мимики, речи и действий персонажей.</p>
+</header>
+
+<section class="panel">
+<h2>1. Выбор персонажа</h2>
+<label>Персонаж из общей библиотеки</label>
+<select id="characterSelect">
+<option value="">Загрузка библиотеки...</option>
+</select>
+<div id="characterInfo" class="sub">Выбери персонажа.</div>
+</section>
+
+<section class="panel">
+<h2>2. Команда или описание сцены</h2>
+<p class="sub">Напиши обычным языком, что делает персонаж. Можно описать целую последовательность событий.</p>
+<textarea id="sceneText" placeholder="Например: Петрович сначала сердится, потом удивляется, громко ругается, а в конце громко смеётся до слёз..."></textarea>
+<div class="row">
+<button id="recognizeBtn">🔍 Распознать сцену</button>
+<button class="secondary" id="clearBtn">Очистить</button>
+</div>
+<div class="sub">Можно использовать короткие команды, целые предложения, описания сцен и последовательности действий.</div>
+</section>
+
+<section class="panel">
+<h2>3. Последовательность эмоций и действий</h2>
+<div id="timeline">
+<p class="sub">Здесь появятся найденные эмоции и действия.</p>
+</div>
+</section>
+
+<section class="panel">
+<h2>4. Предварительный просмотр мимики</h2>
+<div class="face-wrap">
+<div id="face" class="face neutral">
+<div class="brows"><div class="brow"></div><div class="brow"></div></div>
+<div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+<div class="mouth"></div>
+</div>
+</div>
+<div id="faceLabel" class="preview-note">Нейтральное выражение</div>
+<p class="preview-note">Это условная схема лица для проверки распознанной эмоции, а не настоящий скелетный лицевой риг.</p>
+</section>
+
+<section class="panel">
+<h2>5. Генерация выражения персонажа</h2>
+<p class="sub">Создаём отдельное изображение с сохранением внешности исходного персонажа.</p>
+<label>Адрес Worker</label>
+<input id="workerUrl" value="https://kinomaster-ai.mar1ik-b07.workers.dev">
+<label>Ключ доступа</label>
+<input id="accessKey" type="password" autocomplete="off" placeholder="Введи свой KINOMASTER_ACCESS_KEY">
+<div class="sub">Ключ хранится только в памяти открытой страницы и не записывается в библиотеку.</div>
+<label>Дополнительные пожелания к выражению</label>
+<textarea id="extraPrompt" placeholder="Например: максимально выразительная мимика, кинематографичный крупный план..."></textarea>
+<button id="generateBtn" disabled>✨ Создать изображение выбранной эмоции</button>
+<div id="generationStatus" class="status">Сначала выбери персонажа и распознай сцену.</div>
+<div id="generatedPreview"></div>
+<button id="saveEmotionBtn" class="green" disabled>💾 Сохранить эмоцию персонажа</button>
+</section>
+
+<section class="panel">
+<h2>6. Библиотека эмоций персонажа</h2>
+<p class="sub">Здесь будут храниться созданные выражения, привязанные к выбранному персонажу. Исходный персонаж не изменяется.</p>
+<div id="emotionGallery" class="gallery">
+<p class="sub">Выбери персонажа.</p>
+</div>
+</section>
+
+<footer>KinoMaster Emotion Engine · Независимый модуль · Версия 1.0</footer>
+</main>
+
+<script>
+"use strict";
+
+const CHARACTER_DB = "KinoMasterCharacterLibrary";
+const CHARACTER_STORE = "characters";
+const EMOTION_DB = "KinoMasterEmotionLibrary";
+const EMOTION_STORE = "emotions";
+
+let characters = [];
+let selectedCharacter = null;
+let detectedActions = [];
+let selectedActionIndex = -1;
+let generatedBlob = null;
+let generatedUrl = null;
+let galleryUrls = [];
+
+const $ = id => document.getElementById(id);
+
+function status(message, type="") {
+  const el=$("generationStatus");
+  el.textContent=message;
+  el.className="status "+type;
+}
+
+function openDB(name, store, version, keyPath="id") {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(name,version);
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains(store)){
+        db.createObjectStore(store,{keyPath});
+      }
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+
+function readAll(db,store) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,"readonly");
+    const req=tx.objectStore(store).getAll();
+    req.onsuccess=()=>resolve(req.result||[]);
+    req.onerror=()=>reject(req.error);
+  });
+}
+
+function putRecord(db,store,record) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,"readwrite");
+    tx.objectStore(store).put(record);
+    tx.oncomplete=()=>resolve(true);
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+
+function deleteRecord(db,store,id) {
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,"readwrite");
+    tx.objectStore(store).delete(id);
+    tx.oncomplete=()=>resolve(true);
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+
+function firstValue(obj,keys) {
+  for(const key of keys) {
+    const value=obj?.[key];
+    if(value!==undefined && value!==null && value!=="") return value;
+  }
+  return null;
+}
+
+function imageValue(character) {
+  return firstValue(character,[
+    "image","imageUrl","imageURL","photo","photoUrl","src",
+    "dataUrl","imageData","preview","avatar","blob","file"
+  ]);
+}
+
+function displayName(character) {
+  return firstValue(character,["name","characterName","title","displayName"]) || "Персонаж";
+}
+
+async function blobToDataURL(value) {
+  if(!value) throw new Error("У персонажа не найдено изображение.");
+  if(typeof value==="string") {
+    if(value.startsWith("data:")) return value;
+    if(/^https?:\/\//i.test(value)) {
+      const response=await fetch(value);
+      if(!response.ok) throw new Error("Не удалось загрузить изображение персонажа.");
+      return await blobToDataURL(await response.blob());
+    }
+    throw new Error("Неизвестный формат изображения персонажа.");
+  }
+  if(value instanceof Blob) {
+    return await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(value);
+    });
+  }
+  if(value instanceof ArrayBuffer) {
+    return blobToDataURL(new Blob([value]));
+  }
+  if(value?.data instanceof Blob) return blobToDataURL(value.data);
+  if(value?.blob instanceof Blob) return blobToDataURL(value.blob);
+  throw new Error("Формат изображения персонажа пока не поддерживается.");
+}
+
+function safeId(value) {
+  return String(value??"");
+}
+
+async function loadCharacters() {
+  const select=$("characterSelect");
+  try {
+    const db=await openDB(CHARACTER_DB,CHARACTER_STORE,2);
+    characters=await readAll(db,CHARACTER_STORE);
+    db.close();
+
+    select.innerHTML="";
+    if(!characters.length) {
+      select.innerHTML='<option value="">Библиотека пуста</option>';
+      $("characterInfo").textContent="Персонажи не найдены. Сначала добавь персонажа в основной конструктор.";
+      return;
+    }
+    select.innerHTML='<option value="">Выбери персонажа...</option>';
+    characters.forEach((character,index)=>{
+      const option=document.createElement("option");
+      option.value=String(index);
+      option.textContent=displayName(character);
+      select.appendChild(option);
+    });
+    $("characterInfo").textContent="Загружено персонажей: "+characters.length;
+  } catch(error) {
+    select.innerHTML='<option value="">Не удалось открыть библиотеку</option>';
+    $("characterInfo").textContent="Ошибка доступа к общей библиотеке: "+error.message;
+  }
+}
+
+async function selectCharacter() {
+  const index=$("characterSelect").value;
+  selectedCharacter=index===""?null:characters[Number(index)];
+  detectedActions=[];
+  selectedActionIndex=-1;
+  generatedBlob=null;
+  $("generateBtn").disabled=true;
+  $("saveEmotionBtn").disabled=true;
+  $("generatedPreview").innerHTML="";
+  if(generatedUrl) URL.revokeObjectURL(generatedUrl);
+  generatedUrl=null;
+  renderTimeline();
+  renderFace("neutral","Нейтральное выражение");
+  if(!selectedCharacter) {
+    $("characterInfo").textContent="Выбери персонажа.";
+    $("emotionGallery").innerHTML="";
+    return;
+  }
+  $("characterInfo").innerHTML="";
+  const card=document.createElement("div");
+  card.className="character-card";
+  const image=imageValue(selectedCharacter);
+  if(image) {
+    try {
+      const img=document.createElement("img");
+      if(typeof image==="string") img.src=image;
+      else if(image instanceof Blob) img.src=URL.createObjectURL(image);
+      card.appendChild(img);
+    } catch(e) {}
+  }
+  const info=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent=displayName(selectedCharacter);
+  const id=document.createElement("div");
+  id.className="sub";
+  id.textContent="ID: "+safeId(selectedCharacter.id || selectedCharacter.characterId || "не указан");
+  info.append(name,id);
+  card.appendChild(info);
+  $("characterInfo").appendChild(card);
+  await renderGallery();
+}
+
+const ACTIONS = [
+{key:"laugh_tears",label:"Смеётся до слёз",category:"Смех",face:"laugh",terms:["смеётся до слёз","смеется до слез","хохочет до слёз","хохочет до слез"]},
+{key:"cry_hard",label:"Плачет навзрыд",category:"Плач",face:"cry",terms:["плачет навзрыд","рыдает навзрыд","громко рыдает","горько плачет"]},
+{key:"laugh_loud",label:"Громко смеётся",category:"Смех",face:"laugh",terms:["громко смеётся","громко смеется","заливается смехом","громко хохочет","хохочет","заливисто смеётся","заливисто смеется"]},
+{key:"shout_angry",label:"Кричит от злости",category:"Гнев и речь",face:"shout",terms:["кричит от злости","яростно кричит","громко ругается","орёт","орет","кричит","громко кричит","кричит на"]},
+{key:"laugh",label:"Смеётся",category:"Смех",face:"laugh",terms:["смеётся","смеется","смеясь","смеющийся","смеющийся"]},
+{key:"cry",label:"Плачет",category:"Плач",face:"cry",terms:["плачет","плакать","заплакал","заплакала","рыдает","рыдать"]},
+{key:"sob",label:"Всхлипывает",category:"Плач",face:"cry",terms:["всхлипывает","всхлипывать","всхлипнул","всхлипнула"]},
+{key:"hold_tears",label:"Сдерживает слёзы",category:"Плач",face:"sad",terms:["сдерживает слёзы","сдерживает слезы","не может заплакать","едва сдерживает слёзы"]},
+{key:"wipe_tears",label:"Вытирает слёзы",category:"Плач",face:"sad",terms:["вытирает слёзы","вытирает слезы","вытер слёзы","вытер слезы"]},
+{key:"cry_shake",label:"Дрожит от обиды",category:"Плач",face:"sad",terms:["дрожит от обиды","дрожит от горя"]},
+{key:"laugh_control",label:"Сдерживает смех",category:"Смех",face:"happy",terms:["сдерживает смех","еле сдерживает смех","пытается не смеяться","подавляет смех"]},
+{key:"grin",label:"Широко улыбается",category:"Радость",face:"happy",terms:["широко улыбается","широкая улыбка","сияет от счастья"]},
+{key:"smirk",label:"Хитро улыбается",category:"Радость",face:"happy",terms:["хитро улыбается","хитрая улыбка","ухмыляется","ехидно улыбается","самодовольно улыбается"]},
+{key:"smile",label:"Улыбается",category:"Радость",face:"happy",terms:["улыбается","улыбнулся","улыбнулась","улыбка","радостно улыбается"]},
+{key:"angry_hold",label:"Сдерживает гнев",category:"Гнев",face:"angry",terms:["сдерживает гнев","сдерживает злость","еле сдерживает ярость","пытается не злиться"]},
+{key:"growl",label:"Рычит от злости",category:"Гнев",face:"angry",terms:["рычит от злости","рычит","скалится от злости"]},
+{key:"complain",label:"Ворчит",category:"Гнев и речь",face:"angry",terms:["ворчит","бурчит","недовольно бормочет"]},
+{key:"argue",label:"Спорит",category:"Гнев и речь",face:"angry",terms:["спорит","перерекается","пререкается","возражает","ругается"]},
+{key:"outrage",label:"Возмущается",category:"Гнев",face:"angry",terms:["возмущается","негодующий","негодует","возмущён","возмущен"]},
+{key:"threaten",label:"Угрожает",category:"Гнев",face:"angry",terms:["угрожает","грозит","угрожающе смотрит"]},
+{key:"irritated",label:"Раздражается",category:"Гнев",face:"angry",terms:["раздражается","раздражён","раздражен","раздражена","злится","сердится","сердитый","сердитая","злой","злая","ярится"]},
+{key:"angry",label:"Злится",category:"Гнев",face:"angry",terms:["злится","рассержен","рассержена","разозлился","разозлилась","гневается","гневный","в ярости","яростный"]},
+{key:"surprise_open",label:"Открывает рот от удивления",category:"Удивление",face:"surprised",terms:["открывает рот от удивления","рот от удивления","ахает","ахнул","ахнула"]},
+{key:"wide_eyes",label:"Широко раскрывает глаза",category:"Глаза",face:"surprised",terms:["широко раскрывает глаза","распахивает глаза","глаза широко открыты"]},
+{key:"surprise",label:"Удивляется",category:"Удивление",face:"surprised",terms:["удивляется","удивлён","удивлен","удивлена","изумлён","изумлен","изумлена","поражён","поражен","поражена"]},
+{key:"scared",label:"Испуган",category:"Страх",face:"worried",terms:["испуган","испугана","испугался","испугалась","боится","напуган","напугана","страшно","в ужасе"]},
+{key:"startle",label:"Испуганно вздрагивает",category:"Страх и движение",face:"worried",terms:["испуганно вздрагивает","вздрагивает от испуга","вздрагивает","резко вздрагивает"]},
+{key:"anxiety",label:"Тревожится",category:"Тревога",face:"worried",terms:["тревожится","тревожный","тревожная","беспокоится","волнуется","нервничает","переживает"]},
+{key:"confused",label:"Растерян",category:"Растерянность",face:"worried",terms:["растерян","растеряна","растерялся","растерялась","не понимает","недоумевает","сбит с толку"]},
+{key:"shy",label:"Стесняется",category:"Смущение",face:"worried",terms:["стесняется","застенчивый","застенчивая","робеет"]},
+{key:"embarrassed",label:"Смущается",category:"Смущение",face:"worried",terms:["смущается","смущён","смущен","смущена","покраснел","покраснела"]},
+{key:"sad",label:"Грустит",category:"Печаль",face:"sad",terms:["грустит","грустный","грустная","печалится","печальный","печальная","тоскует","унывает"]},
+{key:"offended",label:"Обижен",category:"Печаль",face:"sad",terms:["обижен","обижена","обиделся","обиделась","обиженно"]},
+{key:"disappointed",label:"Разочарован",category:"Печаль",face:"sad",terms:["разочарован","разочарована","разочаровался","разочаровалась"]},
+{key:"jealous",label:"Ревнует",category:"Сложные эмоции",face:"angry",terms:["ревнует","ревность","ревнивый","ревнивая"]},
+{key:"proud",label:"Гордится",category:"Сложные эмоции",face:"happy",terms:["гордится","гордый","гордая","с гордостью"]},
+{key:"disgust",label:"Испытывает отвращение",category:"Сложные эмоции",face:"disgust",terms:["испытывает отвращение","отвращение","брезгует","брезгливый","фу","морщится от отвращения"]},
+{key:"tired",label:"Устал",category:"Состояние",face:"bored",terms:["устал","устала","усталый","усталая","измучен","измучена","изнурён","изнурен"]},
+{key:"bored",label:"Скучает",category:"Состояние",face:"bored",terms:["скучает","скучно","скучающий","скучающая","заскучал","заскучала"]},
+{key:"love",label:"Выражает любовь и нежность",category:"Сложные эмоции",face:"love",terms:["любит","нежно улыбается","нежность","с любовью","влюблён","влюблен","влюблена","ласково"]},
+{key:"relief",label:"Испытывает облегчение",category:"Сложные эмоции",face:"happy",terms:["облегчение","с облегчением","испытал облегчение","выдохнул с облегчением"]},
+{key:"hope",label:"Надеется",category:"Сложные эмоции",face:"happy",terms:["надеется","надежда","с надеждой","полон надежды"]},
+{key:"calm",label:"Спокоен",category:"Состояние",face:"neutral",terms:["спокоен","спокойна","спокойный","спокойная","умиротворён","умиротворен","умиротворённая"]},
+{key:"thoughtful",label:"Задумывается",category:"Состояние",face:"neutral",terms:["задумывается","задумался","задумалась","размышляет","думает","задумчивый","задумчивая"]},
+{key:"neutral",label:"Нейтральное выражение",category:"Состояние",face:"neutral",terms:["нейтрален","нейтральное выражение","без эмоций","обычное выражение"]},
+{key:"speak",label:"Говорит спокойно",category:"Речь",face:"neutral",terms:["говорит спокойно","спокойно говорит","разговаривает","говорит","произносит","рассказывает"]},
+{key:"whisper",label:"Шепчет",category:"Речь",face:"neutral",terms:["шепчет","шепотом","шёпотом","тихо говорит","прошептал","прошептала"]},
+{key:"loud_speak",label:"Громко разговаривает",category:"Речь",face:"shout",terms:["громко разговаривает","громко говорит","повышает голос","громкий голос"]},
+{key:"teeth_speak",label:"Произносит слова сквозь зубы",category:"Речь",face:"angry",terms:["сквозь зубы","цедит слова","произносит сквозь зубы"]},
+{key:"eyebrows",label:"Поднимает брови",category:"Глаза и брови",face:"surprised",terms:["поднимает брови","приподнимает брови","удивлённо вскидывает брови","вскидывает брови"]},
+{key:"frown",label:"Хмурится",category:"Глаза и брови",face:"angry",terms:["хмурится","нахмурился","нахмурилась","сводит брови"]},
+{key:"squint",label:"Прищуривается",category:"Глаза и брови",face:"angry",terms:["прищуривается","прищурил глаза","прищурила глаза","щурится"]},
+{key:"roll_eyes",label:"Закатывает глаза",category:"Глаза и брови",face:"bored",terms:["закатывает глаза","закатил глаза","закатила глаза"]},
+{key:"blink",label:"Моргает",category:"Глаза и брови",face:"neutral",terms:["моргает","моргнул","моргнула","часто моргает","быстро моргает"]},
+{key:"wink",label:"Подмигивает",category:"Глаза и брови",face:"happy",terms:["подмигивает","подмигнул","подмигнула","подмигивает глазом"]},
+{key:"side_look",label:"Смотрит исподлобья",category:"Глаза и брови",face:"angry",terms:["смотрит исподлобья","исподлобья смотрит","злобно косится"]},
+{key:"look_away",label:"Отводит взгляд",category:"Глаза и брови",face:"worried",terms:["отводит взгляд","отводит глаза","отвёл взгляд","отвел взгляд","отвела взгляд"]},
+{key:"yawn",label:"Зевает",category:"Действия лица",face:"shout",terms:["зевает","зевнул","зевнула","широко зевает"]},
+{key:"sigh",label:"Вздыхает",category:"Действия лица",face:"sad",terms:["вздыхает","тяжело вздыхает","вздохнул","вздохнула","глубоко вздыхает"]},
+{key:"grimace",label:"Гримасничает",category:"Действия лица",face:"disgust",terms:["гримасничает","строит гримасы","корчит рожицы","корчит рожу","кривляется"]},
+{key:"cheeks",label:"Надувает щёки",category:"Действия лица",face:"bored",terms:["надувает щёки","надувает щеки","надул щёки","надул щеки"]},
+{key:"lip_bite",label:"Кусает губу",category:"Действия лица",face:"worried",terms:["кусает губу","прикусывает губу","закусывает губу"]},
+{key:"tongue",label:"Показывает язык",category:"Действия лица",face:"disgust",terms:["показывает язык","высовывает язык","показал язык","показала язык"]}
+];
+
+const connectors=/\s*(?:,|;|\.|!|\?|\n|\bпотом\b|\bзатем\b|\bпосле этого\b|\bа в конце\b|\bв конце\b|\bи вдруг\b|\bвнезапно\b|\bпосле\b)\s*/i;
+
+function normalize(text) {
+  return text.toLowerCase().replace(/ё/g,"е").replace(/[«»"']/g," ").replace(/\s+/g," ").trim();
+}
+
+function splitScene(text) {
+  return text.split(connectors).map(s=>s.trim()).filter(s=>s.length>1);
+}
+
+function findActions(segment) {
+  const normalized=normalize(segment);
+  const found=[];
+  for(const action of ACTIONS) {
+    const terms=action.terms.map(normalize).sort((a,b)=>b.length-a.length);
+    for(const term of terms) {
+      const escaped=term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      const regex=new RegExp("(^|[^а-яa-z])"+escaped+"(?=$|[^а-яa-z])","i");
+      if(regex.test(normalized)) {
+        found.push({action,matched:term,length:term.length});
+        break;
+      }
+    }
+  }
+  found.sort((a,b)=>b.length-a.length);
+  if(!found.length) return null;
+
+  // Оставляем наиболее подходящие выражения, не дублируя одну категорию
+  // при совпадении общей и более конкретной команды.
+  const primary=found[0];
+  const result=[primary];
+  for(const item of found.slice(1)) {
+    if(result.length>=2) break;
+    if(item.action.key!==primary.action.key &&
+       item.action.category!==primary.action.category) result.push(item);
+  }
+  return result;
+}
+
+function recognizeScene() {
+  const text=$("sceneText").value.trim();
+  if(!text) {
+    $("timeline").textContent="Сначала напиши команду или описание сцены.";
+    return;
+  }
+  const segments=splitScene(text);
+  detectedActions=[];
+  for(const segment of segments) {
+    const matches=findActions(segment);
+    if(matches) {
+      matches.forEach(match=>{
+        detectedActions.push({
+          id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),
+          segment,
+          action:match.action,
+          matched:match.matched
+        });
+      });
+    } else {
+      detectedActions.push({
+        id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),
+        segment,
+        action:{
+          key:"unknown",label:"Не удалось определить точное выражение",
+          category:"Требует уточнения",face:"neutral",
+          terms:[]
+        },
+        matched:""
+      });
+    }
+  }
+  selectedActionIndex=detectedActions.findIndex(x=>x.action.key!=="unknown");
+  renderTimeline();
+  if(selectedActionIndex>=0) selectAction(selectedActionIndex);
+  else {
+    $("generateBtn").disabled=true;
+    status("Не удалось найти знакомые команды. Попробуй описать выражение другими словами.","error");
+  }
+}
+
+function renderTimeline() {
+  const root=$("timeline");
+  root.innerHTML="";
+  if(!detectedActions.length) {
+    root.textContent="Здесь появятся найденные эмоции и действия.";
+    return;
+  }
+  detectedActions.forEach((item,index)=>{
+    const card=document.createElement("div");
+    card.className="timeline-item"+(index===selectedActionIndex?" active":"");
+    const heading=document.createElement("strong");
+    heading.textContent=(index+1)+". "+item.action.label;
+    const category=document.createElement("div");
+    category.className="sub";
+    category.textContent=item.action.category;
+    const scene=document.createElement("div");
+    scene.style.marginTop="7px";
+    scene.textContent="Фрагмент: "+item.segment;
+    card.append(heading,category,scene);
+    const button=document.createElement("button");
+    button.className="secondary";
+    button.textContent=item.action.key==="unknown"?"Не распознано":"Выбрать это выражение";
+    button.disabled=item.action.key==="unknown";
+    button.addEventListener("click",()=>selectAction(index));
+    card.appendChild(button);
+    root.appendChild(card);
+  });
+}
+
+function selectAction(index) {
+  selectedActionIndex=index;
+  const item=detectedActions[index];
+  if(!item || item.action.key==="unknown") return;
+  renderTimeline();
+  renderFace(item.action.face,item.action.label);
+  $("generateBtn").disabled=!selectedCharacter;
+  $("saveEmotionBtn").disabled=true;
+  generatedBlob=null;
+  $("generatedPreview").innerHTML="";
+  status("Выбрано выражение: "+item.action.label+". Можно создавать изображение.");
+}
+
+function renderFace(type,label) {
+  $("face").className="face "+(type||"neutral");
+  $("faceLabel").textContent=label||"Нейтральное выражение";
+}
+
+function buildPrompt(item) {
+  const action=item.action;
+  const faceDescriptions={
+    happy:"a natural expressive happy face, raised cheeks and a genuine smile",
+    laugh:"laughing loudly with a wide open joyful mouth, raised cheeks and expressive eyes",
+    angry:"an angry expressive face, furrowed eyebrows, tense facial muscles and intense eyes",
+    sad:"a sad emotional face, lowered eyebrows, downturned mouth and expressive eyes",
+    surprised:"a surprised face, raised eyebrows, wide open eyes and a naturally open mouth",
+    worried:"a worried anxious face, tense eyebrows and uncertain expressive eyes",
+    cry:"crying with visible tears, watery eyes, emotional facial expression",
+    shout:"shouting with a wide open mouth, tense facial muscles and expressive eyes",
+    disgust:"a disgusted facial expression, wrinkled nose and asymmetrical mouth",
+    bored:"a tired bored facial expression, relaxed eyelids and subdued mouth",
+    love:"a warm affectionate expression, gentle eyes and a tender smile",
+    neutral:"a natural neutral facial expression",
+  };
+  const expression=faceDescriptions[action.face]||action.label;
+  const bodyActions={
+    startle:"The character makes a visible startled movement.",
+    wipe_tears:"The character visibly wipes tears from the face.",
+    yawn:"The character is visibly yawning.",
+    sigh:"The character is visibly sighing with a natural subtle gesture.",
+    cheeks:"The character puffs out both cheeks.",
+    lip_bite:"The character gently bites the lower lip.",
+    tongue:"The character sticks out the tongue.",
+    grimace:"The character makes a pronounced funny facial grimace.",
+    speak:"The character is speaking naturally.",
+    whisper:"The character is whispering with a slightly open mouth.",
+    loud_speak:"The character is speaking loudly with a more open mouth.",
+    teeth_speak:"The character speaks through clenched teeth."
+  };
+  return [
+    "Create a high quality character expression variation using the supplied reference image.",
+    "Preserve the exact identity of the original character.",
+    "Keep the same face shape, facial features, hairstyle, hair color, age appearance, clothing, accessories, body proportions and art style.",
+    "Do not redesign the character. Do not replace the character. Do not add another person.",
+    "Change only the facial expression and the minimal gesture required by the action.",
+    "Requested expression: "+expression+".",
+    "Requested action: "+action.label+".",
+    bodyActions[action.key]||"",
+    "Scene context: "+item.segment+".",
+    "Maintain visual consistency with the reference image.",
+    "High quality clean character artwork, clear readable expression."
+  ].filter(Boolean).join(" ");
+}
+
+async function generateExpression() {
+  if(!selectedCharacter) {
+    status("Сначала выбери персонажа.","error");return;
+  }
+  const item=detectedActions[selectedActionIndex];
+  if(!item || item.action.key==="unknown") {
+    status("Сначала выбери распознанное выражение.","error");return;
+  }
+  const key=$("accessKey").value.trim();
+  if(!key) {
+    status("Введи ключ доступа Worker.","error");return;
+  }
+  const base=$("workerUrl").value.trim().replace(/\/+$/,"");
+  if(!base) {
+    status("Укажи адрес Worker.","error");return;
+  }
+  const image=imageValue(selectedCharacter);
+  if(!image) {
+    status("В записи персонажа не найдено изображение. Проверь структуру изображения в основной библиотеке.","error");return;
+  }
+
+  $("generateBtn").disabled=true;
+  $("saveEmotionBtn").disabled=true;
+  status("Подготавливаю референс персонажа...");
+  try {
+    const reference=await blobToDataURL(image);
+    const prompt=buildPrompt(item)+" "+$("extraPrompt").value.trim();
+    status("Отправляю запрос на генерацию изображения...");
+    const response=await fetch(base+"/api/image/generate",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "X-KinoMaster-Key":key
+      },
+      body:JSON.stringify({
+        prompt,
+        reference_image_data_url:reference
+      })
+    });
+    if(!response.ok) {
+      const message=await response.text();
+      throw new Error("Worker ответил "+response.status+": "+message.slice(0,350));
+    }
+    const contentType=response.headers.get("content-type")||"";
+    let blob;
+    if(contentType.includes("application/json")) {
+      const data=await response.json();
+      const encoded=firstValue(data,["image_data_url","data_url","image","imageData","result"]);
+      if(typeof encoded==="string" && encoded.startsWith("data:")) {
+        const parts=encoded.split(",");
+        const mime=parts[0].match(/data:(.*?);base64/)?.[1]||"image/png";
+        const binary=atob(parts[1]);
+        const bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+        blob=new Blob([bytes],{type:mime});
+      } else if(data?.image_base64) {
+        const binary=atob(data.image_base64);
+        const bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+        blob=new Blob([bytes],{type:data.mime_type||"image/png"});
+      } else {
+        throw new Error("Worker вернул JSON без распознанного изображения. Проверь формат ответа Worker.");
+      }
+    } else {
+      blob=await response.blob();
+    }
+    if(!blob.type.startsWith("image/")) throw new Error("Worker вернул данные, которые не являются изображением.");
+    generatedBlob=blob;
+    if(generatedUrl) URL.revokeObjectURL(generatedUrl);
+    generatedUrl=URL.createObjectURL(blob);
+    const img=document.createElement("img");
+    img.src=generatedUrl;
+    img.alt="Сгенерированное выражение персонажа";
+    img.style.cssText="display:block;width:100%;max-width:420px;max-height:450px;object-fit:contain;margin:14px auto;border-radius:12px;background:#252b3a";
+    $("generatedPreview").innerHTML="";
+    $("generatedPreview").appendChild(img);
+    $("saveEmotionBtn").disabled=false;
+    status("Изображение создано. Проверь результат и сохрани его в библиотеку эмоций.","ok");
+  } catch(error) {
+    status("Ошибка генерации: "+error.message,"error");
+  } finally {
+    $("generateBtn").disabled=!selectedCharacter;
+  }
+}
+
+async function saveEmotion() {
+  if(!generatedBlob || !selectedCharacter) return;
+  const item=detectedActions[selectedActionIndex];
+  if(!item) return;
+  try {
+    const db=await openDB(EMOTION_DB,EMOTION_STORE,1);
+    const characterId=selectedCharacter.id ??
+      selectedCharacter.characterId ?? displayName(selectedCharacter);
+    const record={
+      id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+      characterId,
+      characterName:displayName(selectedCharacter),
+      category:item.action.category,
+      emotionKey:item.action.key,
+      label:item.action.label,
+      command:item.segment,
+      prompt:buildPrompt(item),
+      blob:generatedBlob,
+      mimeType:generatedBlob.type,
+      createdAt:new Date().toISOString()
+    };
+    await putRecord(db,EMOTION_STORE,record);
+    db.close();
+    status("Эмоция сохранена в отдельную библиотеку персонажа.","ok");
+    await renderGallery();
+  } catch(error) {
+    status("Не удалось сохранить эмоцию: "+error.message,"error");
+  }
+}
+
+async function renderGallery() {
+  const root=$("emotionGallery");
+  galleryUrls.forEach(url=>URL.revokeObjectURL(url));
+  galleryUrls=[];
+  root.innerHTML="";
+  if(!selectedCharacter) {
+    root.textContent="Выбери персонажа.";
+    return;
+  }
+  try {
+    const db=await openDB(EMOTION_DB,EMOTION_STORE,1);
+    const all=await readAll(db,EMOTION_STORE);
+    db.close();
+    const id=selectedCharacter.id ??
+      selectedCharacter.characterId ?? displayName(selectedCharacter);
+    const records=all.filter(record=>String(record.characterId)===String(id))
+      .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+    if(!records.length) {
+      root.textContent="У этого персонажа пока нет сохранённых эмоций.";
+      return;
+    }
+    records.forEach(record=>{
+      const card=document.createElement("div");
+      card.className="gallery-card";
+      const img=document.createElement("img");
+      const url=URL.createObjectURL(record.blob);
+      galleryUrls.push(url);
+      img.src=url;
+      img.alt=record.label;
+      const title=document.createElement("strong");
+      title.textContent=record.label;
+      const date=document.createElement("div");
+      date.className="sub";
+      date.textContent=new Date(record.createdAt).toLocaleDateString("ru-RU");
+      const del=document.createElement("button");
+      del.className="danger";
+      del.textContent="Удалить эмоцию";
+      del.addEventListener("click",async()=>{
+        if(!confirm("Удалить только эту эмоцию? Исходный персонаж останется без изменений.")) return;
+        try {
+          const db=await openDB(EMOTION_DB,EMOTION_STORE,1);
+          await deleteRecord(db,EMOTION_STORE,record.id);
+          db.close();
+          await renderGallery();
+        } catch(error) {
+          status("Ошибка удаления: "+error.message,"error");
+        }
+      });
+      card.append(img,title,date,del);
+      root.appendChild(card);
+    });
+  } catch(error) {
+    root.textContent="Ошибка чтения библиотеки эмоций: "+error.message;
+  }
+}
+
+$("characterSelect").addEventListener("change",selectCharacter);
+$("recognizeBtn").addEventListener("click",recognizeScene);
+$("clearBtn").addEventListener("click",()=>{
+  $("sceneText").value="";
+  detectedActions=[];
+  selectedActionIndex=-1;
+  renderTimeline();
+  renderFace("neutral","Нейтральное выражение");
+  $("generateBtn").disabled=true;
+  $("saveEmotionBtn").disabled=true;
+  $("generatedPreview").innerHTML="";
+  status("Поле очищено.");
+});
+$("generateBtn").addEventListener("click",generateExpression);
+$("saveEmotionBtn").addEventListener("click",saveEmotion);
+
+loadCharacters();
+</script>
+</body>
+</html>
