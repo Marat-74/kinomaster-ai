@@ -67,7 +67,27 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 <div id="characterLibraryList"></div>
 <div id="libraryStatus" class="muted"></div>
 </div>
-<h2>3. Описание персонажа</h2>
+
+<div class="reference-box">
+<h2>3. Эмоции персонажа</h2>
+<p class="muted">Выбери эмоцию для героя из библиотеки. Генератор постарается сохранить его лицо, одежду и узнаваемые особенности.</p>
+<label for="emotionSelect">Какую эмоцию создать?</label>
+<select id="emotionSelect">
+<option value="warm friendly smile, happy expressive eyes">Радость — добрая улыбка</option>
+<option value="surprised expression, raised eyebrows, wide open eyes, slightly open mouth">Удивление</option>
+<option value="angry expression, furrowed eyebrows, tense face">Злость</option>
+<option value="sad expression, lowered eyebrows, slightly downturned mouth">Грусть</option>
+<option value="loud joyful laughter, open smiling mouth, cheerful eyes">Смех</option>
+<option value="worried expression, tense eyebrows, concerned eyes">Тревога</option>
+<option value="calm neutral expression, relaxed face">Спокойствие</option>
+</select>
+<div class="actions">
+<button class="secondary" type="button" id="createEmotionButton">Создать выбранную эмоцию</button>
+</div>
+<div id="emotionStatus" class="status"></div>
+</div>
+
+<h2>4. Описание персонажа</h2>
 <form id="characterForm">
 <label for="name">Имя персонажа</label>
 <input id="name" required maxlength="80" placeholder="Например: Петрович">
@@ -105,8 +125,9 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 <div id="generationStatus" class="status"></div>
 <div class="notice">При выборе героя из библиотеки генератор использует его изображение как визуальный образец. Без образца персонаж создаётся по текстовому описанию.</div>
 </section>
+
 <section class="panel">
-<h2>4. Результат генерации</h2>
+<h2>5. Результат генерации</h2>
 <div id="imagePlaceholder" class="placeholder">Здесь появится созданный персонаж.</div>
 <img id="resultImage" class="preview hidden" alt="Созданный персонаж">
 <div class="actions">
@@ -116,7 +137,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 </div>
 <div id="resultStatus" class="status"></div>
 <hr>
-<h2>5. Сохранённые паспорта</h2>
+<h2>6. Сохранённые паспорта</h2>
 <p class="muted">Здесь хранятся описания созданных персонажей и ссылки на их изображения в этом браузере.</p>
 <div id="passportList"></div>
 </section>
@@ -433,6 +454,21 @@ setStatus("generationStatus","Ошибка: "+error.message);
 }finally{button.disabled=false}
 }
 
+function createSelectedEmotion(){
+if(!selectedRecord||!selectedRecord.blob){
+setStatus("emotionStatus","Сначала выбери персонажа в разделе «Персонаж из библиотеки».");
+return;
+}
+const emotion=$("emotionSelect").selectedOptions[0].textContent;
+const expression=$("emotionSelect").value;
+$("referenceInstruction").value=
+"Keep exactly the same recognizable character. Preserve the original face, facial proportions, hairstyle, body shape, colors and clothing. Change only the facial expression to: "+
+expression+
+". Make the emotion clearly readable. Keep the character fully visible from head to toe. Do not add text, labels or watermark.";
+setStatus("emotionStatus","Запускаю создание эмоции «"+emotion+"»...");
+$("characterForm").requestSubmit();
+}
+
 function downloadCurrentImage(){
 if(!currentImageData)return;
 const link=document.createElement("a");
@@ -590,6 +626,7 @@ $("characterForm").addEventListener("submit",generateImage);
 $("checkConnection").addEventListener("click",checkConnection);
 $("reloadCharacters").addEventListener("click",loadCharacterLibrary);
 $("referenceCharacter").addEventListener("change",selectReference);
+$("createEmotionButton").addEventListener("click",createSelectedEmotion);
 $("downloadImage").addEventListener("click",downloadCurrentImage);
 $("saveToLibrary").addEventListener("click",saveGeneratedToLibrary);
 $("savePassport").addEventListener("click",saveCurrentPassport);
@@ -600,6 +637,7 @@ loadCharacterLibrary();
 </script>
 </body>
 </html>
+
 
 
 
