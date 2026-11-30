@@ -110,6 +110,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 <img id="resultImage" class="preview hidden" alt="Созданный персонаж">
 <div class="actions">
 <button class="secondary" id="downloadImage" type="button" disabled>Сохранить изображение</button>
+<button class="secondary" id="saveToLibrary" type="button" disabled>Сохранить в библиотеку</button>
 <button class="secondary" id="savePassport" type="button" disabled>Сохранить паспорт</button>
 </div>
 <div id="resultStatus" class="status"></div>
@@ -311,6 +312,7 @@ if(!base||!key){setStatus("generationStatus","Укажи адрес Worker и с
 button.disabled=true;
 $("savePassport").disabled=true;
 $("downloadImage").disabled=true;
+$("saveToLibrary").disabled=true;
 $("resultImage").classList.add("hidden");
 $("imagePlaceholder").classList.remove("hidden");
 $("imagePlaceholder").textContent="Создаю изображение. Это может занять некоторое время...";
@@ -344,6 +346,7 @@ image:currentImageData,model:data.model||"",createdAt:new Date().toISOString()
 };
 $("savePassport").disabled=false;
 $("downloadImage").disabled=false;
+$("saveToLibrary").disabled=false;
 setStatus("generationStatus","Готово! Модель: "+(data.model||"Cloudflare")+(data.used_reference?"\nИспользован образец из библиотеки.":"\nСоздано по текстовому описанию."));
 }catch(error){
 $("imagePlaceholder").textContent="Не удалось создать изображение.";
@@ -357,6 +360,53 @@ const link=document.createElement("a");
 link.href=currentImageData;
 link.download=($("name").value.trim()||"character").replace(/[^\p{L}\p{N}_-]+/gu,"_")+".jpg";
 document.body.appendChild(link);link.click();link.remove();
+}
+
+function dataUrlToBlob(dataUrl){
+const parts=dataUrl.split(",");
+if(parts.length!==2)throw new Error("Не удалось прочитать изображение.");
+const mimeMatch=parts[0].match(/^data:([^;]+);base64$/);
+if(!mimeMatch)throw new Error("Неверный формат изображения.");
+const binary=atob(parts[1]);
+const bytes=new Uint8Array(binary.length);
+for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+return new Blob([bytes],{type:mimeMatch[1]});
+}
+
+async function saveGeneratedToLibrary(){
+if(!currentImageData){setStatus("resultStatus","Сначала создай персонажа.");return}
+const button=$("saveToLibrary");
+button.disabled=true;
+setStatus("resultStatus","Сохраняю изображение в общую библиотеку...");
+let db=null;
+try{
+const name=$("name").value.trim()||"Персонаж";
+const blob=dataUrlToBlob(currentImageData);
+const record={
+id:"generated-"+Date.now(),
+name,
+notes:[$("kind").value,$("age").value.trim(),$("appearance").value.trim(),$("personality").value.trim()].filter(Boolean).join(" · "),
+blob,
+updated:Date.now()
+};
+db=await openCharacterDatabase();
+await new Promise((resolve,reject)=>{
+const transaction=db.transaction(STORE_NAME,"readwrite");
+transaction.objectStore(STORE_NAME).put(record);
+transaction.oncomplete=()=>resolve();
+transaction.onerror=()=>reject(transaction.error||new Error("Не удалось записать персонажа."));
+transaction.onabort=()=>reject(transaction.error||new Error("Сохранение отменено."));
+});
+db.close();
+db=null;
+await loadCharacterLibrary();
+setStatus("resultStatus","Персонаж «"+name+"» сохранён в общую библиотеку на этом устройстве.");
+}catch(error){
+if(db)db.close();
+setStatus("resultStatus","Не удалось сохранить в библиотеку: "+error.message);
+}finally{
+button.disabled=false;
+}
 }
 
 function saveCurrentPassport(){
@@ -383,8 +433,7 @@ const actions=document.createElement("div");actions.className="actions";
 const openButton=document.createElement("button");
 openButton.className="secondary";openButton.type="button";openButton.textContent="Открыть";
 openButton.addEventListener("click",()=>loadPassport(item.id));
-const deleteButton=document.createElement("button");
-deleteButton.className="danger";deleteButton.type="button";deleteButton.textContent="Удалить";
+const deleteButton=document.createElement("button");deleteButton.className="danger";deleteButton.type="button";deleteButton.textContent="Удалить";
 deleteButton.addEventListener("click",()=>deletePassport(item.id));
 actions.append(openButton,deleteButton);row.append(info,actions);container.appendChild(row);
 });
@@ -408,6 +457,7 @@ $("resultImage").classList.remove("hidden");
 $("imagePlaceholder").classList.add("hidden");
 $("downloadImage").disabled=false;
 $("savePassport").disabled=false;
+$("saveToLibrary").disabled=false;
 }
 setStatus("resultStatus","Паспорт загружен в конструктор.");
 window.scrollTo({top:0,behavior:"smooth"});
@@ -447,6 +497,7 @@ $("checkConnection").addEventListener("click",checkConnection);
 $("reloadCharacters").addEventListener("click",loadCharacterLibrary);
 $("referenceCharacter").addEventListener("change",selectReference);
 $("downloadImage").addEventListener("click",downloadCurrentImage);
+$("saveToLibrary").addEventListener("click",saveGeneratedToLibrary);
 $("savePassport").addEventListener("click",saveCurrentPassport);
 $("restorePetrovich").addEventListener("click",restorePetrovich);
 $("clearForm").addEventListener("click",clearForm);
@@ -455,6 +506,7 @@ loadCharacterLibrary();
 </script>
 </body>
 </html>
+
 
 
 
