@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnes AI — тест генерации</title>
+<style>
+body{font-family:Arial,sans-serif;background:#101522;color:#fff;padding:18px;margin:0}
+main{max-width:600px;margin:auto}
+h2{color:#8eb8ff}
+input,textarea,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:9px;border:1px solid #536078;font-size:16px}
+input,textarea{background:#202b3e;color:white}
+textarea{min-height:110px}
+button{background:#3978dc;color:white;border:0;font-weight:bold}
+button:disabled{opacity:.5}
+#status{white-space:pre-wrap;background:#202b3e;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+img{max-width:100%;border-radius:12px;margin-top:12px}
+.small{color:#aab5c7;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h2>Agnes AI — проверка генерации</h2>
+<p class="small">Тест одного изображения. Ключ не сохраняется в браузере.</p>
+
+<label>API-ключ Agnes AI</label>
+<input id="key" type="password" placeholder="Вставь секретный ключ">
+
+<label>Описание изображения</label>
+<textarea id="prompt">A cute friendly cartoon fox, standing, full body, clean colorful 2D animation style, simple light background</textarea>
+
+<button id="go" onclick="generate()">Создать одно изображение</button>
+
+<div id="status">Ожидание запуска теста.</div>
+<div id="result"></div>
+</main>
+
+<script>
+async function generate(){
+ const key=document.getElementById('key').value.trim();
+ const prompt=document.getElementById('prompt').value.trim();
+ const status=document.getElementById('status');
+ const result=document.getElementById('result');
+ const button=document.getElementById('go');
+
+ if(!key){status.textContent='Вставь API-ключ.';return;}
+ if(!prompt){status.textContent='Напиши описание изображения.';return;}
+
+ button.disabled=true;
+ result.innerHTML='';
+ status.textContent='Отправляем один запрос в Agnes AI...';
+
+ try{
+  const response=await fetch(
+   'https://apihub.agnes-ai.com/v1/images/generations',
+   {
+    method:'POST',
+    headers:{
+     'Authorization':'Bearer '+key,
+     'Content-Type':'application/json'
+    },
+    body:JSON.stringify({
+     model:'agnes-image-2.5-flash',
+     prompt:prompt,
+     size:'1K',
+     n:1,
+     extra_body:{response_format:'url'}
+    })
+   }
+  );
+
+  const raw=await response.text();
+  let data;
+  try{data=JSON.parse(raw);}
+  catch{data={raw_response:raw};}
+
+  if(!response.ok){
+   status.textContent='HTTP '+response.status+
+    '\nОшибка API:\n'+JSON.stringify(data,null,2);
+   return;
+  }
+
+  const url=data?.data?.[0]?.url;
+  const b64=data?.data?.[0]?.b64_json;
+
+  if(url){
+   const image=document.createElement('img');
+   image.src=url;
+   image.alt='Результат генерации Agnes AI';
+   result.appendChild(image);
+   status.textContent='Успех! Agnes AI вернул изображение.\nHTTP '+response.status;
+  }else if(b64){
+   const image=document.createElement('img');
+   image.src='data:image/png;base64,'+b64;
+   image.alt='Результат генерации Agnes AI';
+   result.appendChild(image);
+   status.textContent='Успех! Получено изображение в Base64.';
+  }else{
+   status.textContent='Ответ получен, но изображения не найдено:\n'+
+    JSON.stringify(data,null,2);
+  }
+ }catch(error){
+  status.textContent='Ошибка соединения или CORS:\n'+error.message+
+   '\nЕсли запрос заблокирован браузером, проверим API через защищённый сервер.';
+ }finally{
+  button.disabled=false;
+ }
+}
+</script>
+</body>
+</html>
