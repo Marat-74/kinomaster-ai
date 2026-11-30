@@ -64,6 +64,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 <label for="referenceInstruction">Что нужно изобразить?</label>
 <textarea id="referenceInstruction" placeholder="Например: Петрович стоит прямо, руки немного отведены от тела. Можно оставить пустым."></textarea>
 <div class="actions"><button class="secondary" id="reloadCharacters" type="button">Обновить библиотеку</button></div>
+<div id="characterLibraryList"></div>
 <div id="libraryStatus" class="muted"></div>
 </div>
 <h2>3. Описание персонажа</h2>
@@ -177,19 +178,93 @@ request.onerror=()=>reject(request.error);
 db.close();
 libraryRecords=records.filter(item=>item&&item.blob);
 fillReferenceSelect();
+renderCharacterLibraryList();
 setStatus("libraryStatus",libraryRecords.length?"Найдено персонажей: "+libraryRecords.length:"В библиотеке пока нет загруженных изображений.");
 }catch(error){setStatus("libraryStatus","Ошибка библиотеки: "+error.message)}
 }
 
 function fillReferenceSelect(){
 const select=$("referenceCharacter");
+const previousId=selectedRecord?selectedRecord.id:null;
 select.replaceChildren();
 const first=document.createElement("option");
 first.value="";first.textContent="Не использовать образец";select.appendChild(first);
 libraryRecords.forEach((record,index)=>{
 const option=document.createElement("option");
-option.value=String(index);option.textContent=record.name||("Персонаж "+(index+1));select.appendChild(option);
+option.value=String(index);
+option.textContent=record.name||("Персонаж "+(index+1));
+if(previousId&&record.id===previousId)option.selected=true;
+select.appendChild(option);
 });
+if(previousId&&!libraryRecords.some(record=>record.id===previousId)){
+clearReferencePreview();
+}
+}
+
+function renderCharacterLibraryList(){
+const container=$("characterLibraryList");
+container.replaceChildren();
+if(!libraryRecords.length){
+container.textContent="Список персонажей пуст.";
+return;
+}
+libraryRecords.forEach((record,index)=>{
+const row=document.createElement("div");
+row.className="saved";
+const info=document.createElement("div");
+const title=document.createElement("strong");
+title.textContent=record.name||("Персонаж "+(index+1));
+const details=document.createElement("small");
+details.textContent=record.updated?"Добавлен: "+new Date(record.updated).toLocaleString("ru-RU"):"Изображение в библиотеке";
+info.append(title,details);
+const actions=document.createElement("div");
+actions.className="actions";
+const chooseButton=document.createElement("button");
+chooseButton.type="button";
+chooseButton.className="secondary";
+chooseButton.textContent="Выбрать";
+chooseButton.addEventListener("click",()=>{
+$("referenceCharacter").value=String(index);
+selectReference();
+});
+const deleteButton=document.createElement("button");
+deleteButton.type="button";
+deleteButton.className="danger";
+deleteButton.textContent="Удалить";
+deleteButton.addEventListener("click",()=>deleteLibraryCharacter(record.id));
+actions.append(chooseButton,deleteButton);
+row.append(info,actions);
+container.appendChild(row);
+});
+}
+
+async function deleteLibraryCharacter(id){
+const record=libraryRecords.find(item=>item.id===id);
+if(!record)return;
+const name=record.name||"Без имени";
+if(!confirm("Удалить персонажа «"+name+"» из общей библиотеки? Сохранённый паспорт при этом останется."))return;
+let db=null;
+try{
+db=await openCharacterDatabase();
+await new Promise((resolve,reject)=>{
+const transaction=db.transaction(STORE_NAME,"readwrite");
+transaction.objectStore(STORE_NAME).delete(id);
+transaction.oncomplete=()=>resolve();
+transaction.onerror=()=>reject(transaction.error||new Error("Не удалось удалить запись."));
+transaction.onabort=()=>reject(transaction.error||new Error("Удаление отменено."));
+});
+db.close();
+db=null;
+if(selectedRecord&&selectedRecord.id===id){
+clearReferencePreview();
+$("referenceCharacter").value="";
+}
+await loadCharacterLibrary();
+setStatus("libraryStatus","Персонаж «"+name+"» удалён из общей библиотеки. Его паспорт не затронут.");
+}catch(error){
+if(db)db.close();
+setStatus("libraryStatus","Не удалось удалить персонажа: "+error.message);
+}
 }
 
 function clearReferencePreview(){
@@ -208,9 +283,11 @@ selectedRecord=record;
 if(referenceObjectUrl)URL.revokeObjectURL(referenceObjectUrl);
 referenceObjectUrl=URL.createObjectURL(record.blob);
 const preview=document.createElement("img");
-preview.src=referenceObjectUrl;preview.alt="Выбранный образец";
+preview.src=referenceObjectUrl;
+preview.alt="Выбранный образец";
 const info=document.createElement("div");
-info.className="muted";info.textContent="Выбран образец: "+(record.name||"Без имени");
+info.className="muted";
+info.textContent="Выбран образец: "+(record.name||"Без имени");
 $("referencePreview").replaceChildren(info,preview);
 if(!$("name").value.trim()&&record.name)$("name").value=record.name;
 if(!$("appearance").value.trim()&&record.notes)$("appearance").value=record.notes;
@@ -231,7 +308,8 @@ const context=canvas.getContext("2d");
 if(!context)throw new Error("Не удалось подготовить изображение.");
 context.drawImage(image,0,0,width,height);
 const dataUrl=canvas.toDataURL("image/jpeg",0.88);
-URL.revokeObjectURL(imageUrl);resolve(dataUrl);
+URL.revokeObjectURL(imageUrl);
+resolve(dataUrl);
 }catch(error){URL.revokeObjectURL(imageUrl);reject(error)}
 };
 image.onerror=()=>{URL.revokeObjectURL(imageUrl);reject(new Error("Не удалось открыть изображение-образец."))};
@@ -291,7 +369,8 @@ async function checkConnection(){
 const button=$("checkConnection");
 const base=$("workerUrl").value.trim().replace(/\/+$/,"");
 if(!base){setStatus("connectionStatus","Укажи адрес Worker.");return}
-button.disabled=true;setStatus("connectionStatus","Проверяю Worker...");
+button.disabled=true;
+setStatus("connectionStatus","Проверяю Worker...");
 try{
 const response=await fetch(base+"/health");
 const data=await response.json();
@@ -359,7 +438,9 @@ if(!currentImageData)return;
 const link=document.createElement("a");
 link.href=currentImageData;
 link.download=($("name").value.trim()||"character").replace(/[^\p{L}\p{N}_-]+/gu,"_")+".jpg";
-document.body.appendChild(link);link.click();link.remove();
+document.body.appendChild(link);
+link.click();
+link.remove();
 }
 
 function dataUrlToBlob(dataUrl){
@@ -404,16 +485,17 @@ setStatus("resultStatus","Персонаж «"+name+"» сохранён в об
 }catch(error){
 if(db)db.close();
 setStatus("resultStatus","Не удалось сохранить в библиотеку: "+error.message);
-}finally{
-button.disabled=false;
-}
+}finally{button.disabled=false}
 }
 
 function saveCurrentPassport(){
 if(!currentPassport){setStatus("resultStatus","Сначала создай персонажа.");return}
 try{
-const items=readPassports();items.unshift(currentPassport);writePassports(items);
-renderPassports();setStatus("resultStatus","Паспорт персонажа сохранён в этом браузере.");
+const items=readPassports();
+items.unshift(currentPassport);
+writePassports(items);
+renderPassports();
+setStatus("resultStatus","Паспорт персонажа сохранён в этом браузере.");
 }catch(error){setStatus("resultStatus","Не удалось сохранить паспорт: "+error.message)}
 }
 
@@ -423,19 +505,29 @@ container.replaceChildren();
 const items=readPassports();
 if(!items.length){container.textContent="Пока нет сохранённых паспортов.";return}
 items.forEach(item=>{
-const row=document.createElement("div");row.className="saved";
+const row=document.createElement("div");
+row.className="saved";
 const info=document.createElement("div");
-const title=document.createElement("strong");title.textContent=item.name||"Без имени";
+const title=document.createElement("strong");
+title.textContent=item.name||"Без имени";
 const details=document.createElement("small");
 details.textContent=item.createdAt?new Date(item.createdAt).toLocaleString("ru-RU"):"Дата не указана";
 info.append(title,details);
-const actions=document.createElement("div");actions.className="actions";
+const actions=document.createElement("div");
+actions.className="actions";
 const openButton=document.createElement("button");
-openButton.className="secondary";openButton.type="button";openButton.textContent="Открыть";
+openButton.className="secondary";
+openButton.type="button";
+openButton.textContent="Открыть";
 openButton.addEventListener("click",()=>loadPassport(item.id));
-const deleteButton=document.createElement("button");deleteButton.className="danger";deleteButton.type="button";deleteButton.textContent="Удалить";
+const deleteButton=document.createElement("button");
+deleteButton.className="danger";
+deleteButton.type="button";
+deleteButton.textContent="Удалить";
 deleteButton.addEventListener("click",()=>deletePassport(item.id));
-actions.append(openButton,deleteButton);row.append(info,actions);container.appendChild(row);
+actions.append(openButton,deleteButton);
+row.append(info,actions);
+container.appendChild(row);
 });
 }
 
@@ -451,7 +543,8 @@ $("style").value=item.style||$("style").options[0].value;
 $("pose").value=item.pose||$("pose").options[0].value;
 $("extra").value=item.extra||"";
 if(item.image){
-currentImageData=item.image;currentPassport=item;
+currentImageData=item.image;
+currentPassport=item;
 $("resultImage").src=item.image;
 $("resultImage").classList.remove("hidden");
 $("imagePlaceholder").classList.add("hidden");
@@ -466,7 +559,8 @@ window.scrollTo({top:0,behavior:"smooth"});
 function deletePassport(id){
 if(!confirm("Удалить этот паспорт персонажа?"))return;
 const items=readPassports().filter(item=>item.id!==id);
-writePassports(items);renderPassports();
+writePassports(items);
+renderPassports();
 setStatus("resultStatus","Паспорт удалён.");
 }
 
@@ -506,9 +600,6 @@ loadCharacterLibrary();
 </script>
 </body>
 </html>
-
-
-
 
 
 
