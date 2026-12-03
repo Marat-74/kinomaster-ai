@@ -21,6 +21,7 @@ textarea{min-height:85px;resize:vertical}button{background:var(--accent);color:#
 @keyframes bob{50%{transform:translateY(-8px) rotate(2deg)}}@keyframes walk{0%,100%{transform:translateX(-10px) rotate(-4deg)}50%{transform:translateX(10px) rotate(4deg)}}@keyframes turn{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}@keyframes talk{50%{transform:scale(1.02, .98)}}@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-45px)}}
 .wind:after{content:"〰 〰 〰";position:absolute;top:20%;left:-30%;font-size:34px;color:#fff9;animation:drift 4s linear infinite}.leaves:before{content:"🍃  🍂  🍃";position:absolute;top:20%;left:-40%;font-size:30px;animation:drift 5s linear infinite}.rain:before{content:"🌧️";position:absolute;top:8px;right:18px;font-size:28px}.snow:before{content:"❄️  ❅  ❄️";position:absolute;top:12px;left:10%;font-size:25px;animation:fall 4s linear infinite}.water:after{content:"〰〰〰〰〰";position:absolute;bottom:4px;left:-20%;font-size:35px;color:#dff8ff;animation:drift 3s linear infinite}.fog:after{content:"";position:absolute;inset:45% -20% 0;background:linear-gradient(90deg,transparent,#fff8,transparent);animation:drift 7s linear infinite}
 @keyframes drift{to{transform:translateX(160%)}}@keyframes fall{to{transform:translateY(220px)}}
+#videoResult video{width:100%;max-height:520px;background:#000;border-radius:12px;margin-top:10px}#videoResult a{color:var(--accent);word-break:break-all}
 .actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto;flex:1;min-width:120px}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </style>
@@ -67,6 +68,20 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <div class="actions"><button id="generate">Собрать промпт</button><button id="copy" class="secondary">Копировать</button></div>
 <textarea id="output" placeholder="Здесь появится готовый промпт..." style="min-height:180px"></textarea>
 </div>
+<div class="panel" id="videoPanel">
+<h2>6. Создать настоящий мультфильм 🎥</h2>
+<p class="small">Выбери персонажа из библиотеки, опиши действие — Agnes создаст 5-секундный ролик по его эталонной картинке. Формат вертикальный 9:16.</p>
+<label>Ключ доступа к KinoMaster Worker</label>
+<input id="workerKey" type="password" autocomplete="off" placeholder="Вставь KINOMASTER_ACCESS_KEY">
+<p class="small">Это ключ доступа к нашему Worker. Он не сохраняется в библиотеке. Ключ Agnes остаётся только на Cloudflare и сюда его вводить не нужно.</p>
+<label>Персонаж</label>
+<select id="videoCharacter"><option value="">Загрузка библиотеки...</option></select>
+<label>Что должен делать персонаж в ролике?</label>
+<textarea id="videoPrompt" placeholder="Например: Кузьма весело бежит по деревенскому двору, замечает пирожок, останавливается и удивлённо смотрит в камеру. Сохраняй точную внешность, одежду и пропорции персонажа с эталонной картинки."></textarea>
+<button id="makeVideo">Создать ролик — 5 секунд, 9:16</button>
+<p id="videoStatus" class="small" role="status">Готов к созданию.</p>
+<div id="videoResult"></div>
+</div>
 <div class="panel">
 <h2>Что уже умеет этот прототип</h2>
 <ul class="small"><li>Хранить персонажей в локальной библиотеке браузера.</li><li>Показывать простые движения целой картинки.</li><li>Добавлять визуальные эффекты окружения.</li><li>Подбирать и сохранять голос для каждого персонажа, если браузер поддерживает SpeechSynthesis.</li><li>Собирать текстовый промпт для дальнейшего создания сцены.</li></ul>
@@ -83,7 +98,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(chars));}catch(e){al
 function render(){
  $('library').innerHTML=chars.length?'<div class="grid">'+chars.map(c=>`<div class="character"><img src="${c.image||''}" alt=""><b>${esc(c.name)}</b><p class="small">${esc(c.appearance||'')}</p><label><input type="checkbox" class="chosen" value="${esc(c.id)}" style="width:auto"> Включить в сцену</label><button class="danger" data-del="${esc(c.id)}">Удалить</button></div>`).join('')+'</div>':'Пока библиотека пуста.';
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{chars=chars.filter(c=>String(c.id)!==b.dataset.del);save();render();});
- ['previewCharacter','voiceCharacter'].forEach(id=>{let sel=$(id),old=sel.value;sel.innerHTML=chars.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(chars.some(c=>String(c.id)===old))sel.value=old;});
+ ['previewCharacter','voiceCharacter','videoCharacter'].forEach(id=>{let sel=$(id);if(!sel)return;let old=sel.value;sel.innerHTML=chars.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(chars.some(c=>String(c.id)===old))sel.value=old;});
  preview();loadVoiceSettings();
 }
 $('add').onclick=()=>{
@@ -123,7 +138,53 @@ ${$('dialogue').value}
 Сохраняй постоянную внешность, одежду, пропорции и индивидуальность каждого персонажа во всех кадрах. Выразительная естественная мимика, понятные действия, гармоничная композиция.`;
 };
 $('copy').onclick=async()=>{if(!$('output').value){alert('Сначала собери промпт.');return;}try{await navigator.clipboard.writeText($('output').value);alert('Промпт скопирован.');}catch(e){$('output').select();document.execCommand('copy');alert('Попробовал скопировать промпт.');}};
+
+const WORKER_URL='https://kinomaster-ai.mar1ik-b07.workers.dev';
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+$('makeVideo').onclick=async()=>{
+ const accessKey=$('workerKey').value.trim();
+ const character=chars.find(c=>String(c.id)===$('videoCharacter').value);
+ const prompt=$('videoPrompt').value.trim();
+ const status=$('videoStatus'),result=$('videoResult'),button=$('makeVideo');
+ result.innerHTML='';
+ if(!accessKey){alert('Введи KINOMASTER_ACCESS_KEY.');return;}
+ if(!character||!character.image){alert('Выбери персонажа с эталонной картинкой.');return;}
+ if(!prompt){alert('Опиши, что персонаж должен делать в ролике.');return;}
+ button.disabled=true;button.textContent='Отправляю задание...';
+ const headers={'Content-Type':'application/json','X-KinoMaster-Key':accessKey};
+ try{
+  const createdResponse=await fetch(WORKER_URL+'/api/video/create',{method:'POST',headers,body:JSON.stringify({prompt,reference_image_data_url:character.image,aspect_ratio:'9:16'})});
+  const created=await createdResponse.json();
+  if(!createdResponse.ok||!created.ok)throw new Error(created.details||created.error||'Не удалось создать задание');
+  const videoId=created.video_id;
+  status.textContent='Задание принято. Ждём, пока Agnes создаст ролик...';
+  button.textContent='Видео создаётся...';
+  for(let attempt=1;attempt<=60;attempt++){
+   await sleep(7000);
+   status.textContent='Создание видео... Проверка '+attempt+' из 60.';
+   const checkResponse=await fetch(WORKER_URL+'/api/video/status?video_id='+encodeURIComponent(videoId),{headers:{'X-KinoMaster-Key':accessKey}});
+   const check=await checkResponse.json();
+   if(!checkResponse.ok||!check.ok)throw new Error(check.details||check.error||'Не удалось проверить готовность видео');
+   const state=String(check.status||'').toLowerCase();
+   if(check.video_url&&(state==='completed'||state==='complete'||state==='succeeded'||state==='success'||state==='finished'||state==='done'||state==='unknown')){
+    result.innerHTML='<video controls playsinline preload="metadata"></video><p><a target="_blank" rel="noopener">Открыть видео отдельно</a></p>';
+    result.querySelector('video').src=check.video_url;
+    result.querySelector('a').href=check.video_url;
+    status.textContent='Готово! Ролик создан.';
+    return;
+   }
+   if(['failed','error','cancelled','canceled'].includes(state))throw new Error(check.error||'Agnes сообщила об ошибке создания видео');
+  }
+  status.textContent='Задание ещё выполняется. Попробуй проверить позже.';
+ }catch(error){
+  status.textContent='Ошибка: '+error.message;
+ }finally{
+  button.disabled=false;button.textContent='Создать ролик — 5 секунд, 9:16';
+ }
+};
+
 load();
 </script>
 </body>
 </html>
+
