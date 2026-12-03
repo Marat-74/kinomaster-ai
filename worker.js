@@ -1,5 +1,9 @@
+
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
+
+const AGNES_MODEL = "agnes-video-2.5-flash";
+const AGNES_BASE = "https://apihub.agnes-ai.com";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -15,13 +19,39 @@ function json(data, status = 200) {
 
 function imageToBase64(image) {
   if (typeof image === "string") return image;
-  const bytes = image instanceof Uint8Array ? image : new Uint8Array(image);
+  const bytes = image instanceof Uint8Array
+    ? image
+    : new Uint8Array(image);
+
   let binary = "";
   const chunkSize = 0x8000;
+
   for (let i = 0; i < bytes.length; i += chunkSize) {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
   }
+
   return btoa(binary);
+}
+
+async function readAgnesResponse(response) {
+  const text = await response.text();
+
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { message: text.slice(0, 1000) };
+  }
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      error: data.error || data.message || "Ошибка Agnes API"
+    };
+  }
+
+  return { ok: true, data };
 }
 
 export default {
@@ -41,101 +71,284 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({
         status: "ok",
-        service: "KinoMaster AI Image Worker",
-        provider: "Cloudflare Workers AI",
-        model: MODEL,
-        reference_model: IMG2IMG_MODEL
+        service: "KinoMaster AI",
+        image_generation: Boolean(env.AI),
+        video_generation: Boolean(env.AGNES_API_KEY)
       });
     }
 
-    if (url.pathname !== "/api/image/generate") {
-      return json({ error: "Маршрут не найден" }, 404);
-    }
-
-    if (request.method !== "POST") {
-      return json({ error: "Разрешён только POST" }, 405);
-    }
-
     if (!env.KINOMASTER_ACCESS_KEY) {
-      return json({ error: "Секретный ключ Worker не настроен" }, 500);
+      return json({ error: "Секрет KINOMASTER_ACCESS_KEY не настроен" }, 500);
     }
 
     const suppliedKey = request.headers.get("X-KinoMaster-Key");
+
     if (suppliedKey !== env.KINOMASTER_ACCESS_KEY) {
       return json({ error: "Неверный ключ доступа" }, 401);
     }
 
-    if (!env.AI) {
-      return json({ error: "Не подключена модель Workers AI" }, 500);
+    // СТАРАЯ ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ
+    if (url.pathname === "/api/image/generate") {
+      if (request.method !== "POST") {
+        return json({ error: "Разрешён только POST" }, 405);
+      }
+
+      if (!env.AI) {
+        return json({ error: "Не подключена модель Workers AI" }, 500);
+      }
+
+      try {
+        const body = await request.json();
+        const prompt = String(body.prompt || "").trim();
+        const referenceDataUrl = String(
+          body.reference_image_data_url || ""
+        ).trim();
+
+        if (!prompt) {
+          return json({ error: "Не задано описание персонажа" }, 400);
+        }
+
+        if (prompt.length > 2048) {
+          return json({ error: "Описание слишком длинное" }, 400);
+        }
+
+        let result;
+        let usedModel = MODEL;
+
+        if (referenceDataUrl) {
+          const match = referenceDataUrl.match(
+            /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
+          );
+
+          if (!match) {
+            return json({
+              error: "Образец должен быть PNG, JPG или WEBP"
+            }, 400);
+          }
+
+          const binary = atob(match[2]);
+
+          if (binary.length > 8 * 1024 * 1024) {
+            return json({ error: "Изображение больше 8 МБ" }, 413);
+          }
+
+          const imageBytes = Uint8Array.from(
+            binary,
+            char => char.charCodeAt(0)
+          );
+
+          const form = new FormData();
+          form.append("prompt", prompt);
+          form.append(
+            "input_image_0",
+            new Blob([imageBytes], { type: match[1] }),
+            "reference-image"
+          );
+          form.append("width", "1024");
+          form.append("height", "1024");
+
+          const multipartRequest = new Response(form);
+
+          result = await env.AI.run(IMG2IMG_MODEL, {
+            multipart: {
+              body: multipartRequest.body,
+              contentType: multipartRequest.headers.get("content-type")
+            }
+          });
+
+          usedModel = IMG2IMG_MODEL;
+        } else {
+          result = await env.AI.run(MODEL, {
+            prompt,
+            steps: 8
+          });
+        }
+
+        if (!result || !result.image) {
+          return json({ error: "Модель не вернула изображение" }, 502);
+        }
+
+        const outputBase64 = imageToBase64(result.image);
+
+        return json({
+          ok: true,
+          provider: "cloudflare",
+          model: usedModel,
+          used_reference: Boolean(referenceDataUrl),
+          image_data_url: `data:image/jpeg;base64,${outputBase64}`
+        });
+
+      } catch (error) {
+        return json({
+          error: "Ошибка генерации изображения",
+          details: String(error.message || error)
+        }, 500);
+      }
     }
 
-    try {
-      const body = await request.json();
-      const prompt = String(body.prompt || "").trim();
-      const referenceDataUrl = String(body.reference_image_data_url || "").trim();
-
-      if (!prompt) {
-        return json({ error: "Не задано описание персонажа или действие" }, 400);
-      }
-      if (prompt.length > 2048) {
-        return json({ error: "Описание слишком длинное: максимум 2048 символов" }, 400);
+    // СОЗДАНИЕ ВИДЕО В AGNES
+    if (url.pathname === "/api/video/create") {
+      if (request.method !== "POST") {
+        return json({ error: "Разрешён только POST" }, 405);
       }
 
-      let result;
-      let usedModel = MODEL;
+      if (!env.AGNES_API_KEY) {
+        return json({ error: "Секрет AGNES_API_KEY не найден" }, 500);
+      }
 
-      if (referenceDataUrl) {
-        const match = referenceDataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-        if (!match) {
-          return json({ error: "Образец должен быть изображением PNG, JPG или WEBP" }, 400);
+      try {
+        const body = await request.json();
+
+        const prompt = String(body.prompt || "").trim();
+        const referenceImage = String(
+          body.reference_image_data_url || ""
+        ).trim();
+
+        if (!prompt) {
+          return json({ error: "Не задан сюжет видео" }, 400);
         }
 
-        const mimeType = match[1];
-        const binary = atob(match[2]);
-        if (binary.length > 8 * 1024 * 1024) {
-          return json({ error: "Изображение-образец слишком большое: максимум 8 МБ" }, 413);
+        if (prompt.length > 4000) {
+          return json({ error: "Описание видео слишком длинное" }, 400);
         }
 
-        const imageBytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-        const form = new FormData();
-        form.append("prompt", prompt);
-        form.append("input_image_0", new Blob([imageBytes], { type: mimeType }), "reference-image");
-        form.append("width", "1024");
-        form.append("height", "1024");
+        if (!referenceImage) {
+          return json({
+            error: "Для этого режима нужна эталонная картинка персонажа"
+          }, 400);
+        }
 
-        const multipartRequest = new Response(form);
-        result = await env.AI.run(IMG2IMG_MODEL, {
-          multipart: {
-            body: multipartRequest.body,
-            contentType: multipartRequest.headers.get("content-type")
+        const imageMatch = referenceImage.match(
+          /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+        );
+
+        if (!imageMatch) {
+          return json({
+            error: "Эталон должен быть изображением PNG, JPG или WEBP"
+          }, 400);
+        }
+
+        if (referenceImage.length > 11 * 1024 * 1024) {
+          return json({ error: "Эталонная картинка слишком большая" }, 413);
+        }
+
+        const agnesBody = {
+          model: AGNES_MODEL,
+          prompt,
+          mode: "keyframe",
+          first_frame: referenceImage,
+          seconds: "5",
+          size: "720P",
+          aspect_ratio: body.aspect_ratio || "9:16",
+          n: 1
+        };
+
+        const response = await fetch(`${AGNES_BASE}/v1/videos`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${env.AGNES_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(agnesBody)
+        });
+
+        const result = await readAgnesResponse(response);
+
+        if (!result.ok) {
+          return json({
+            error: "Agnes не приняла задание",
+            provider_status: result.status,
+            details: result.error
+          }, result.status >= 400 && result.status < 600
+            ? result.status
+            : 502);
+        }
+
+        const data = result.data;
+        const videoId = data.video_id || data.id || data.task_id;
+
+        if (!videoId) {
+          return json({
+            error: "Agnes не вернула номер задания",
+            details: data
+          }, 502);
+        }
+
+        return json({
+          ok: true,
+          provider: "agnes",
+          model: AGNES_MODEL,
+          video_id: videoId,
+          status: data.status || "queued",
+          message: "Задание отправлено в Agnes"
+        });
+
+      } catch (error) {
+        return json({
+          error: "Не удалось отправить видео в Agnes",
+          details: String(error.message || error)
+        }, 500);
+      }
+    }
+
+    // ПРОВЕРКА ГОТОВНОСТИ ВИДЕО
+    if (url.pathname === "/api/video/status") {
+      if (request.method !== "GET") {
+        return json({ error: "Разрешён только GET" }, 405);
+      }
+
+      if (!env.AGNES_API_KEY) {
+        return json({ error: "Секрет AGNES_API_KEY не найден" }, 500);
+      }
+
+      const videoId = url.searchParams.get("video_id");
+
+      if (!videoId) {
+        return json({ error: "Не указан video_id" }, 400);
+      }
+
+      try {
+        const statusUrl = new URL(`${AGNES_BASE}/agnesapi`);
+        statusUrl.searchParams.set("video_id", videoId);
+        statusUrl.searchParams.set("model_name", AGNES_MODEL);
+
+        const response = await fetch(statusUrl.toString(), {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${env.AGNES_API_KEY}`
           }
         });
-        usedModel = IMG2IMG_MODEL;
-      } else {
-        result = await env.AI.run(MODEL, {
-          prompt,
-          steps: 8
+
+        const result = await readAgnesResponse(response);
+
+        if (!result.ok) {
+          return json({
+            error: "Не удалось проверить задание Agnes",
+            provider_status: result.status,
+            details: result.error
+          }, 502);
+        }
+
+        const data = result.data;
+
+        return json({
+          ok: true,
+          video_id: videoId,
+          status: data.status || "unknown",
+          progress: data.progress ?? null,
+          video_url: data.url || data.video_url || data.metadata?.url || null,
+          error: data.error || data.message || null
         });
+
+      } catch (error) {
+        return json({
+          error: "Ошибка проверки видео",
+          details: String(error.message || error)
+        }, 500);
       }
-
-      if (!result || !result.image) {
-        return json({ error: "Модель не вернула изображение" }, 502);
-      }
-
-      const outputBase64 = imageToBase64(result.image);
-      return json({
-        ok: true,
-        provider: "cloudflare",
-        model: usedModel,
-        used_reference: Boolean(referenceDataUrl),
-        image_data_url: `data:image/jpeg;base64,${outputBase64}`
-      });
-
-    } catch (error) {
-      return json({
-        error: "Ошибка генерации изображения",
-        details: String(error.message || error)
-      }, 500);
     }
+
+    return json({ error: "Маршрут не найден" }, 404);
   }
 };
+
