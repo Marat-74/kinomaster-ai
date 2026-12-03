@@ -77,7 +77,7 @@ export default {
       });
     }
 
-    // СТАРАЯ ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ
+    // ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ
     if (url.pathname === "/api/image/generate") {
       if (request.method !== "POST") {
         return json({ error: "Разрешён только POST" }, 405);
@@ -229,7 +229,6 @@ export default {
           first_frame: referenceImage,
           seconds: "5",
           size: "720P",
-          aspect_ratio: body.aspect_ratio || "9:16",
           n: 1
         };
 
@@ -341,5 +340,3 @@ export default {
     return json({ error: "Маршрут не найден" }, 404);
   }
 };
-
-
