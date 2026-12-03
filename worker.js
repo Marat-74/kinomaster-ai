@@ -77,16 +77,6 @@ export default {
       });
     }
 
-    if (!env.KINOMASTER_ACCESS_KEY) {
-      return json({ error: "Секрет KINOMASTER_ACCESS_KEY не настроен" }, 500);
-    }
-
-    const suppliedKey = request.headers.get("X-KinoMaster-Key");
-
-    if (suppliedKey !== env.KINOMASTER_ACCESS_KEY) {
-      return json({ error: "Неверный ключ доступа" }, 401);
-    }
-
     // СТАРАЯ ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ
     if (url.pathname === "/api/image/generate") {
       if (request.method !== "POST") {
@@ -351,4 +341,5 @@ export default {
     return json({ error: "Маршрут не найден" }, 404);
   }
 };
+
 
