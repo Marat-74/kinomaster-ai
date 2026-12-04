@@ -150,12 +150,41 @@ $('makeVideo').onclick=async()=>{
  if(!accessKey){alert('Введи KINOMASTER_ACCESS_KEY.');return;}
  if(!character||!character.image){alert('Выбери персонажа с эталонной картинкой.');return;}
  if(!prompt){alert('Опиши, что персонаж должен делать в ролике.');return;}
- button.disabled=true;button.textContent='Отправляю задание...';
+ button.disabled=true;
  const headers={'Content-Type':'application/json','X-KinoMaster-Key':accessKey};
+ const retryDelays=[30000,60000,120000];
  try{
-  const createdResponse=await fetch(WORKER_URL+'/api/video/create',{method:'POST',headers,body:JSON.stringify({prompt,reference_image_data_url:character.image,aspect_ratio:'9:16'})});
-  const created=await createdResponse.json();
-  if(!createdResponse.ok||!created.ok)throw new Error(created.details||created.error||'Не удалось создать задание');
+  let created=null;
+  for(let attempt=0;attempt<=retryDelays.length;attempt++){
+   button.textContent=attempt===0?'Отправляю задание...':'Повторная попытка '+attempt+' из 3...';
+   status.textContent=attempt===0?'Отправляем запрос в Agnes.':'Ждём ответ Agnes после паузы.';
+   let response,text,data;
+   try{
+    response=await fetch(WORKER_URL+'/api/video/create',{method:'POST',headers,body:JSON.stringify({prompt,reference_image_data_url:character.image,aspect_ratio:'9:16'})});
+    text=await response.text();
+    try{data=text?JSON.parse(text):{};}catch(e){data={details:text};}
+   }catch(networkError){
+    throw new Error('Не удалось связаться с Worker: '+networkError.message+'. Автоматический повтор не выполнялся.');
+   }
+   if(response.ok&&data.ok){created=data;break;}
+   const message=String(data.details||data.error||data.message||text||'Неизвестная ошибка');
+   const lower=message.toLowerCase();
+   const rateLimited=response.status===429||response.status===1015||lower.includes('1015')||lower.includes('rate limit')||lower.includes('too many requests');
+   if(rateLimited){
+    throw new Error('Сервис ограничил частоту запросов. Повторов не будет. Подожди и попробуй позже. '+message);
+   }
+   const queueFull=lower.includes('video queue is full')||lower.includes('queue is full')||lower.includes('video_queue_full');
+   if(!queueFull){
+    throw new Error(message);
+   }
+   if(attempt>=retryDelays.length){
+    throw new Error('Очередь Agnes всё ещё заполнена. Сделано 3 осторожных повтора; остановился, чтобы не создавать частые запросы. Попробуй позже.');
+   }
+   const wait=retryDelays[attempt];
+   status.textContent='Очередь Agnes заполнена. Следующая попытка через '+Math.round(wait/1000)+' сек. ('+(attempt+1)+' из 3).';
+   await sleep(wait);
+  }
+  if(!created)throw new Error('Agnes не подтвердила создание задания.');
   const videoId=created.video_id;
   status.textContent='Задание принято. Ждём, пока Agnes создаст ролик...';
   button.textContent='Видео создаётся...';
@@ -187,4 +216,3 @@ load();
 </script>
 </body>
 </html>
-
