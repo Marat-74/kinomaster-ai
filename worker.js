@@ -3,13 +3,20 @@ const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 
 const AGNES_MODEL = "agnes-video-2.5-flash";
-const AGNES_BASE = "https://apihub.agnes-ai.com";
+
+// Основной и резервный адреса Agnes.
+// Резервный используется только при сетевой ошибке.
+const AGNES_BASES = [
+  "https://apihub.agnes-ai.com",
+  "https://apihub.agnes-ai.cn"
+];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, X-KinoMaster-Key"
@@ -19,6 +26,7 @@ function json(data, status = 200) {
 
 function imageToBase64(image) {
   if (typeof image === "string") return image;
+
   const bytes = image instanceof Uint8Array
     ? image
     : new Uint8Array(image);
@@ -31,6 +39,60 @@ function imageToBase64(image) {
   }
 
   return btoa(binary);
+}
+
+// Сравнение ключей без обычного раннего выхода по символам.
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+
+  let diff = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+
+  for (let i = 0; i < length; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+
+  return diff === 0;
+}
+
+function checkAccess(request, env) {
+  if (!env.KINOMASTER_ACCESS_KEY) {
+    return {
+      ok: false,
+      response: json({
+        error: "На Worker не настроен секрет KINOMASTER_ACCESS_KEY"
+      }, 503)
+    };
+  }
+
+  const suppliedKey = request.headers.get("X-KinoMaster-Key") || "";
+
+  if (!safeEqual(suppliedKey, env.KINOMASTER_ACCESS_KEY)) {
+    return {
+      ok: false,
+      response: json({
+        error: "Неверный ключ доступа к KinoMaster"
+      }, 401)
+    };
+  }
+
+  return { ok: true };
+}
+
+// Резервный адрес пробуется только если fetch завершился сетевой ошибкой.
+// HTTP-ошибки, включая 429 и video_queue_full, не повторяются на другом адресе.
+async function fetchAgnes(path, options) {
+  let lastError;
+
+  for (const base of AGNES_BASES) {
+    try {
+      return await fetch(base + path, options);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError || new Error("Не удалось связаться с Agnes");
 }
 
 async function readAgnesResponse(response) {
@@ -68,13 +130,26 @@ export default {
       });
     }
 
+    // Проверка состояния Worker.
     if (url.pathname === "/health" && request.method === "GET") {
       return json({
         status: "ok",
         service: "KinoMaster AI",
         image_generation: Boolean(env.AI),
-        video_generation: Boolean(env.AGNES_API_KEY)
+        video_generation: Boolean(env.AGNES_API_KEY),
+        access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
+        agnes_model: AGNES_MODEL,
+        agnes_backup_route: true
       });
+    }
+
+    // Защита видеомаршрутов ключом KinoMaster.
+    if (
+      url.pathname === "/api/video/create" ||
+      url.pathname === "/api/video/status"
+    ) {
+      const access = checkAccess(request, env);
+      if (!access.ok) return access.response;
     }
 
     // ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ
@@ -232,7 +307,7 @@ export default {
           n: 1
         };
 
-        const response = await fetch(`${AGNES_BASE}/v1/videos`, {
+        const response = await fetchAgnes("/v1/videos", {
           method: "POST",
           headers: {
             "Authorization": `Bearer ${env.AGNES_API_KEY}`,
@@ -248,9 +323,7 @@ export default {
             error: "Agnes не приняла задание",
             provider_status: result.status,
             details: result.error
-          }, result.status >= 400 && result.status < 600
-            ? result.status
-            : 502);
+          }, result.status);
         }
 
         const data = result.data;
@@ -276,7 +349,7 @@ export default {
         return json({
           error: "Не удалось отправить видео в Agnes",
           details: String(error.message || error)
-        }, 500);
+        }, 502);
       }
     }
 
@@ -297,16 +370,19 @@ export default {
       }
 
       try {
-        const statusUrl = new URL(`${AGNES_BASE}/agnesapi`);
+        const statusUrl = new URL("/agnesapi", AGNES_BASES[0]);
         statusUrl.searchParams.set("video_id", videoId);
         statusUrl.searchParams.set("model_name", AGNES_MODEL);
 
-        const response = await fetch(statusUrl.toString(), {
-          method: "GET",
-          headers: {
-            "Authorization": `Bearer ${env.AGNES_API_KEY}`
+        const response = await fetchAgnes(
+          statusUrl.pathname + statusUrl.search,
+          {
+            method: "GET",
+            headers: {
+              "Authorization": `Bearer ${env.AGNES_API_KEY}`
+            }
           }
-        });
+        );
 
         const result = await readAgnesResponse(response);
 
@@ -325,7 +401,11 @@ export default {
           video_id: videoId,
           status: data.status || "unknown",
           progress: data.progress ?? null,
-          video_url: data.url || data.video_url || data.metadata?.url || null,
+          video_url:
+            data.url ||
+            data.video_url ||
+            data.metadata?.url ||
+            null,
           error: data.error || data.message || null
         });
 
@@ -333,7 +413,7 @@ export default {
         return json({
           error: "Ошибка проверки видео",
           details: String(error.message || error)
-        }, 500);
+        }, 502);
       }
     }
 
