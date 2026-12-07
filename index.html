@@ -139,7 +139,7 @@ ${$('dialogue').value}
 };
 $('copy').onclick=async()=>{if(!$('output').value){alert('Сначала собери промпт.');return;}try{await navigator.clipboard.writeText($('output').value);alert('Промпт скопирован.');}catch(e){$('output').select();document.execCommand('copy');alert('Попробовал скопировать промпт.');}};
 
-const WORKER_URL='https://kinomaster-ai.mar1ik-b07.workers.dev';
+const WORKER_URL='https://kinomaster-ai.onrender.com';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 $('makeVideo').onclick=async()=>{
  const accessKey=$('workerKey').value.trim();
