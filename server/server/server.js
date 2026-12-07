@@ -486,11 +486,23 @@ const server = http.createServer(async (req, res) => {
     return send(res, 404, { error: "Not found" });
 
   } catch (error) {
-    console.error("Server error:", error);
+    const status = Number(error.status) || 500;
+    let details = error.details ?? null;
 
-    return send(res, error.status || 500, {
+    if (typeof details === "string") {
+      details = details.slice(0, 5000);
+    }
+
+    console.error("KinoMaster request error:", {
+      message: error.message || "Server error",
+      status,
+      details
+    });
+
+    return send(res, status, {
+      ok: false,
       error: error.message || "Server error",
-      details: error.details || null
+      details
     });
   }
 });
@@ -498,6 +510,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`Kinomaster Server listening on port ${PORT}`);
 });
-
 
 
