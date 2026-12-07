@@ -141,74 +141,131 @@ $('copy').onclick=async()=>{if(!$('output').value){alert('Сначала соб�
 
 const WORKER_URL='https://kinomaster-ai.onrender.com';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+function readableError(value) {
+  if (value === null || value === undefined) return 'Неизвестная ошибка';
+  if (typeof value === 'string') return value;
+  if (typeof value !== 'object') return String(value);
+
+  for (const key of ['message', 'error', 'detail', 'details', 'msg', 'description']) {
+    if (value[key] !== undefined && value[key] !== null) {
+      const result = readableError(value[key]);
+      if (result && result !== '[object Object]') return result;
+    }
+  }
+
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return 'Не удалось прочитать подробности ошибки';
+  }
+}
+
 $('makeVideo').onclick=async()=>{
  const accessKey=$('workerKey').value.trim();
  const character=chars.find(c=>String(c.id)===$('videoCharacter').value);
  const prompt=$('videoPrompt').value.trim();
  const status=$('videoStatus'),result=$('videoResult'),button=$('makeVideo');
+
  result.innerHTML='';
+
  if(!accessKey){alert('Введи KINOMASTER_ACCESS_KEY.');return;}
  if(!character||!character.image){alert('Выбери персонажа с эталонной картинкой.');return;}
  if(!prompt){alert('Опиши, что персонаж должен делать в ролике.');return;}
+
  button.disabled=true;
- const headers={'Content-Type':'application/json','X-KinoMaster-Key':accessKey};
- const retryDelays=[30000,60000,120000];
+
+ const headers={
+  'Content-Type':'application/json',
+  'X-KinoMaster-Key':accessKey
+ };
+
  try{
-  let created=null;
-  for(let attempt=0;attempt<=retryDelays.length;attempt++){
-   button.textContent=attempt===0?'Отправляю задание...':'Повторная попытка '+attempt+' из 3...';
-   status.textContent=attempt===0?'Отправляем запрос в Agnes.':'Ждём ответ Agnes после паузы.';
-   let response,text,data;
-   try{
-    response=await fetch(WORKER_URL+'/api/video/create',{method:'POST',headers,body:JSON.stringify({prompt,reference_image_data_url:character.image,aspect_ratio:'9:16'})});
-    text=await response.text();
-    try{data=text?JSON.parse(text):{};}catch(e){data={details:text};}
-   }catch(networkError){
-    throw new Error('Не удалось связаться с Worker: '+networkError.message+'. Автоматический повтор не выполнялся.');
-   }
-   if(response.ok&&data.ok){created=data;break;}
-   const message=String(data.details||data.error||data.message||text||'Неизвестная ошибка');
-   const lower=message.toLowerCase();
-   const rateLimited=response.status===429||response.status===1015||lower.includes('1015')||lower.includes('rate limit')||lower.includes('too many requests');
-   if(rateLimited){
-    throw new Error('Сервис ограничил частоту запросов. Повторов не будет. Подожди и попробуй позже. '+message);
-   }
-   const queueFull=lower.includes('video queue is full')||lower.includes('queue is full')||lower.includes('video_queue_full');
-   if(!queueFull){
-    throw new Error(message);
-   }
-   if(attempt>=retryDelays.length){
-    throw new Error('Очередь Agnes всё ещё заполнена. Сделано 3 осторожных повтора; остановился, чтобы не создавать частые запросы. Попробуй позже.');
-   }
-   const wait=retryDelays[attempt];
-   status.textContent='Очередь Agnes заполнена. Следующая попытка через '+Math.round(wait/1000)+' сек. ('+(attempt+1)+' из 3).';
-   await sleep(wait);
+  status.textContent='Отправляем запрос в Agnes...';
+
+  const response=await fetch(WORKER_URL+'/api/video/create',{
+   method:'POST',
+   headers,
+   body:JSON.stringify({
+    prompt,
+    reference_image_data_url:character.image,
+    aspect_ratio:'9:16'
+   })
+  });
+
+  const text=await response.text();
+  let data={};
+
+  try {
+   data=text?JSON.parse(text):{};
+  } catch {
+   data={error:text || 'Сервер вернул пустой или некорректный ответ'};
   }
-  if(!created)throw new Error('Agnes не подтвердила создание задания.');
-  const videoId=created.video_id;
-  status.textContent='Задание принято. Ждём, пока Agnes создаст ролик...';
-  button.textContent='Видео создаётся...';
+
+  if(!response.ok || !data.ok){
+   const details=readableError(data.details);
+   const message=readableError(data.error || data.message || data);
+   throw new Error(
+    'HTTP '+response.status+': '+message+
+    (details && details!=='Неизвестная ошибка' ? '\nПодробности: '+details : '')
+   );
+  }
+
+  const videoId=data.video_id;
+  if(!videoId) throw new Error('Сервер не вернул номер задания Agnes.');
+
+  status.textContent='Задание принято. Ждём создания ролика...';
+
   for(let attempt=1;attempt<=60;attempt++){
    await sleep(7000);
    status.textContent='Создание видео... Проверка '+attempt+' из 60.';
-   const checkResponse=await fetch(WORKER_URL+'/api/video/status?video_id='+encodeURIComponent(videoId),{headers:{'X-KinoMaster-Key':accessKey}});
-   const check=await checkResponse.json();
-   if(!checkResponse.ok||!check.ok)throw new Error(check.details||check.error||'Не удалось проверить готовность видео');
+
+   const checkResponse=await fetch(
+    WORKER_URL+'/api/video/status?video_id='+encodeURIComponent(videoId),
+    {headers:{'X-KinoMaster-Key':accessKey}}
+   );
+
+   const checkText=await checkResponse.text();
+   let check={};
+
+   try {
+    check=checkText?JSON.parse(checkText):{};
+   } catch {
+    check={error:checkText || 'Некорректный ответ при проверке видео'};
+   }
+
+   if(!checkResponse.ok || !check.ok){
+    throw new Error(
+     'Ошибка проверки видео (HTTP '+checkResponse.status+'): '+
+     readableError(check.error || check.details || check)
+    );
+   }
+
    const state=String(check.status||'').toLowerCase();
-   if(check.video_url&&(state==='completed'||state==='complete'||state==='succeeded'||state==='success'||state==='finished'||state==='done'||state==='unknown')){
+
+   if(check.video_url && [
+    'completed','complete','succeeded','success','finished','done','unknown'
+   ].includes(state)){
     result.innerHTML='<video controls playsinline preload="metadata"></video><p><a target="_blank" rel="noopener">Открыть видео отдельно</a></p>';
     result.querySelector('video').src=check.video_url;
     result.querySelector('a').href=check.video_url;
     status.textContent='Готово! Ролик создан.';
     return;
    }
-   if(['failed','error','cancelled','canceled'].includes(state))throw new Error(check.error||'Agnes сообщила об ошибке создания видео');
+
+   if(['failed','error','cancelled','canceled'].includes(state)){
+    throw new Error(readableError(check.error || check.message || 'Agnes не смогла создать видео'));
+   }
   }
-  status.textContent='Задание ещё выполняется. Попробуй проверить позже.';
+
+  status.textContent='Задание ещё выполняется. Проверь позже.';
+
  }catch(error){
-  status.textContent='Ошибка: '+error.message;
+  console.error('KinoMaster video error:',error);
+  status.textContent='Ошибка: '+readableError(error.message || error);
  }finally{
-  button.disabled=false;button.textContent='Создать ролик — 5 секунд, 9:16';
+  button.disabled=false;
+  button.textContent='Создать ролик — 5 секунд, 9:16';
  }
 };
 
