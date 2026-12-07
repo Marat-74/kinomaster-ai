@@ -1,0 +1,437 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Киномастер — Renderforest Studio</title>
+<style>
+:root{
+  --bg:#101827;--panel:#1b2940;--panel2:#243650;
+  --text:#f4f7fb;--muted:#aebdd0;--accent:#78d7c2;
+  --line:#40536e;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:linear-gradient(145deg,#101827,#1c3048);
+  color:var(--text);font:16px/1.5 system-ui,-apple-system,sans-serif;
+}
+main{max-width:1000px;margin:auto;padding:18px}
+h1{font-size:27px;margin:8px 0}
+h2{font-size:19px;margin:0 0 12px}
+h3{font-size:16px}
+p{color:var(--muted)}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:16px;margin:14px 0;
+}
+input,textarea,select,button{
+  width:100%;padding:12px;margin:5px 0;
+  border-radius:10px;border:1px solid var(--line);
+  background:#101c2d;color:var(--text);font:inherit;
+}
+textarea{min-height:90px;resize:vertical}
+button{
+  background:var(--accent);color:#10202a;
+  border:0;font-weight:700;cursor:pointer;
+}
+button.secondary{
+  background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);
+}
+button.danger{background:#9e4953;color:white}
+button:disabled{opacity:.5}
+label{display:block;color:var(--muted);margin-top:10px;font-size:14px}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:12px;
+}
+.character{
+  background:var(--panel2);padding:12px;border-radius:12px;
+  border:2px solid transparent;
+}
+.character.selected{border-color:var(--accent)}
+.character img{
+  width:100%;height:160px;object-fit:contain;
+  background:#101c2d;border-radius:8px;
+}
+.small{font-size:13px;color:var(--muted)}
+.pill{
+  display:inline-block;background:#31455f;border-radius:20px;
+  padding:4px 9px;font-size:12px;margin:3px;
+}
+.scene{
+  background:#17263b;border:1px solid var(--line);
+  border-radius:12px;padding:14px;margin:12px 0;
+}
+.scene-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.scene-head button{width:auto;padding:7px 12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1;min-width:130px}
+.status{
+  padding:10px;border-radius:9px;background:#243650;color:var(--accent);
+}
+#result{min-height:230px;font-family:monospace;font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+</style>
+</head>
+<body>
+<main>
+
+<h1>🎬 Киномастер-Ай 2.0</h1>
+<p>Твоя мультстудия. Выбирай своих героев, описывай историю — готовь постановку для ИИ-режиссёра.</p>
+
+<div class="panel">
+  <h2>1. Мои персонажи</h2>
+  <p class="small">Загрузка из существующей библиотеки Киномастера. Новые копии персонажей создавать не нужно.</p>
+  <div id="characters" class="grid"></div>
+  <p id="libraryStatus" class="status">Проверяю библиотеку...</p>
+  <button class="secondary" id="reload">Обновить список персонажей</button>
+</div>
+
+<div class="panel">
+  <h2>2. Придумай мультфильм</h2>
+  <label>Название</label>
+  <input id="title" placeholder="Например: Петрович и пирожки">
+
+  <label>Опиши историю обычными словами</label>
+  <textarea id="story" placeholder="Петрович и Кузьма идут по деревенской дороге. Кузьма замечает пирожки и убегает..."></textarea>
+
+  <label>Что должно произойти в конце?</label>
+  <textarea id="ending" placeholder="Например: герои вместе садятся пить чай."></textarea>
+
+  <label>Пожелания ИИ-режиссёру</label>
+  <textarea id="directorNotes" placeholder="Смешно, динамично, выразительная мимика, красивые движения камеры..."></textarea>
+</div>
+
+<div class="panel">
+  <h2>3. Настройки мультфильма</h2>
+  <div class="grid">
+    <div>
+      <label>Визуальный стиль</label>
+      <select id="style">
+        <option>Polished Stylized 3D</option>
+        <option>Кинематографический 3D</option>
+        <option>Семейный мультфильм 3D</option>
+        <option>Выразительная 2D-анимация</option>
+        <option>Пластилиновая анимация</option>
+      </select>
+    </div>
+    <div>
+      <label>Формат</label>
+      <select id="format">
+        <option value="9:16">Вертикальный 9:16</option>
+        <option value="16:9">Горизонтальный 16:9</option>
+        <option value="1:1">Квадратный 1:1</option>
+      </select>
+    </div>
+    <div>
+      <label>Качество</label>
+      <select id="quality">
+        <option>SD 480 — тестовый режим</option>
+        <option>HD 720</option>
+        <option>Full HD 1080</option>
+      </select>
+    </div>
+    <div>
+      <label>Продолжительность</label>
+      <select id="duration">
+        <option value="10">10 секунд</option>
+        <option value="30">30 секунд</option>
+        <option value="60">1 минута</option>
+        <option value="120">2 минуты</option>
+        <option value="180">3 минуты</option>
+      </select>
+    </div>
+    <div>
+      <label>Темп повествования</label>
+      <select id="tempo">
+        <option>Динамичный, много действий</option>
+        <option>Спокойный, семейный</option>
+        <option>Комедийный, с паузами для шуток</option>
+        <option>Приключенческий, напряжённый</option>
+      </select>
+    </div>
+    <div>
+      <label>Музыка</label>
+      <select id="music">
+        <option>Подходящая музыка автоматически</option>
+        <option>Весёлая комедийная</option>
+        <option>Приключенческая</option>
+        <option>Спокойная и добрая</option>
+        <option>Без музыки</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>4. Диалоги и голоса</h2>
+  <label>Реплики персонажей</label>
+  <textarea id="dialogue" placeholder="Петрович: Кузьма, ты опять куда собрался?
+Кузьма: За пирожками!
+Петрович: Ну тогда я с тобой!"></textarea>
+  <label>Требования к голосам</label>
+  <textarea id="voices" placeholder="Петрович — взрослый мужской голос, спокойный и немного хитрый. Кузьма — молодой озорной голос."></textarea>
+</div>
+
+<div class="panel">
+  <h2>5. План сцен</h2>
+  <p class="small">Можно описать сцены вручную. Позже подключим автоматическую раскадровку ИИ-режиссёра.</p>
+  <div id="scenes">
+    <div class="scene">
+      <div class="scene-head"><h3>Сцена 1</h3></div>
+      <label>Что происходит?</label>
+      <textarea class="sceneDescription" placeholder="Где находятся герои и что происходит?"></textarea>
+      <label>Действия и движения</label>
+      <textarea class="sceneAction" placeholder="Кто куда идёт, поворачивается, бежит?"></textarea>
+      <label>Камера</label>
+      <select class="sceneCamera">
+        <option>Общий план</option>
+        <option>Средний план</option>
+        <option>Крупный план</option>
+        <option>Движение камеры за героями</option>
+        <option>Кинематографический ракурс</option>
+      </select>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="secondary" id="addScene">+ Добавить сцену</button>
+    <button class="secondary" id="clearScenes">Очистить план сцен</button>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>6. Задание ИИ-режиссёру</h2>
+  <p class="small">Собирает выбранных персонажей, сюжет, диалоги, настройки и план сцен в единое задание.</p>
+  <div class="actions">
+    <button id="build">🎬 Подготовить постановку</button>
+    <button class="secondary" id="copy">Копировать задание</button>
+    <button class="secondary" id="download">Сохранить JSON</button>
+  </div>
+  <p id="status" class="status">Студия готова к работе.</p>
+  <textarea id="result" readonly placeholder="Здесь появится задание для ИИ-режиссёра..."></textarea>
+</div>
+
+<div class="panel">
+  <h2>7. Следующие модули Киномастера</h2>
+  <span class="pill">ИИ-сценарист</span>
+  <span class="pill">Раскадровка</span>
+  <span class="pill">Постоянство персонажей</span>
+  <span class="pill">Голоса</span>
+  <span class="pill">Lip-sync</span>
+  <span class="pill">Анимация</span>
+  <span class="pill">Музыка</span>
+  <span class="pill">Монтаж</span>
+  <span class="pill">Готовый MP4</span>
+  <p class="small">Это интерфейс подготовки проекта. Генерация полноценного мультфильма появится после подключения и проверки видеодвижка и остальных модулей.</p>
+</div>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = "kinoCharacters";
+
+let characters = [];
+let selected = new Set();
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+}
+
+function loadCharacters() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    characters = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(characters)) characters = [];
+  } catch (error) {
+    characters = [];
+  }
+  renderCharacters();
+}
+
+function renderCharacters() {
+  const root = $("characters");
+
+  if (!characters.length) {
+    root.innerHTML = "";
+    $("libraryStatus").textContent =
+      "Персонажи не найдены. Проверь, что студия открыта на том же сайте и в том же браузере, где сохранена библиотека.";
+    return;
+  }
+
+  $("libraryStatus").textContent = "Найдено персонажей: " + characters.length;
+
+  root.innerHTML = characters.map((c, i) => `
+    <div class="character ${selected.has(String(c.id)) ? "selected" : ""}">
+      ${c.image ? `<img src="${c.image}" alt="">` : ""}
+      <h3>${escapeHTML(c.name || "Без имени")}</h3>
+      <p class="small">${escapeHTML(c.appearance || "")}</p>
+      <p class="small">${escapeHTML(c.personality || "")}</p>
+      <label>
+        <input type="checkbox" data-character="${escapeHTML(c.id)}"
+          ${selected.has(String(c.id)) ? "checked" : ""}
+          style="width:auto">
+        Участвует в мультфильме
+      </label>
+    </div>
+  `).join("");
+
+  root.querySelectorAll("[data-character]").forEach(input => {
+    input.addEventListener("change", () => {
+      const id = String(input.dataset.character);
+      if (input.checked) selected.add(id);
+      else selected.delete(id);
+      renderCharacters();
+    });
+  });
+}
+
+function getSelectedCharacters() {
+  return characters.filter(c => selected.has(String(c.id)));
+}
+
+function renumberScenes() {
+  [...$("scenes").children].forEach((scene, index) => {
+    const heading = scene.querySelector("h3");
+    if (heading) heading.textContent = "Сцена " + (index + 1);
+  });
+}
+
+function addScene() {
+  const scene = document.createElement("div");
+  scene.className = "scene";
+  scene.innerHTML = `
+    <div class="scene-head">
+      <h3>Новая сцена</h3>
+      <button class="danger removeScene" type="button">Удалить</button>
+    </div>
+    <label>Что происходит?</label>
+    <textarea class="sceneDescription" placeholder="Где находятся герои и что происходит?"></textarea>
+    <label>Действия и движения</label>
+    <textarea class="sceneAction" placeholder="Опиши действия героев"></textarea>
+    <label>Камера</label>
+    <select class="sceneCamera">
+      <option>Общий план</option>
+      <option>Средний план</option>
+      <option>Крупный план</option>
+      <option>Движение камеры за героями</option>
+      <option>Кинематографический ракурс</option>
+    </select>
+  `;
+  $("scenes").appendChild(scene);
+  scene.querySelector(".removeScene").addEventListener("click", () => {
+    scene.remove();
+    renumberScenes();
+  });
+  renumberScenes();
+}
+
+function getScenePlan() {
+  return [...document.querySelectorAll("#scenes .scene")].map((scene, index) => ({
+    number: index + 1,
+    description: scene.querySelector(".sceneDescription").value.trim(),
+    action: scene.querySelector(".sceneAction").value.trim(),
+    camera: scene.querySelector(".sceneCamera").value
+  }));
+}
+
+function buildProject() {
+  const chosen = getSelectedCharacters();
+
+  if (!chosen.length) {
+    $("status").textContent = "Сначала выбери хотя бы одного персонажа.";
+    return null;
+  }
+
+  if (!$("story").value.trim()) {
+    $("status").textContent = "Сначала опиши историю мультфильма.";
+    return null;
+  }
+
+  const project = {
+    projectType: "KinoMaster AI",
+    projectVersion: "3.0-renderforest-studio",
+    createdAt: new Date().toISOString(),
+    title: $("title").value.trim() || "Новый мультфильм",
+    story: $("story").value.trim(),
+    ending: $("ending").value.trim(),
+    directorNotes: $("directorNotes").value.trim(),
+    characters: chosen.map(c => ({
+      id: c.id,
+      name: c.name,
+      appearance: c.appearance || "",
+      personality: c.personality || "",
+      hasReferenceImage: Boolean(c.image)
+    })),
+    settings: {
+      visualStyle: $("style").value,
+      aspectRatio: $("format").value,
+      quality: $("quality").value,
+      durationSeconds: Number($("duration").value),
+      tempo: $("tempo").value,
+      music: $("music").value
+    },
+    dialogue: $("dialogue").value.trim(),
+    voiceRequirements: $("voices").value.trim(),
+    scenes: getScenePlan(),
+    productionInstructions: [
+      "Сохранять внешность и одежду каждого выбранного персонажа во всех сценах.",
+      "Не заменять выбранных персонажей похожими героями.",
+      "Согласовывать движения, эмоции и реплики с происходящим в сюжете.",
+      "Использовать выразительные ракурсы и понятную постановку сцен.",
+      "Подбирать музыку и звуковые эффекты в соответствии с настроением.",
+      "Сохранять последовательность событий и непрерывность монтажа."
+    ]
+  };
+
+  $("result").value = JSON.stringify(project, null, 2);
+  $("status").textContent =
+    "Постановка подготовлена. Выбрано персонажей: " + chosen.length;
+  return project;
+}
+
+$("reload").addEventListener("click", loadCharacters);
+$("addScene").addEventListener("click", addScene);
+
+$("clearScenes").addEventListener("click", () => {
+  $("scenes").innerHTML = "";
+  addScene();
+});
+
+$("build").addEventListener("click", buildProject);
+
+$("copy").addEventListener("click", async () => {
+  if (!$("result").value) {
+    if (!buildProject()) return;
+  }
+  try {
+    await navigator.clipboard.writeText($("result").value);
+    $("status").textContent = "Задание скопировано.";
+  } catch (error) {
+    $("result").focus();
+    $("result").select();
+    $("status").textContent = "Выдели текст и скопируй его вручную.";
+  }
+});
+
+$("download").addEventListener("click", () => {
+  if (!$("result").value) {
+    if (!buildProject()) return;
+  }
+  const blob = new Blob([$("result").value], {type:"application/json;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "kinomaster-project.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+loadCharacters();
+</script>
+</body>
+</html>
