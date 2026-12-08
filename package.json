@@ -3,10 +3,10 @@
   "name": "kinomaster-ai-v2",
   "version": "0.2.0",
   "private": true,
-  "description": "Киномастер-Ай 2.0 — универсальная система скелетной 2D-анимации персонажей",
+  "description": "Киномастер-Ай 2.0 — нейросетевая мультстудия с автоматическим производством мультфильмов",
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/engine-contracts.test.js",
     "start": "node server.js"
   },
   "engines": {
