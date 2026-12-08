@@ -129,7 +129,7 @@ test("создаёт сводки персонажей и связи событ�
 
   assert.ok(kuzma);
   assert.ok(kuzma.eventIds.length > 0);
-  assert.ok(kuzma.actions.length > 0);
+  assert.ok(kuzma.intentions.includes("help"));
 
   assert.ok(
     result.relationships.some(
