@@ -38,16 +38,6 @@ function detect(text, rules, fallback) {
 }
 
 function cameraFor(text, index) {
-  if (/лицо|глаза|взгляд|улыб|слез/i.test(text)) {
-    return {
-      framing: "close_up",
-      angle: "eye_level",
-      movement: "static",
-      focus: "face",
-      composition: "character_emotion"
-    };
-  }
-
   if (/бежит|убега|погон|догон/i.test(text)) {
     return {
       framing: "wide",
@@ -65,6 +55,16 @@ function cameraFor(text, index) {
       movement: "static",
       focus: "speaking_character",
       composition: "dialogue"
+    };
+  }
+
+  if (/лицо|глаза|взгляд|улыб|слез/i.test(text)) {
+    return {
+      framing: "close_up",
+      angle: "eye_level",
+      movement: "static",
+      focus: "face",
+      composition: "character_emotion"
     };
   }
 
