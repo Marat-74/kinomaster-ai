@@ -1,3 +1,4 @@
+
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -12,8 +13,8 @@ const characters = [
   { id: "kuzma", name: "Кузьма" }
 ];
 
-test("экспортирует API версии 2.0", () => {
-  assert.equal(STORY_REASONING_VERSION, "2.0");
+test("экспортирует API версии 2.1", () => {
+  assert.equal(STORY_REASONING_VERSION, "2.1");
   assert.equal(typeof reasonAboutStory, "function");
   assert.equal(typeof StoryReasoningError, "function");
 });
@@ -24,7 +25,7 @@ test("разбивает сюжет на события и определяет 
     characters
   });
 
-  assert.equal(result.version, "2.0");
+  assert.equal(result.version, "2.1");
   assert.equal(result.events.length, 2);
   assert.equal(result.analysis.eventCount, 2);
   assert.equal(result.events[0].id, "event-1");
@@ -146,5 +147,3 @@ test("отклоняет повторяющиеся ID персонажей", ()
     /Character IDs must be unique/
   );
 });
-
-
