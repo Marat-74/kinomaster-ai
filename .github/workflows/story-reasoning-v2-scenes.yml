@@ -1,0 +1,26 @@
+name: Story Reasoning V2 Scene Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/story-reasoning-v2.js"
+      - "tests/story-reasoning-v2-scenes.test.js"
+      - ".github/workflows/story-reasoning-v2-scenes.yml"
+  workflow_dispatch:
+
+jobs:
+  test-scenes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run scene tests
+        run: node --test tests/story-reasoning-v2-scenes.test.js
