@@ -1,100 +1,215 @@
-import test from "node:test";
-import assert from "node:assert/strict";
+export const STORY_REASONING_VERSION = "2.0";
 
-import {
-  STORY_REASONING_VERSION,
-  StoryReasoningError,
-  reasonAboutStory
-} from "../core/story-reasoning-v2.js";
+export class StoryReasoningError extends Error {
+  constructor(message, code = "STORY_REASONING_ERROR") {
+    super(message);
+    this.name = "StoryReasoningError";
+    this.code = code;
+  }
+}
 
-const characters = [
-  { id: "petrovich", name: "Петрович" },
-  { id: "kuzma", name: "Кузьма" }
+const ACTION_RULES = [
+  ["running", /\b(?:runs?|running|ran)|(?:бежит|бегут|побежал|побежала|убегает|убегают|убежал|убежала)/iu],
+  ["walking", /\b(?:walks?|walking|walked)|(?:ид[её]т|идут|шагает|шагают|подош[её]л|подошла|подходят)/iu],
+  ["sitting", /\b(?:sits?|sitting|sat)|(?:сидит|сидят|сел|села|уселся|уселась)/iu],
+  ["eating", /\b(?:eats?|eating|ate)|(?:ест|едят|поедает|съел|съела|кушает)/iu],
+  ["turning", /\b(?:turns?|turning|turned)|(?:оборачивается|обернулся|обернулась|поворачивается|повернулся|повернулась)/iu],
+  ["approaching", /\b(?:approaches?|approaching|approached)|(?:подкрадывается|крадётся|крадется|приближается|подбирается)/iu],
+  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|утащил|утащила|забирает|схватил|схватила)/iu],
+  ["speaking", /\b(?:says?|said|speaks?|speaking|talks?|talking)|(?:говорит|сказал|сказала|произн[её]с|произн[её]сла|кричит|крикнул)/iu],
+  ["looking", /\b(?:looks?|looking|watches?|watching)|(?:смотрит|посмотрел|посмотрела|наблюдает|замечает|увидел|увидела)/iu],
+  ["helping", /\b(?:helps?|helping|helped)|(?:помогает|помог|помогла|выручает)/iu]
 ];
 
-test("экспортирует API версии 2.0", () => {
-  assert.equal(STORY_REASONING_VERSION, "2.0");
-  assert.equal(typeof reasonAboutStory, "function");
-  assert.equal(typeof StoryReasoningError, "function");
-});
+const EMOTION_RULES = [
+  ["angry", /\b(?:angry|furious|mad)|(?:злой|злится|сердится|сердитый|разозлился|разозлилась|сердито)/iu],
+  ["happy", /\b(?:happy|glad|joyful|smiling)|(?:рад|рада|счастлив|счастлива|улыбается|весёлый|веселый|весёлая|веселая)/iu],
+  ["sad", /\b(?:sad|unhappy|crying)|(?:грустный|грустная|грустит|печальный|печальная|плачет)/iu],
+  ["afraid", /\b(?:afraid|scared|frightened)|(?:боится|испугался|испугалась|страшно|напуган)/iu],
+  ["surprised", /\b(?:surprised|astonished)|(?:удивлён|удивлен|удивлена|удивляется|изумлён|изумлен)/iu]
+];
 
-test("разбивает сюжет на отдельные события", () => {
-  const result = reasonAboutStory({
-    story: "Петрович сидит на лавке. Кузьма бежит к нему.",
-    characters
+const INTENT_RULES = [
+  ["steal", /\b(?:steal|steals|stealing|rob)|(?:украсть|стащить|ворует|крад[её]т|похитить)/iu],
+  ["escape", /\b(?:escape|escapes|flee|runs away)|(?:убежать|сбежать|спастись|скрыться|удирает)/iu],
+  ["help", /\b(?:help|assist|rescue)|(?:помочь|помогать|спасти|выручить)/iu],
+  ["eat", /\b(?:eat|eats|food|hungry)|(?:поесть|есть|еда|голодный|голодная|пирожок|пирожки)/iu]
+];
+
+const CAUSAL_MARKERS = [
+  ["because", /\b(?:because|since)|(?:потому что|так как|из-за того что)/iu],
+  ["therefore", /\b(?:therefore|so|thus)|(?:поэтому|в результате|из-за этого)/iu],
+  ["contrast", /\b(?:but|however)|(?:но|однако|зато)/iu]
+];
+
+const TEMPORAL_RULES = [
+  ["before", /\b(?:before|earlier)|(?:до того как|раньше|прежде)/iu],
+  ["after", /\b(?:after|then|later)|(?:после этого|затем|потом|далее)/iu],
+  ["simultaneous", /\b(?:while|as)|(?:пока|в то время как|одновременно)/iu]
+];
+
+const PRONOUN_PATTERN = /\b(?:он|она|они|его|её|ее|ему|ей|ним|ней|they|he|she|him|her|them)\b/iu;
+
+function isPlainObject(value) {
+  if (value === null || typeof value !== "object") return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function normalizeText(value) {
+  return String(value ?? "").normalize("NFC").replace(/[\t\f\v ]+/gu, " ").trim();
+}
+
+function splitIntoUnits(text) {
+  return String(text)
+    .normalize("NFC")
+    .split(/(?:\r?\n+|(?<=[.!?…])\s+)/u)
+    .map(normalizeText)
+    .filter(Boolean);
+}
+
+function allMatches(text, rules) {
+  return rules.filter(([, pattern]) => pattern.test(text)).map(([value]) => value);
+}
+
+function firstMatch(text, rules) {
+  return allMatches(text, rules)[0] ?? null;
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^{}()|[\]\\]/gu, "\\$&").replace(/\$/gu, "\\$");
+}
+
+function hasWholeName(text, name) {
+  const escaped = escapeRegExp(name);
+  const pattern = new RegExp("(?<![\\p{L}\\p{N}_])" + escaped + "(?![\\p{L}\\p{N}_])", "iu");
+  return pattern.test(text);
+}
+
+function characterMentions(text, characters) {
+  return characters.filter((character) => {
+    const names = [character.name, ...character.aliases];
+    return names.some((name) => hasWholeName(text, name));
   });
+}
 
-  assert.equal(result.events.length, 2);
-  assert.equal(result.analysis.eventCount, 2);
-  assert.equal(result.events[0].id, "event_1");
-  assert.equal(result.events[1].id, "event_2");
-});
+function inferActor(mentions) {
+  if (mentions.length === 1) {
+    return {
+      actorCharacterId: mentions[0].id,
+      actorName: mentions[0].name,
+      actorAmbiguous: false
+    };
+  }
+  return {
+    actorCharacterId: null,
+    actorName: null,
+    actorAmbiguous: mentions.length > 1
+  };
+}
 
-test("распознаёт действия персонажей", () => {
-  const result = reasonAboutStory({
-    story: "Кузьма бежит по двору. Петрович сидит на лавке.",
-    characters
+function makeEvent(unit, index, characters) {
+  const mentions = characterMentions(unit, characters);
+  return {
+    id: "event-" + (index + 1),
+    index,
+    text: unit,
+    characterIds: mentions.map((character) => character.id),
+    characterNames: mentions.map((character) => character.name),
+    ...inferActor(mentions),
+    action: firstMatch(unit, ACTION_RULES) ?? "unspecified",
+    emotion: firstMatch(unit, EMOTION_RULES),
+    intents: allMatches(unit, INTENT_RULES),
+    causalMarkers: allMatches(unit, CAUSAL_MARKERS),
+    temporalMarkers: allMatches(unit, TEMPORAL_RULES),
+    hasUnresolvedPronoun: PRONOUN_PATTERN.test(unit) && mentions.length === 0
+  };
+}
+
+function buildRelationships(events) {
+  const relationships = [];
+  for (let index = 1; index < events.length; index += 1) {
+    const previous = events[index - 1];
+    const current = events[index];
+    const type = current.causalMarkers[0] ?? current.temporalMarkers[0];
+    if (type) {
+      relationships.push({
+        fromEventId: previous.id,
+        toEventId: current.id,
+        type,
+        evidence: current.text
+      });
+    }
+  }
+  return relationships;
+}
+
+function buildCharacterSummaries(characters, events) {
+  return characters.map((character) => {
+    const relatedEvents = events.filter((event) => event.characterIds.includes(character.id));
+    return {
+      id: character.id,
+      name: character.name,
+      eventIds: relatedEvents.map((event) => event.id),
+      actions: [...new Set(relatedEvents.map((event) => event.action).filter((value) => value !== "unspecified"))],
+      emotions: [...new Set(relatedEvents.map((event) => event.emotion).filter(Boolean))]
+    };
   });
+}
 
-  assert.equal(result.events[0].action, "running");
-  assert.equal(result.events[1].action, "sitting");
-});
-
-test("распознаёт имена персонажей и исполнителя действия", () => {
-  const result = reasonAboutStory({
-    story: "Кузьма бежит по двору. Петрович сидит на лавке.",
-    characters
-  });
-
-  assert.equal(result.events[0].actorCharacterId, "kuzma");
-  assert.equal(result.events[1].actorCharacterId, "petrovich");
-});
-
-test("распознаёт эмоции и намерения", () => {
-  const result = reasonAboutStory({
-    story: "Петрович сердито смотрит на Кузьму. Кузьма хочет украсть пирожок.",
-    characters
-  });
-
-  assert.equal(result.events[0].emotion, "angry");
-  assert.equal(result.events[1].intent, "steal");
-});
-
-test("создаёт сводки персонажей и связи событий", () => {
-  const result = reasonAboutStory({
-    story: "Кузьма бежит по двору. Петрович оборачивается.",
-    characters
-  });
-
-  assert.ok(result.characters.some(item => item.characterId === "kuzma"));
-  assert.ok(result.relationships.some(item => item.type === "sequence"));
-  assert.ok(result.relationships.some(item => item.type === "performs"));
-});
-
-test("помечает неоднозначные местоимения для дополнительного анализа", () => {
-  const result = reasonAboutStory({
-    story: "Петрович увидел Кузьму. Он обернулся.",
-    characters
-  });
-
-  assert.equal(result.analysis.needsDeeperInterpretation, true);
-  assert.ok(Array.isArray(result.analysis.ambiguousPronouns));
-});
-
-test("отклоняет пустую и некорректную историю", () => {
-  for (const story of ["", "   ", null, 123]) {
-    assert.throws(() => reasonAboutStory({ story }), StoryReasoningError);
+export function reasonAboutStory(input) {
+  if (!isPlainObject(input)) {
+    throw new StoryReasoningError("Input must be a plain object", "INVALID_INPUT");
+  }
+  if (typeof input.text !== "string" || !input.text.trim()) {
+    throw new StoryReasoningError("Story text must be a non-empty string", "INVALID_STORY_TEXT");
+  }
+  const suppliedCharacters = input.characters ?? [];
+  if (!Array.isArray(suppliedCharacters)) {
+    throw new StoryReasoningError("characters must be an array", "INVALID_CHARACTERS");
   }
 
-  assert.throws(() => reasonAboutStory(null), StoryReasoningError);
-});
+  const characters = suppliedCharacters.map((character, index) => {
+    if (!isPlainObject(character) || typeof character.name !== "string" || !character.name.trim()) {
+      throw new StoryReasoningError("Character at index " + index + " must have a non-empty name", "INVALID_CHARACTER");
+    }
+    const aliases = character.aliases ?? [];
+    if (!Array.isArray(aliases) || aliases.some((alias) => typeof alias !== "string" || !alias.trim())) {
+      throw new StoryReasoningError("Character aliases at index " + index + " must be non-empty strings", "INVALID_CHARACTER_ALIASES");
+    }
+    return {
+      id: typeof character.id === "string" && character.id.trim() ? character.id : "character-" + (index + 1),
+      name: normalizeText(character.name),
+      aliases: aliases.map(normalizeText)
+    };
+  });
 
-test("отклоняет повторяющиеся ID персонажей", () => {
-  assert.throws(() => reasonAboutStory({
-    story: "Кузьма бежит.",
-    characters: [
-      { id: "hero", name: "Кузьма" },
-      { id: "hero", name: "Петрович" }
-    ]
-  }), /Duplicate character ID/);
-});
+  const ids = characters.map((character) => character.id);
+  if (new Set(ids).size !== ids.length) {
+    throw new StoryReasoningError("Character IDs must be unique", "DUPLICATE_CHARACTER_ID");
+  }
+
+  const units = splitIntoUnits(input.text);
+  const events = units.map((unit, index) => makeEvent(unit, index, characters));
+  const relationships = buildRelationships(events);
+  const identifiedCharacters = [...new Set(events.flatMap((event) => event.characterIds))];
+  const detectedIntents = [...new Set(events.flatMap((event) => event.intents))];
+  const detectedEmotions = [...new Set(events.map((event) => event.emotion).filter(Boolean))];
+  const unresolvedEvents = events.filter((event) => event.action === "unspecified" || event.hasUnresolvedPronoun || event.actorAmbiguous);
+
+  return {
+    version: STORY_REASONING_VERSION,
+    source: { language: input.language ?? "auto", text: input.text, unitCount: units.length },
+    characters: buildCharacterSummaries(characters, events),
+    events,
+    relationships,
+    analysis: {
+      eventCount: events.length,
+      identifiedCharacters,
+      unresolvedEvents: unresolvedEvents.map((event) => event.id),
+      detectedIntents,
+      detectedEmotions,
+      needsDeeperInterpretation: unresolvedEvents.length > 0
+    }
+  };
+}
