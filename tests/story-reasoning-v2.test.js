@@ -37,9 +37,10 @@ test("разбивает сюжет на события и определяет 
 
 test("распознаёт эмоции, действия и намерения", () => {
   const result = reasonAboutStory({
+    text: "Петрович сердито смотрит на Кузьму. Кузьма крадёт пирожок.",
     characters
   });
-text: "Петрович сердито смотрит на Кузьму. Кузьма крадёт пирожок.",
+
   assert.equal(result.events[0].action, "looking");
   assert.equal(result.events[0].emotion, "angry");
   assert.ok(result.events[1].intents.includes("steal"));
@@ -145,4 +146,5 @@ test("отклоняет повторяющиеся ID персонажей", ()
     /Character IDs must be unique/
   );
 });
+
 
