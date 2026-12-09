@@ -1,4 +1,5 @@
-export const STORY_REASONING_VERSION = "2.0";
+
+export const STORY_REASONING_VERSION = "2.1";
 
 export class StoryReasoningError extends Error {
   constructor(message, code = "STORY_REASONING_ERROR") {
@@ -15,7 +16,7 @@ const ACTION_RULES = [
   ["eating", /\b(?:eats?|eating|ate)|(?:ест|едят|поедает|съел|съела|кушает)/iu],
   ["turning", /\b(?:turns?|turning|turned)|(?:оборачивается|обернулся|обернулась|поворачивается|повернулся|повернулась)/iu],
   ["approaching", /\b(?:approaches?|approaching|approached)|(?:подкрадывается|крадётся|крадется|приближается|подбирается)/iu],
-  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|утащил|утащила|забирает|схватил|схватила)/iu],
+  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|стащит|стащил|стащила|утащил|утащила|забирает|схватил|схватила)/iu],
   ["speaking", /\b(?:says?|said|speaks?|speaking|talks?|talking)|(?:говорит|сказал|сказала|произн[её]с|произн[её]сла|кричит|крикнул)/iu],
   ["looking", /\b(?:looks?|looking|watches?|watching)|(?:смотрит|посмотрел|посмотрела|наблюдает|замечает|увидел|увидела)/iu],
   ["helping", /\b(?:helps?|helping|helped)|(?:помогает|помог|помогла|выручает)/iu]
@@ -25,13 +26,13 @@ const EMOTION_RULES = [
   ["angry", /\b(?:angry|furious|mad)|(?:злой|злится|сердится|сердитый|разозлился|разозлилась|сердито)/iu],
   ["happy", /\b(?:happy|glad|joyful|smiling)|(?:рад|рада|счастлив|счастлива|улыбается|весёлый|веселый|весёлая|веселая)/iu],
   ["sad", /\b(?:sad|unhappy|crying)|(?:грустный|грустная|грустит|печальный|печальная|плачет)/iu],
-  ["afraid", /\b(?:afraid|scared|frightened)|(?:боится|испугался|испугалась|страшно|напуган)/iu],
+  ["afraid", /\b(?:afraid|scared|frightened)|(?:боится|испугался|испугалась|пугается|пугаются|страшно|напуган)/iu],
   ["surprised", /\b(?:surprised|astonished)|(?:удивлён|удивлен|удивлена|удивляется|изумлён|изумлен)/iu]
 ];
 
 const INTENT_RULES = [
-  ["steal", /\b(?:steal|steals|stealing|rob)|(?:украсть|стащить|ворует|крад[её]т|похитить)/iu],
-  ["escape", /\b(?:escape|escapes|flee|runs away)|(?:убежать|сбежать|спастись|скрыться|удирает)/iu],
+  ["steal", /\b(?:steal|steals|stealing|rob)|(?:украсть|стащить|стащит|стащил|стащила|ворует|крад[её]т|похитить)/iu],
+  ["escape", /\b(?:escape|escapes|flee|runs away)|(?:убежать|сбежать|спастись|скрыться|удирает|убегает)/iu],
   ["help", /\b(?:help|assist|rescue)|(?:помочь|помогать|спасти|выручить)/iu],
   ["eat", /\b(?:eat|eats|food|hungry)|(?:поесть|есть|еда|голодный|голодная|пирожок|пирожки)/iu]
 ];
@@ -48,9 +49,8 @@ const TEMPORAL_RULES = [
   ["simultaneous", /\b(?:while|as)|(?:пока|в то время как|одновременно)/iu]
 ];
 
-// Unicode-границы вместо \b: JavaScript \b ненадёжно работает с кириллицей.
 const PRONOUN_PATTERN =
-  /(?<![\p{L}\p{N}_])(?:он|она|они|его|её|ее|ему|ей|ним|ней|they|he|she|him|her|them)(?![\p{L}\p{N}_])/iu;
+  /(?<![\p{L}\p{N}_])(?:он|она|они|его|её|ее|ему|ей|ним|ней|него|неё|нее|нему|they|he|she|him|her|them)(?![\p{L}\p{N}_])/iu;
 
 function isPlainObject(value) {
   if (value === null || typeof value !== "object") return false;
@@ -59,7 +59,10 @@ function isPlainObject(value) {
 }
 
 function normalizeText(value) {
-  return String(value ?? "").normalize("NFC").replace(/[\t\f\v ]+/gu, " ").trim();
+  return String(value ?? "")
+    .normalize("NFC")
+    .replace(/[\t\f\v ]+/gu, " ")
+    .trim();
 }
 
 function splitIntoUnits(text) {
@@ -71,7 +74,9 @@ function splitIntoUnits(text) {
 }
 
 function allMatches(text, rules) {
-  return rules.filter(([, pattern]) => pattern.test(text)).map(([value]) => value);
+  return rules
+    .filter(([, pattern]) => pattern.test(text))
+    .map(([value]) => value);
 }
 
 function firstMatch(text, rules) {
@@ -79,7 +84,7 @@ function firstMatch(text, rules) {
 }
 
 function escapeRegExp(value) {
-  return String(value).replace(/[.*+?^{}|[\]\\]/gu, "\\$&");
+  return String(value).replace(/[.*+?^\${}()|[\]\\]/gu, "\\$&");
 }
 
 function hasWholeName(text, name) {
@@ -91,7 +96,6 @@ function hasWholeName(text, name) {
   return pattern.test(text);
 }
 
-// Простые формы русских имён для распознавания частых падежных окончаний.
 function getNameForms(name) {
   const normalized = normalizeText(name);
   const forms = new Set([normalized]);
@@ -113,6 +117,17 @@ function getNameForms(name) {
     forms.add(stem + "и");
     forms.add(stem + "ей");
     forms.add(stem + "е");
+  } else if (lower.endsWith("й")) {
+    const stem = normalized.slice(0, -1);
+    forms.add(stem + "я");
+    forms.add(stem + "ю");
+    forms.add(stem + "ем");
+    forms.add(stem + "е");
+  } else if (/[бвгджзклмнпрстфхцчшщ]$/iu.test(lower)) {
+    forms.add(normalized + "а");
+    forms.add(normalized + "у");
+    forms.add(normalized + "ом");
+    forms.add(normalized + "е");
   }
 
   return [...forms];
@@ -143,8 +158,37 @@ function inferActor(mentions) {
   };
 }
 
-function makeEvent(unit, index, characters) {
+function resolvePronounTarget(text, mentions, previousEvents) {
+  const hasTargetPronoun =
+    /(?<![\p{L}\p{N}_])(?:к нему|к ней|к ним|ему|ей|ним|ней|него|неё|нее)(?![\p{L}\p{N}_])/iu.test(text);
+
+  if (!hasTargetPronoun) return null;
+
+  for (let index = previousEvents.length - 1; index >= 0; index -= 1) {
+    const previous = previousEvents[index];
+    if (previous.characterIds.length === 1) {
+      const candidateId = previous.characterIds[0];
+
+      if (mentions.length === 1 && mentions[0].id === candidateId) {
+        continue;
+      }
+
+      return candidateId;
+    }
+  }
+
+  return null;
+}
+
+function makeEvent(unit, index, characters, previousEvents) {
   const mentions = characterMentions(unit, characters);
+  const actions = allMatches(unit, ACTION_RULES);
+  const emotion = firstMatch(unit, EMOTION_RULES);
+  const targetCharacterId = resolvePronounTarget(
+    unit,
+    mentions,
+    previousEvents
+  );
 
   return {
     id: "event-" + (index + 1),
@@ -153,13 +197,17 @@ function makeEvent(unit, index, characters) {
     characterIds: mentions.map((character) => character.id),
     characterNames: mentions.map((character) => character.name),
     ...inferActor(mentions),
-    action: firstMatch(unit, ACTION_RULES) ?? "unspecified",
-    emotion: firstMatch(unit, EMOTION_RULES),
+    actions,
+    action: actions[0] ?? "unspecified",
+    targetCharacterId,
+    emotion,
     intents: allMatches(unit, INTENT_RULES),
     causalMarkers: allMatches(unit, CAUSAL_MARKERS),
     temporalMarkers: allMatches(unit, TEMPORAL_RULES),
     hasUnresolvedPronoun:
-      PRONOUN_PATTERN.test(unit) && mentions.length === 0
+      PRONOUN_PATTERN.test(unit) &&
+      mentions.length === 0 &&
+      targetCharacterId === null
   };
 }
 
@@ -188,7 +236,9 @@ function buildRelationships(events) {
 function buildCharacterSummaries(characters, events) {
   return characters.map((character) => {
     const relatedEvents = events.filter((event) =>
-      event.characterIds.includes(character.id)
+      event.characterIds.includes(character.id) ||
+      event.actorCharacterId === character.id ||
+      event.targetCharacterId === character.id
     );
 
     return {
@@ -197,9 +247,7 @@ function buildCharacterSummaries(characters, events) {
       eventIds: relatedEvents.map((event) => event.id),
       actions: [
         ...new Set(
-          relatedEvents
-            .map((event) => event.action)
-            .filter((value) => value !== "unspecified")
+          relatedEvents.flatMap((event) => event.actions)
         )
       ],
       emotions: [
@@ -281,9 +329,11 @@ export function reasonAboutStory(input) {
   }
 
   const units = splitIntoUnits(input.text);
-  const events = units.map((unit, index) =>
-    makeEvent(unit, index, characters)
-  );
+  const events = [];
+
+  for (const [index, unit] of units.entries()) {
+    events.push(makeEvent(unit, index, characters, events));
+  }
 
   const relationships = buildRelationships(events);
   const identifiedCharacters = [
@@ -323,3 +373,4 @@ export function reasonAboutStory(input) {
     }
   };
 }
+
