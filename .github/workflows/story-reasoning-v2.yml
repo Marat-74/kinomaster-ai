@@ -1,0 +1,27 @@
+name: Story Reasoning V2 Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/story-reasoning-v2.js"
+      - "tests/story-reasoning-v2.test.js"
+      - ".github/workflows/story-reasoning-v2.yml"
+  workflow_dispatch:
+
+jobs:
+  test-story-reasoning-v2:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Story Reasoning V2 tests
+        run: node --test tests/story-reasoning-v2.test.js
