@@ -48,7 +48,9 @@ const TEMPORAL_RULES = [
   ["simultaneous", /\b(?:while|as)|(?:пока|в то время как|одновременно)/iu]
 ];
 
-const PRONOUN_PATTERN = /\b(?:он|она|они|его|её|ее|ему|ей|ним|ней|they|he|she|him|her|them)\b/iu;
+// Unicode-границы вместо \b: JavaScript \b ненадёжно работает с кириллицей.
+const PRONOUN_PATTERN =
+  /(?<![\p{L}\p{N}_])(?:он|она|они|его|её|ее|ему|ей|ним|ней|they|he|she|him|her|them)(?![\p{L}\p{N}_])/iu;
 
 function isPlainObject(value) {
   if (value === null || typeof value !== "object") return false;
@@ -77,19 +79,51 @@ function firstMatch(text, rules) {
 }
 
 function escapeRegExp(value) {
-  return String(value).replace(/[.*+?^{}()|[\]\\]/gu, "\\$&").replace(/\$/gu, "\\$");
+  return String(value).replace(/[.*+?^{}|[\]\\]/gu, "\\$&");
 }
 
 function hasWholeName(text, name) {
   const escaped = escapeRegExp(name);
-  const pattern = new RegExp("(?<![\\p{L}\\p{N}_])" + escaped + "(?![\\p{L}\\p{N}_])", "iu");
+  const pattern = new RegExp(
+    "(?<![\\p{L}\\p{N}_])" + escaped + "(?![\\p{L}\\p{N}_])",
+    "iu"
+  );
   return pattern.test(text);
+}
+
+// Простые формы русских имён для распознавания частых падежных окончаний.
+function getNameForms(name) {
+  const normalized = normalizeText(name);
+  const forms = new Set([normalized]);
+  const lower = normalized.toLocaleLowerCase("ru-RU");
+
+  if (!/^[\p{Script=Cyrillic}-]+$/u.test(lower) || lower.includes("-")) {
+    return [...forms];
+  }
+
+  if (lower.endsWith("а")) {
+    const stem = normalized.slice(0, -1);
+    forms.add(stem + "у");
+    forms.add(stem + "ы");
+    forms.add(stem + "ой");
+    forms.add(stem + "е");
+  } else if (lower.endsWith("я")) {
+    const stem = normalized.slice(0, -1);
+    forms.add(stem + "ю");
+    forms.add(stem + "и");
+    forms.add(stem + "ей");
+    forms.add(stem + "е");
+  }
+
+  return [...forms];
 }
 
 function characterMentions(text, characters) {
   return characters.filter((character) => {
     const names = [character.name, ...character.aliases];
-    return names.some((name) => hasWholeName(text, name));
+    return names.some((name) =>
+      getNameForms(name).some((form) => hasWholeName(text, form))
+    );
   });
 }
 
@@ -101,6 +135,7 @@ function inferActor(mentions) {
       actorAmbiguous: false
     };
   }
+
   return {
     actorCharacterId: null,
     actorName: null,
@@ -110,6 +145,7 @@ function inferActor(mentions) {
 
 function makeEvent(unit, index, characters) {
   const mentions = characterMentions(unit, characters);
+
   return {
     id: "event-" + (index + 1),
     index,
@@ -122,16 +158,20 @@ function makeEvent(unit, index, characters) {
     intents: allMatches(unit, INTENT_RULES),
     causalMarkers: allMatches(unit, CAUSAL_MARKERS),
     temporalMarkers: allMatches(unit, TEMPORAL_RULES),
-    hasUnresolvedPronoun: PRONOUN_PATTERN.test(unit) && mentions.length === 0
+    hasUnresolvedPronoun:
+      PRONOUN_PATTERN.test(unit) && mentions.length === 0
   };
 }
 
 function buildRelationships(events) {
   const relationships = [];
+
   for (let index = 1; index < events.length; index += 1) {
     const previous = events[index - 1];
     const current = events[index];
-    const type = current.causalMarkers[0] ?? current.temporalMarkers[0];
+    const type =
+      current.causalMarkers[0] ?? current.temporalMarkers[0];
+
     if (type) {
       relationships.push({
         fromEventId: previous.id,
@@ -141,65 +181,135 @@ function buildRelationships(events) {
       });
     }
   }
+
   return relationships;
 }
 
 function buildCharacterSummaries(characters, events) {
   return characters.map((character) => {
-    const relatedEvents = events.filter((event) => event.characterIds.includes(character.id));
+    const relatedEvents = events.filter((event) =>
+      event.characterIds.includes(character.id)
+    );
+
     return {
       id: character.id,
       name: character.name,
       eventIds: relatedEvents.map((event) => event.id),
-      actions: [...new Set(relatedEvents.map((event) => event.action).filter((value) => value !== "unspecified"))],
-      emotions: [...new Set(relatedEvents.map((event) => event.emotion).filter(Boolean))]
+      actions: [
+        ...new Set(
+          relatedEvents
+            .map((event) => event.action)
+            .filter((value) => value !== "unspecified")
+        )
+      ],
+      emotions: [
+        ...new Set(
+          relatedEvents.map((event) => event.emotion).filter(Boolean)
+        )
+      ]
     };
   });
 }
 
 export function reasonAboutStory(input) {
   if (!isPlainObject(input)) {
-    throw new StoryReasoningError("Input must be a plain object", "INVALID_INPUT");
+    throw new StoryReasoningError(
+      "Input must be a plain object",
+      "INVALID_INPUT"
+    );
   }
+
   if (typeof input.text !== "string" || !input.text.trim()) {
-    throw new StoryReasoningError("Story text must be a non-empty string", "INVALID_STORY_TEXT");
+    throw new StoryReasoningError(
+      "Story text must be a non-empty string",
+      "INVALID_STORY_TEXT"
+    );
   }
+
   const suppliedCharacters = input.characters ?? [];
+
   if (!Array.isArray(suppliedCharacters)) {
-    throw new StoryReasoningError("characters must be an array", "INVALID_CHARACTERS");
+    throw new StoryReasoningError(
+      "characters must be an array",
+      "INVALID_CHARACTERS"
+    );
   }
 
   const characters = suppliedCharacters.map((character, index) => {
-    if (!isPlainObject(character) || typeof character.name !== "string" || !character.name.trim()) {
-      throw new StoryReasoningError("Character at index " + index + " must have a non-empty name", "INVALID_CHARACTER");
+    if (
+      !isPlainObject(character) ||
+      typeof character.name !== "string" ||
+      !character.name.trim()
+    ) {
+      throw new StoryReasoningError(
+        "Character at index " + index + " must have a non-empty name",
+        "INVALID_CHARACTER"
+      );
     }
+
     const aliases = character.aliases ?? [];
-    if (!Array.isArray(aliases) || aliases.some((alias) => typeof alias !== "string" || !alias.trim())) {
-      throw new StoryReasoningError("Character aliases at index " + index + " must be non-empty strings", "INVALID_CHARACTER_ALIASES");
+
+    if (
+      !Array.isArray(aliases) ||
+      aliases.some(
+        (alias) => typeof alias !== "string" || !alias.trim()
+      )
+    ) {
+      throw new StoryReasoningError(
+        "Character aliases at index " + index + " must be non-empty strings",
+        "INVALID_CHARACTER_ALIASES"
+      );
     }
+
     return {
-      id: typeof character.id === "string" && character.id.trim() ? character.id : "character-" + (index + 1),
+      id:
+        typeof character.id === "string" && character.id.trim()
+          ? character.id
+          : "character-" + (index + 1),
       name: normalizeText(character.name),
       aliases: aliases.map(normalizeText)
     };
   });
 
   const ids = characters.map((character) => character.id);
+
   if (new Set(ids).size !== ids.length) {
-    throw new StoryReasoningError("Character IDs must be unique", "DUPLICATE_CHARACTER_ID");
+    throw new StoryReasoningError(
+      "Character IDs must be unique",
+      "DUPLICATE_CHARACTER_ID"
+    );
   }
 
   const units = splitIntoUnits(input.text);
-  const events = units.map((unit, index) => makeEvent(unit, index, characters));
+  const events = units.map((unit, index) =>
+    makeEvent(unit, index, characters)
+  );
+
   const relationships = buildRelationships(events);
-  const identifiedCharacters = [...new Set(events.flatMap((event) => event.characterIds))];
-  const detectedIntents = [...new Set(events.flatMap((event) => event.intents))];
-  const detectedEmotions = [...new Set(events.map((event) => event.emotion).filter(Boolean))];
-  const unresolvedEvents = events.filter((event) => event.action === "unspecified" || event.hasUnresolvedPronoun || event.actorAmbiguous);
+  const identifiedCharacters = [
+    ...new Set(events.flatMap((event) => event.characterIds))
+  ];
+  const detectedIntents = [
+    ...new Set(events.flatMap((event) => event.intents))
+  ];
+  const detectedEmotions = [
+    ...new Set(events.map((event) => event.emotion).filter(Boolean))
+  ];
+
+  const unresolvedEvents = events.filter(
+    (event) =>
+      event.action === "unspecified" ||
+      event.hasUnresolvedPronoun ||
+      event.actorAmbiguous
+  );
 
   return {
     version: STORY_REASONING_VERSION,
-    source: { language: input.language ?? "auto", text: input.text, unitCount: units.length },
+    source: {
+      language: input.language ?? "auto",
+      text: input.text,
+      unitCount: units.length
+    },
     characters: buildCharacterSummaries(characters, events),
     events,
     relationships,
