@@ -1,0 +1,31 @@
+
+name: Production Contracts Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/production-contracts.js"
+      - "tests/production-contracts.test.js"
+      - ".github/workflows/production-contracts-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-contracts-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Production Contracts tests
+        run: node --test tests/production-contracts.test.js
