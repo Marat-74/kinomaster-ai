@@ -36,6 +36,14 @@ export const CONTINUITY_TYPES = Object.freeze([
   "lighting"
 ]);
 
+const CAMERA_FIELDS = Object.freeze([
+  "framing",
+  "angle",
+  "movement",
+  "focus",
+  "composition"
+]);
+
 export class ScreenplayValidationError extends Error {
   constructor(errors) {
     super(`Invalid screenplay: ${errors.join("; ")}`);
@@ -131,6 +139,22 @@ function checkSequence(value, path, errors) {
 function checkDuration(value, path, errors) {
   if (!isPositive(value)) {
     errors.push(`${path} must be a positive number`);
+  }
+}
+
+function validateCamera(camera, errors, path) {
+  if (!isObject(camera)) {
+    errors.push(`${path} must be an object`);
+    return;
+  }
+
+  for (const field of CAMERA_FIELDS) {
+    if (
+      camera[field] !== undefined
+      && typeof camera[field] !== "string"
+    ) {
+      errors.push(`${path}.${field} must be a string`);
+    }
   }
 }
 
@@ -234,6 +258,10 @@ function validateBeat(beat, errors, path) {
     && !isObject(beat.environment)
   ) {
     errors.push(`${path}.environment must be an object`);
+  }
+
+  if (beat.camera !== undefined) {
+    validateCamera(beat.camera, errors, `${path}.camera`);
   }
 }
 
@@ -508,6 +536,9 @@ export function createBeat(input = {}) {
       : {}),
     ...(input.environment !== undefined
       ? { environment: input.environment }
+      : {}),
+    ...(input.camera !== undefined
+      ? { camera: structuredClone(input.camera) }
       : {})
   };
 }
