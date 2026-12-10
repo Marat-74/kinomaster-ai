@@ -16,6 +16,14 @@ const MAX_STORY_LENGTH = 20000;
 const MAX_SCENES = 100;
 const MAX_BEATS_PER_SCENE = 100;
 
+const DEFAULT_CAMERA = Object.freeze({
+  framing: "medium",
+  angle: "eye_level",
+  movement: "static",
+  focus: "main_action",
+  composition: "balanced_composition"
+});
+
 export class StoryDirectorError extends Error {
   constructor(message, details = {}) {
     super(message);
@@ -103,16 +111,76 @@ function characterContext(characters) {
   return characters.map(character => ({
     id: character.id,
     name: character.name,
-    appearance: character.visualIdentity?.appearanceDescription ?? "",
-    face: character.visualIdentity?.faceDescription ?? "",
-    clothing: character.visualIdentity?.clothing ?? [],
+    appearance:
+      character.visualIdentity?.appearanceDescription ?? "",
+    face:
+      character.visualIdentity?.faceDescription ?? "",
+    clothing:
+      character.visualIdentity?.clothing ?? [],
     distinctiveFeatures:
       character.visualIdentity?.distinctiveFeatures ?? [],
     personality:
       character.personality?.characterDescription ?? "",
-    behavior: character.personality?.behavior ?? "",
-    speakingStyle: character.personality?.speakingStyle ?? ""
+    behavior:
+      character.personality?.behavior ?? "",
+    speakingStyle:
+      character.personality?.speakingStyle ?? ""
   }));
+}
+
+function validateCamera(camera, path) {
+  if (camera === undefined) {
+    return;
+  }
+
+  if (!isObject(camera)) {
+    throw new StoryDirectorError(`${path} must be an object`);
+  }
+
+  const fields = [
+    "framing",
+    "angle",
+    "movement",
+    "focus",
+    "composition"
+  ];
+
+  for (const field of fields) {
+    if (
+      camera[field] !== undefined
+      && typeof camera[field] !== "string"
+    ) {
+      throw new StoryDirectorError(
+        `${path}.${field} must be a string`
+      );
+    }
+  }
+}
+
+function normalizeCamera(camera) {
+  const source = isObject(camera) ? camera : {};
+
+  return {
+    framing: isText(source.framing)
+      ? source.framing
+      : DEFAULT_CAMERA.framing,
+
+    angle: isText(source.angle)
+      ? source.angle
+      : DEFAULT_CAMERA.angle,
+
+    movement: isText(source.movement)
+      ? source.movement
+      : DEFAULT_CAMERA.movement,
+
+    focus: isText(source.focus)
+      ? source.focus
+      : DEFAULT_CAMERA.focus,
+
+    composition: isText(source.composition)
+      ? source.composition
+      : DEFAULT_CAMERA.composition
+  };
 }
 
 /**
@@ -133,7 +201,8 @@ export function buildDirectorPrompt(input = {}) {
   const context = {
     language,
     story: input.story,
-    targetDurationSeconds: input.targetDurationSeconds ?? null,
+    targetDurationSeconds:
+      input.targetDurationSeconds ?? null,
     characters: characterContext(characters)
   };
 
@@ -168,8 +237,26 @@ export function buildDirectorPrompt(input = {}) {
 12. Не забывай о причинно-следственных связях.
 13. Следи за расположением персонажей и предметов.
 14. Учитывай непрерывность времени, места и действий.
-15. Для каждого кадра и действия предоставляй
-    понятное описание, пригодное для генерации видео.
+15. Для каждого действия предоставляй понятное описание,
+    пригодное для генерации видео.
+16. Самостоятельно определяй постановку камеры.
+17. Для каждого beat возвращай camera с пятью полями:
+    framing, angle, movement, focus, composition.
+18. Не оставляй camera пустым объектом.
+19. Подбирай план и ракурс под смысл конкретного действия.
+20. Используй движение камеры осмысленно:
+    static, pan, tilt, tracking, dolly, zoom или другие
+    подходящие варианты.
+21. Учитывай композицию кадра, взаимное положение героев,
+    свободное пространство и направление движения.
+22. Не используй один и тот же план автоматически
+    для всех действий.
+23. При смене действующего персонажа учитывай,
+    кому зритель должен уделять внимание.
+24. Для реакции персонажа выбирай план, позволяющий
+    ясно увидеть его эмоцию.
+25. Для совместных действий показывай взаимодействие
+    персонажей в одном пространстве, когда это уместно.
 
 НЕ ПРИДУМЫВАЙ:
 - новых персонажей, которых нет в списке;
@@ -193,6 +280,7 @@ export function buildDirectorPrompt(input = {}) {
   const responseFormat = {
     title: "Название мультфильма",
     logline: "Краткое описание всей истории",
+
     storyAnalysis: {
       premise: "Основная идея",
       protagonistIds: ["ID главных героев"],
@@ -209,26 +297,30 @@ export function buildDirectorPrompt(input = {}) {
       ],
       ending: "Чем заканчивается история"
     },
+
     scenes: [
       {
         title: "Название сцены",
         description: "Что происходит в сцене",
         characterIds: ["ID участников"],
         durationSeconds: 10,
+
         environment: {
           location: "Место действия",
           timeOfDay: "Время суток",
           atmosphere: "Атмосфера сцены",
           visualDetails: ["Важные детали окружения"]
         },
+
         beats: [
           {
             type: "action",
             description: "Конкретное действие или событие",
             characterIds: ["ID участников"],
-            action: "Описание действия",
+            action: "Подробное описание действия",
             emotion: "neutral",
             durationSeconds: 3,
+
             dialogue: [
               {
                 characterId: "ID говорящего",
@@ -237,15 +329,19 @@ export function buildDirectorPrompt(input = {}) {
                 delivery: "Манера произношения"
               }
             ],
+
             environment: {},
+
             camera: {
               framing: "medium",
               angle: "eye_level",
               movement: "static",
-              focus: "main_action"
+              focus: "main_action",
+              composition: "balanced_composition"
             }
           }
         ],
+
         continuity: [
           {
             type: "object_state",
@@ -253,6 +349,7 @@ export function buildDirectorPrompt(input = {}) {
             value: "Состояние предмета"
           }
         ],
+
         transition: {
           type: "cut",
           description: "Переход к следующей сцене"
@@ -320,8 +417,8 @@ function validateInterpretation(interpretation, characterIds) {
   }
 
   if (
-    !Array.isArray(interpretation.scenes) ||
-    interpretation.scenes.length === 0
+    !Array.isArray(interpretation.scenes)
+    || interpretation.scenes.length === 0
   ) {
     throw new StoryDirectorError(
       "The director must create at least one scene"
@@ -333,43 +430,41 @@ function validateInterpretation(interpretation, characterIds) {
   }
 
   interpretation.scenes.forEach((scene, sceneIndex) => {
-    requireObject(scene, `scenes[${sceneIndex}]`);
+    const scenePath = `scenes[${sceneIndex}]`;
 
-    requireText(scene.title, `scenes[${sceneIndex}].title`);
-    requireText(
-      scene.description,
-      `scenes[${sceneIndex}].description`
-    );
+    requireObject(scene, scenePath);
+    requireText(scene.title, `${scenePath}.title`);
+    requireText(scene.description, `${scenePath}.description`);
 
     validateCharacterReferences(
       characterIds,
       scene.characterIds,
-      `scenes[${sceneIndex}].characterIds`
+      `${scenePath}.characterIds`
     );
 
     if (!isPositive(scene.durationSeconds)) {
       throw new StoryDirectorError(
-        `scenes[${sceneIndex}].durationSeconds must be positive`
+        `${scenePath}.durationSeconds must be positive`
       );
     }
 
     requireObject(
       scene.environment,
-      `scenes[${sceneIndex}].environment`
+      `${scenePath}.environment`
     );
 
     if (
-      !Array.isArray(scene.beats) ||
-      scene.beats.length === 0 ||
-      scene.beats.length > MAX_BEATS_PER_SCENE
+      !Array.isArray(scene.beats)
+      || scene.beats.length === 0
+      || scene.beats.length > MAX_BEATS_PER_SCENE
     ) {
       throw new StoryDirectorError(
-        `scenes[${sceneIndex}].beats must contain valid beats`
+        `${scenePath}.beats must contain valid beats`
       );
     }
 
     scene.beats.forEach((beat, beatIndex) => {
-      const path = `scenes[${sceneIndex}].beats[${beatIndex}]`;
+      const path = `${scenePath}.beats[${beatIndex}]`;
 
       requireObject(beat, path);
       requireText(beat.description, `${path}.description`);
@@ -387,8 +482,8 @@ function validateInterpretation(interpretation, characterIds) {
       );
 
       if (
-        beat.emotion !== undefined &&
-        !EMOTIONS.includes(beat.emotion)
+        beat.emotion !== undefined
+        && !EMOTIONS.includes(beat.emotion)
       ) {
         throw new StoryDirectorError(
           `${path}.emotion is not supported`
@@ -396,8 +491,8 @@ function validateInterpretation(interpretation, characterIds) {
       }
 
       if (
-        beat.durationSeconds !== undefined &&
-        !isPositive(beat.durationSeconds)
+        beat.durationSeconds !== undefined
+        && !isPositive(beat.durationSeconds)
       ) {
         throw new StoryDirectorError(
           `${path}.durationSeconds must be positive`
@@ -405,8 +500,17 @@ function validateInterpretation(interpretation, characterIds) {
       }
 
       if (
-        beat.dialogue !== undefined &&
-        !Array.isArray(beat.dialogue)
+        beat.action !== undefined
+        && !isText(beat.action)
+      ) {
+        throw new StoryDirectorError(
+          `${path}.action must be non-empty text`
+        );
+      }
+
+      if (
+        beat.dialogue !== undefined
+        && !Array.isArray(beat.dialogue)
       ) {
         throw new StoryDirectorError(
           `${path}.dialogue must be an array`
@@ -425,22 +529,51 @@ function validateInterpretation(interpretation, characterIds) {
         }
 
         if (
-          line.emotion !== undefined &&
-          !EMOTIONS.includes(line.emotion)
+          line.emotion !== undefined
+          && !EMOTIONS.includes(line.emotion)
         ) {
           throw new StoryDirectorError(
             "Unsupported dialogue emotion"
           );
         }
+
+        if (
+          line.delivery !== undefined
+          && !isText(line.delivery)
+        ) {
+          throw new StoryDirectorError(
+            "dialogue.delivery must be non-empty text"
+          );
+        }
       }
+
+      if (
+        beat.environment !== undefined
+        && !isObject(beat.environment)
+      ) {
+        throw new StoryDirectorError(
+          `${path}.environment must be an object`
+        );
+      }
+
+      validateCamera(beat.camera, `${path}.camera`);
     });
 
     if (scene.continuity !== undefined) {
       if (!Array.isArray(scene.continuity)) {
         throw new StoryDirectorError(
-          `scenes[${sceneIndex}].continuity must be an array`
+          `${scenePath}.continuity must be an array`
         );
       }
+    }
+
+    if (
+      scene.transition !== undefined
+      && !isObject(scene.transition)
+    ) {
+      throw new StoryDirectorError(
+        `${scenePath}.transition must be an object`
+      );
     }
   });
 
@@ -456,18 +589,26 @@ function buildScreenplayScenes(interpretation) {
         description: beat.description,
         characterIds: beat.characterIds,
         dialogue: beat.dialogue ?? [],
+
         ...(beat.action !== undefined
           ? { action: beat.action }
           : {}),
+
         ...(beat.emotion !== undefined
           ? { emotion: beat.emotion }
           : {}),
+
         ...(beat.durationSeconds !== undefined
           ? { durationSeconds: beat.durationSeconds }
           : {}),
+
         ...(beat.environment !== undefined
           ? { environment: beat.environment }
-          : {})
+          : {}),
+
+        // Camera data is now explicitly preserved.
+        // Missing fields receive backward-compatible defaults.
+        camera: normalizeCamera(beat.camera)
       })
     );
 
@@ -484,6 +625,7 @@ function buildScreenplayScenes(interpretation) {
       beats,
       environment: scene.environment,
       continuity,
+
       ...(scene.transition !== undefined
         ? { transition: scene.transition }
         : {})
@@ -521,9 +663,11 @@ export function createStructuredScreenplay(input, interpretation) {
     language,
     story: input.story,
     characterIds: characters.map(character => character.id),
+
     ...(input.targetDurationSeconds !== undefined
       ? { targetDurationSeconds: input.targetDurationSeconds }
       : {}),
+
     status: "planning"
   });
 
@@ -535,6 +679,7 @@ export function createStructuredScreenplay(input, interpretation) {
     characterIds: characters.map(character => character.id),
     scenes: buildScreenplayScenes(interpretation),
     targetDurationSeconds: totalDuration,
+
     metadata: {
       directorVersion: STORY_DIRECTOR_VERSION,
       analysis: interpretation.storyAnalysis,
@@ -546,11 +691,14 @@ export function createStructuredScreenplay(input, interpretation) {
     version: STORY_DIRECTOR_VERSION,
     project,
     screenplay,
+
     directorNotes: [
       "История преобразована в структурированный сценарий.",
       "Сцены содержат отдельные сюжетные события и диалоги.",
       "Идентификаторы персонажей проверены.",
       "Причинно-следственный анализ сохранён в сценарии.",
+      "Планы, ракурсы и движения камеры сохранены в beats.",
+      "Для отсутствующих настроек камеры применены значения по умолчанию.",
       "Внешняя генерация изображений и видео не запускалась."
     ]
   };
@@ -590,7 +738,9 @@ export async function directStory(input = {}, interpreter) {
     throw new StoryDirectorError(
       "The language model failed to interpret the story",
       {
-        cause: error instanceof Error ? error.message : String(error)
+        cause: error instanceof Error
+          ? error.message
+          : String(error)
       }
     );
   }
@@ -607,3 +757,4 @@ export async function directStory(input = {}, interpreter) {
 
   return createStructuredScreenplay(input, interpretation);
 }
+
