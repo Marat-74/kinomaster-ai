@@ -20,8 +20,8 @@ export function createPostgresProductionTaskManager(options = {}) {
   }
 
   const store = new PostgresTaskStore({
-    pool,
-    ...storeOptions
+    ...storeOptions,
+    pool
   });
 
   return new ProductionTaskManager({
