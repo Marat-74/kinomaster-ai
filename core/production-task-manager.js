@@ -765,22 +765,38 @@ export class ProductionTaskManager {
 
   async _runAvailable() {
     await this.initialize();
-    await this.processDueRetries();
-    await this._refreshDependencies();
 
-    const active = [];
+    // Keep the worker pool full while tasks are available. After each task
+    // settles, refresh dependency states before claiming another task so
+    // downstream tasks can run in the same runAvailable() call.
+    const active = new Set();
 
-    while (this.controllers.size < this.maxConcurrent) {
-      const claim = await this._claimNext();
-      if (!claim) break;
+    while (true) {
+      await this.processDueRetries();
+      await this._refreshDependencies();
 
-      const promise = this._execute(claim);
-      active.push(promise);
+      while (active.size < this.maxConcurrent) {
+        const claim = await this._claimNext();
+        if (!claim) break;
+
+        let execution;
+        execution = this._execute(claim).finally(() => {
+          active.delete(execution);
+        });
+        active.add(execution);
+      }
+
+      if (active.size === 0) {
+        break;
+      }
+
+      // Wait for one slot to become free, then refresh dependencies and
+      // continue scheduling. Promise.race preserves concurrency without
+      // waiting for the slowest task in the current batch.
+      await Promise.race(active);
     }
 
-    await Promise.all(active);
     await this._refreshDependencies();
-
     return this.list();
   }
 
@@ -904,3 +920,4 @@ export class ProductionTaskManager {
 export function createProductionTaskManager(options) {
   return new ProductionTaskManager(options);
 }
+
