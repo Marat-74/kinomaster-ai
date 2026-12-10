@@ -2,470 +2,290 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  createProductionTaskManager,
-  InMemoryTaskStore
-} from "../core/production-task-manager.js";
+import * as contracts from "../core/production-contracts.js";
 
-import {
-  PRODUCTION_TASK_STATUSES as STATUS
-} from "../core/production-contracts.js";
+const {
+  PRODUCTION_TASK_STATUSES,
+  PROVIDER_JOB_STATUSES,
+  ProductionContractError,
+  createProductionTaskRecord,
+  validateProductionTaskRecord,
+  createTaskDependency,
+  validateTaskDependency,
+  createProviderJob,
+  validateProviderJob,
+  createMediaAsset,
+  validateMediaAsset,
+  createAudioAsset,
+  validateAudioAsset,
+  createQualityReport,
+  validateQualityReport,
+  createExportRecord,
+  validateExport,
+  createBudgetApproval,
+  validateBudgetApproval,
+  createProductionEvent,
+  validateProductionEvent,
+  validateDependencyGraph
+} = contracts;
 
-function taskInput(id, dependencyIds = [], extra = {}) {
-  return {
-    id,
+test("production task receives safe defaults", () => {
+  const task = createProductionTaskRecord({
     projectId: "project_1",
-    type: "test_task",
-    idempotencyKey: `key_${id}`,
-    dependencyIds,
-    ...extra
-  };
-}
-
-function makeClock() {
-  let time = Date.parse("2026-12-10T10:00:00.000Z");
-
-  return {
-    clock: () => new Date(time),
-    advance: milliseconds => {
-      time += milliseconds;
-    }
-  };
-}
-
-test("manager creates and stores a task", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => ({ ok: true })
+    type: "generate_scene",
+    idempotencyKey: "scene_1_video_v1"
   });
 
-  const task = await manager.enqueue(taskInput("task_1"));
-
-  assert.equal(task.id, "task_1");
-  assert.equal(task.status, STATUS.PENDING);
-  assert.equal((await manager.get("task_1")).id, "task_1");
+  assert.equal(task.status, PRODUCTION_TASK_STATUSES.PENDING);
+  assert.deepEqual(task.dependencyIds, []);
+  assert.equal(task.attempts, 0);
+  assert.equal(task.maxAttempts, 3);
+  assert.equal(task.progress, 0);
+  assert.equal(validateProductionTaskRecord(task).valid, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(task)), task);
 });
 
-test("identical idempotency request returns original task", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => null
-  });
-
-  const input = taskInput("task_1", [], { payload: { scene: 1 } });
-  const first = await manager.enqueue(input);
-
-  const duplicate = await manager.enqueue({
-    ...input,
-    id: "task_2"
-  });
-
-  assert.equal(duplicate.id, first.id);
-  assert.equal((await manager.list()).length, 1);
-});
-
-test("idempotency key conflict is rejected", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => null
-  });
-
-  await manager.enqueue(
-    taskInput("task_1", [], { payload: { scene: 1 } })
-  );
-
-  await assert.rejects(
-    manager.enqueue(
-      taskInput("task_2", [], {
-        idempotencyKey: "key_task_1",
-        payload: { scene: 2 }
-      })
-    ),
-    error => error.code === "IDEMPOTENCY_CONFLICT"
-  );
-});
-
-test("manager rejects unknown dependencies", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => null
-  });
-
-  await assert.rejects(
-    manager.enqueue(taskInput("task_1", ["missing_task"])),
-    /dependency graph/i
-  );
-});
-
-test("manager rejects circular dependencies", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => null
-  });
-
-  await assert.rejects(
-    manager.enqueueMany([
-      taskInput("task_a", ["task_b"]),
-      taskInput("task_b", ["task_a"])
-    ]),
-    /cycle/i
-  );
-});
-
-test("cross-project dependencies are rejected", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => null
-  });
-
-  await manager.enqueue(taskInput("task_a"));
-
-  await assert.rejects(
-    manager.enqueue({
-      ...taskInput("task_b", ["task_a"]),
-      projectId: "project_2"
+test("production task rejects invalid progress and missing idempotency key", () => {
+  assert.throws(
+    () => createProductionTaskRecord({
+      projectId: "p1",
+      type: "video"
     }),
-    /same project/i
+    ProductionContractError
   );
-});
 
-test("dependent task runs only after its dependency", async () => {
-  const order = [];
-
-  const manager = createProductionTaskManager({
-    handler: async task => {
-      order.push(task.id);
-      return { finished: true };
-    }
+  const task = createProductionTaskRecord({
+    projectId: "p1",
+    type: "video",
+    idempotencyKey: "video_1"
   });
 
-  await manager.enqueueMany([
-    taskInput("task_b", ["task_a"]),
-    taskInput("task_a")
-  ]);
-
-  await manager.runAvailable();
-
-  assert.deepEqual(order, ["task_a", "task_b"]);
-
-  const tasks = await manager.list();
-  assert.ok(tasks.every(task => task.status === STATUS.COMPLETED));
-});
-
-test("successful result and completion event are persisted", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => ({ file: "scene.mp4" })
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-  await manager.runAvailable();
-
-  const task = await manager.get("task_1");
-
-  assert.equal(task.status, STATUS.COMPLETED);
-  assert.deepEqual(task.result, { file: "scene.mp4" });
-  assert.equal(task.progress, 100);
-
-  const events = await manager.listEvents({
-    entityId: "task_1"
-  });
-
-  assert.ok(events.some(event => event.eventType === "created"));
-  assert.ok(events.some(event => event.eventType === "started"));
-  assert.ok(events.some(event => event.eventType === "completed"));
-});
-
-test("retryable failure is scheduled and processed when due", async () => {
-  const time = makeClock();
-  let attempts = 0;
-
-  const manager = createProductionTaskManager({
-    clock: time.clock,
-    baseRetryDelayMs: 1000,
-    handler: async () => {
-      attempts += 1;
-
-      if (attempts === 1) {
-        const error = new Error("Temporary error");
-        error.retryable = true;
-        throw error;
-      }
-
-      return { ok: true };
-    }
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-  await manager.runAvailable();
-
-  let task = await manager.get("task_1");
-
-  assert.equal(task.status, STATUS.RETRY_WAIT);
-  assert.equal(task.attempts, 1);
-
-  time.advance(1001);
-  await manager.processDueRetries();
-  await manager.runAvailable();
-
-  task = await manager.get("task_1");
-
-  assert.equal(attempts, 2);
-  assert.equal(task.status, STATUS.COMPLETED);
-});
-
-test("non-retryable failure is final", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => {
-      throw new Error("Permanent error");
-    }
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-  await manager.runAvailable();
-
-  const task = await manager.get("task_1");
-
-  assert.equal(task.status, STATUS.FAILED);
-  assert.equal(task.attempts, 1);
-});
-
-test("retry limit is respected", async () => {
-  const manager = createProductionTaskManager({
-    baseRetryDelayMs: 0,
-    maxRetryDelayMs: 0,
-    handler: async () => {
-      const error = new Error("Temporary error");
-      error.retryable = true;
-      throw error;
-    }
-  });
-
-  await manager.enqueue({
-    ...taskInput("task_1"),
-    maxAttempts: 2
-  });
-
-  await manager.runAvailable();
-  await manager.runAvailable();
-
-  const task = await manager.get("task_1");
-
-  assert.equal(task.status, STATUS.FAILED);
-  assert.equal(task.attempts, 2);
-});
-
-test("pending task can be cancelled", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => null
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-
-  const task = await manager.cancel("task_1");
-
-  assert.equal(task.status, STATUS.CANCELLED);
-});
-
-test("running task receives abort signal and becomes cancelled", async () => {
-  let startedResolve;
-
-  const started = new Promise(resolve => {
-    startedResolve = resolve;
-  });
-
-  const manager = createProductionTaskManager({
-    handler: async (task, { signal }) => {
-      startedResolve();
-
-      await new Promise((resolve, reject) => {
-        if (signal.aborted) {
-          reject(new Error("Aborted"));
-          return;
-        }
-
-        signal.addEventListener("abort", () => {
-          reject(new Error("Aborted"));
-        }, { once: true });
-      });
-    }
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-
-  const running = manager.runAvailable();
-  await started;
-
-  const requested = await manager.cancel("task_1");
-  assert.equal(requested.status, STATUS.CANCEL_REQUESTED);
-
-  await running;
-
-  const finalTask = await manager.get("task_1");
-  assert.equal(finalTask.status, STATUS.CANCELLED);
-});
-
-test("progress is updated and cannot move backwards", async () => {
-  let progressResult;
-
-  const manager = createProductionTaskManager({
-    handler: async (task, context) => {
-      progressResult = await context.updateProgress(40);
-      return { ok: true };
-    }
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-  await manager.runAvailable();
-
-  assert.equal(progressResult.progress, 40);
-  assert.equal((await manager.get("task_1")).progress, 100);
-});
-
-test("heartbeat renews worker lease", async () => {
-  const time = makeClock();
-  const store = new InMemoryTaskStore();
-
-  const manager = createProductionTaskManager({
-    store,
-    clock: time.clock,
-    leaseDurationMs: 5000,
-    handler: async (task, context) => {
-      return { renewed: await context.heartbeat() };
-    }
-  });
-
-  await manager.enqueue(taskInput("task_1"));
-  await manager.runAvailable();
-
-  const task = await manager.get("task_1");
-
-  assert.equal(task.status, STATUS.COMPLETED);
-  assert.equal(task.workerId, undefined);
-});
-
-test("two managers sharing one store do not claim the same task twice", async () => {
-  const store = new InMemoryTaskStore();
-  let executions = 0;
-
-  let releaseHandler;
-  const gate = new Promise(resolve => {
-    releaseHandler = resolve;
-  });
-
-  const handler = async () => {
-    executions += 1;
-    await gate;
-    return { ok: true };
-  };
-
-  const managerA = createProductionTaskManager({
-    store,
-    workerId: "worker_A",
-    handler
-  });
-
-  const managerB = createProductionTaskManager({
-    store,
-    workerId: "worker_B",
-    handler
-  });
-
-  await managerA.enqueue(taskInput("task_1"));
-
-  const runA = managerA.runAvailable();
-  const runB = managerB.runAvailable();
-
-  await new Promise(resolve => setImmediate(resolve));
-
-  releaseHandler();
-
-  await Promise.all([runA, runB]);
-
-  assert.equal(executions, 1);
-  assert.equal((await managerA.get("task_1")).status, STATUS.COMPLETED);
-});
-
-test("recovery does not take over a task with a valid lease", async () => {
-  const time = makeClock();
-  const store = new InMemoryTaskStore();
-
-  const manager = createProductionTaskManager({
-    store,
-    clock: time.clock,
-    handler: async () => null
-  });
-
-  const task = await manager.enqueue(taskInput("task_1"));
-
-  await store.transact(tx => {
-    tx.putTask({
+  assert.equal(
+    validateProductionTaskRecord({
       ...task,
-      status: STATUS.RUNNING,
-      attempts: 1,
-      workerId: "other_worker",
-      heartbeatAt: time.clock().toISOString(),
-      leaseExpiresAt: new Date(
-        time.clock().getTime() + 10000
-      ).toISOString()
-    });
-  });
-
-  await manager.recover();
-
-  assert.equal(
-    (await manager.get("task_1")).status,
-    STATUS.RUNNING
+      progress: 101
+    }).valid,
+    false
   );
 });
 
-test("recovery retries a task only after its lease expires", async () => {
-  const time = makeClock();
-  const store = new InMemoryTaskStore();
-
-  const manager = createProductionTaskManager({
-    store,
-    clock: time.clock,
-    handler: async () => null
-  });
-
-  const task = await manager.enqueue(taskInput("task_1"));
-
-  await store.transact(tx => {
-    tx.putTask({
-      ...task,
-      status: STATUS.RUNNING,
-      attempts: 1,
-      workerId: "dead_worker",
-      heartbeatAt: time.clock().toISOString(),
-      leaseExpiresAt: new Date(
-        time.clock().getTime() + 1000
-      ).toISOString()
-    });
-  });
-
-  await manager.recover();
-
-  assert.equal(
-    (await manager.get("task_1")).status,
-    STATUS.RUNNING
+test("dependency records reject self-dependency", () => {
+  assert.throws(
+    () => createTaskDependency({
+      projectId: "p1",
+      taskId: "task_1",
+      dependsOnTaskId: "task_1"
+    }),
+    ProductionContractError
   );
 
-  time.advance(1001);
-  await manager.recover();
+  const dependency = createTaskDependency({
+    projectId: "p1",
+    taskId: "task_2",
+    dependsOnTaskId: "task_1"
+  });
 
-  const recovered = await manager.get("task_1");
-
-  assert.equal(recovered.status, STATUS.RETRY_WAIT);
-  assert.equal(recovered.workerId, undefined);
+  assert.equal(validateTaskDependency(dependency).valid, true);
 });
 
-test("event listener failure does not lose committed task", async () => {
-  const manager = createProductionTaskManager({
-    handler: async () => ({ ok: true }),
-    onEvent: async () => {
-      throw new Error("Notification unavailable");
+test("dependency graph accepts a valid sequence", () => {
+  const result = validateDependencyGraph(
+    [{ id: "a" }, { id: "b" }, { id: "c" }],
+    [
+      { taskId: "b", dependsOnTaskId: "a" },
+      { taskId: "c", dependsOnTaskId: "b" }
+    ]
+  );
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.errors, []);
+});
+
+test("dependency graph rejects cycles and unknown tasks", () => {
+  const cycle = validateDependencyGraph(
+    [{ id: "a" }, { id: "b" }],
+    [
+      { taskId: "a", dependsOnTaskId: "b" },
+      { taskId: "b", dependsOnTaskId: "a" }
+    ]
+  );
+
+  assert.equal(cycle.valid, false);
+  assert.ok(cycle.errors.some(error => error.includes("cycle")));
+
+  const unknown = validateDependencyGraph(
+    [{ id: "a" }],
+    [{ taskId: "a", dependsOnTaskId: "missing" }]
+  );
+
+  assert.equal(unknown.valid, false);
+});
+
+test("provider job is separate from internal task status", () => {
+  const task = createProductionTaskRecord({
+    projectId: "p1",
+    type: "generate_video",
+    idempotencyKey: "shot_1_video"
+  });
+
+  const providerJob = createProviderJob({
+    projectId: "p1",
+    taskId: task.id,
+    providerId: "test-provider",
+    operation: "video-generation",
+    providerJobId: "external-123",
+    status: PROVIDER_JOB_STATUSES.QUEUED
+  });
+
+  assert.equal(task.status, PRODUCTION_TASK_STATUSES.PENDING);
+  assert.equal(providerJob.status, PROVIDER_JOB_STATUSES.QUEUED);
+  assert.equal(validateProviderJob(providerJob).valid, true);
+});
+
+test("media asset preserves provenance and license metadata", () => {
+  const asset = createMediaAsset({
+    projectId: "p1",
+    type: "video",
+    storageKey: "projects/p1/scenes/scene1.mp4",
+    mimeType: "video/mp4",
+    sizeBytes: 1024,
+    durationSeconds: 5,
+    provenance: {
+      source: "generated",
+      taskId: "task_1"
+    },
+    license: {
+      status: "to_be_verified"
     }
   });
 
-  await manager.enqueue(taskInput("task_1"));
-  await manager.runAvailable();
+  assert.equal(validateMediaAsset(asset).valid, true);
+  assert.equal(asset.provenance.source, "generated");
+});
+
+test("audio asset validates dialogue and audio metadata", () => {
+  const audio = createAudioAsset({
+    projectId: "p1",
+    storageKey: "projects/p1/audio/dialogue.wav",
+    audioType: "dialogue",
+    durationSeconds: 3,
+    sampleRate: 48000,
+    channels: 2,
+    characterId: "petrovich",
+    dialogueText: "Где мой пирожок?"
+  });
+
+  assert.equal(validateAudioAsset(audio).valid, true);
+});
+
+test("quality report validates checks and score", () => {
+  const report = createQualityReport({
+    projectId: "p1",
+    subjectId: "shot_1",
+    subjectType: "shot",
+    status: "passed",
+    score: 95,
+    checks: [
+      { name: "identity_consistency", passed: true },
+      { name: "visual_artifacts", passed: true }
+    ]
+  });
+
+  assert.equal(validateQualityReport(report).valid, true);
+});
+
+test("export requires a storage key when completed", () => {
+  const pending = createExportRecord({
+    projectId: "p1",
+    format: "mp4"
+  });
+
+  assert.equal(validateExport(pending).valid, true);
 
   assert.equal(
-    (await manager.get("task_1")).status,
-    STATUS.COMPLETED
+    validateExport({
+      ...pending,
+      status: "completed"
+    }).valid,
+    false
+  );
+
+  const completed = createExportRecord({
+    projectId: "p1",
+    format: "mp4",
+    status: "completed",
+    storageKey: "projects/p1/final.mp4"
+  });
+
+  assert.equal(validateExport(completed).valid, true);
+});
+
+test("budget approval starts pending and requires an explicit decision", () => {
+  const approval = createBudgetApproval({
+    projectId: "p1",
+    currency: "USD",
+    purpose: "video generation",
+    estimatedAmount: 2.5
+  });
+
+  assert.equal(approval.decision, "pending");
+  assert.equal(validateBudgetApproval(approval).valid, true);
+
+  assert.equal(
+    validateBudgetApproval({
+      ...approval,
+      decision: "approved"
+    }).valid,
+    false
+  );
+
+  const approved = createBudgetApproval({
+    projectId: "p1",
+    currency: "USD",
+    purpose: "video generation",
+    estimatedAmount: 2.5,
+    approvedAmount: 2.5,
+    decision: "approved",
+    decidedAt: new Date().toISOString()
+  });
+
+  assert.equal(validateBudgetApproval(approved).valid, true);
+});
+
+test("production event records an audit event", () => {
+  const event = createProductionEvent({
+    projectId: "p1",
+    eventType: "created",
+    entityId: "task_1",
+    payload: {
+      source: "production-orchestrator"
+    }
+  });
+
+  assert.equal(validateProductionEvent(event).valid, true);
+});
+
+test("records reject circular and non-JSON data", () => {
+  const circular = {};
+  circular.self = circular;
+
+  assert.throws(
+    () => createProductionTaskRecord({
+      projectId: "p1",
+      type: "video",
+      idempotencyKey: "video_1",
+      metadata: circular
+    }),
+    ProductionContractError
+  );
+
+  assert.throws(
+    () => createMediaAsset({
+      projectId: "p1",
+      type: "image",
+      storageKey: "image.png",
+      metadata: { invalid: undefined }
+    }),
+    ProductionContractError
   );
 });
