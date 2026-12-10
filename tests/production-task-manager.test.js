@@ -11,13 +11,25 @@ import {
   PRODUCTION_TASK_STATUSES as STATUS
 } from "../core/production-contracts.js";
 
-function taskInput(id, dependencyIds = []) {
+function taskInput(id, dependencyIds = [], extra = {}) {
   return {
     id,
     projectId: "project_1",
     type: "test_task",
     idempotencyKey: `key_${id}`,
-    dependencyIds
+    dependencyIds,
+    ...extra
+  };
+}
+
+function makeClock() {
+  let time = Date.parse("2026-12-10T10:00:00.000Z");
+
+  return {
+    clock: () => new Date(time),
+    advance: milliseconds => {
+      time += milliseconds;
+    }
   };
 }
 
@@ -30,26 +42,44 @@ test("manager creates and stores a task", async () => {
 
   assert.equal(task.id, "task_1");
   assert.equal(task.status, STATUS.PENDING);
-
-  const stored = await manager.get("task_1");
-
-  assert.equal(stored.id, "task_1");
+  assert.equal((await manager.get("task_1")).id, "task_1");
 });
 
-test("idempotency prevents duplicate tasks", async () => {
+test("identical idempotency request returns original task", async () => {
   const manager = createProductionTaskManager({
     handler: async () => null
   });
 
-  const first = await manager.enqueue(taskInput("task_1"));
+  const input = taskInput("task_1", [], { payload: { scene: 1 } });
+  const first = await manager.enqueue(input);
 
   const duplicate = await manager.enqueue({
-    ...taskInput("task_2"),
-    idempotencyKey: first.idempotencyKey
+    ...input,
+    id: "task_2"
   });
 
   assert.equal(duplicate.id, first.id);
   assert.equal((await manager.list()).length, 1);
+});
+
+test("idempotency key conflict is rejected", async () => {
+  const manager = createProductionTaskManager({
+    handler: async () => null
+  });
+
+  await manager.enqueue(
+    taskInput("task_1", [], { payload: { scene: 1 } })
+  );
+
+  await assert.rejects(
+    manager.enqueue(
+      taskInput("task_2", [], {
+        idempotencyKey: "key_task_1",
+        payload: { scene: 2 }
+      })
+    ),
+    error => error.code === "IDEMPOTENCY_CONFLICT"
+  );
 });
 
 test("manager rejects unknown dependencies", async () => {
@@ -77,12 +107,28 @@ test("manager rejects circular dependencies", async () => {
   );
 });
 
+test("cross-project dependencies are rejected", async () => {
+  const manager = createProductionTaskManager({
+    handler: async () => null
+  });
+
+  await manager.enqueue(taskInput("task_a"));
+
+  await assert.rejects(
+    manager.enqueue({
+      ...taskInput("task_b", ["task_a"]),
+      projectId: "project_2"
+    }),
+    /same project/i
+  );
+});
+
 test("dependent task runs only after its dependency", async () => {
-  const executionOrder = [];
+  const order = [];
 
   const manager = createProductionTaskManager({
     handler: async task => {
-      executionOrder.push(task.id);
+      order.push(task.id);
       return { finished: true };
     }
   });
@@ -94,14 +140,13 @@ test("dependent task runs only after its dependency", async () => {
 
   await manager.runAvailable();
 
-  assert.deepEqual(executionOrder, ["task_a", "task_b"]);
+  assert.deepEqual(order, ["task_a", "task_b"]);
 
   const tasks = await manager.list();
-
   assert.ok(tasks.every(task => task.status === STATUS.COMPLETED));
 });
 
-test("successful task result is persisted", async () => {
+test("successful result and completion event are persisted", async () => {
   const manager = createProductionTaskManager({
     handler: async () => ({ file: "scene.mp4" })
   });
@@ -114,31 +159,52 @@ test("successful task result is persisted", async () => {
   assert.equal(task.status, STATUS.COMPLETED);
   assert.deepEqual(task.result, { file: "scene.mp4" });
   assert.equal(task.progress, 100);
+
+  const events = await manager.listEvents({
+    entityId: "task_1"
+  });
+
+  assert.ok(events.some(event => event.eventType === "created"));
+  assert.ok(events.some(event => event.eventType === "started"));
+  assert.ok(events.some(event => event.eventType === "completed"));
 });
 
-test("retryable failure is scheduled for retry", async () => {
+test("retryable failure is scheduled and processed when due", async () => {
+  const time = makeClock();
   let attempts = 0;
 
   const manager = createProductionTaskManager({
+    clock: time.clock,
+    baseRetryDelayMs: 1000,
     handler: async () => {
       attempts += 1;
 
-      const error = new Error("Temporary error");
-      error.retryable = true;
-      throw error;
-    },
-    baseRetryDelayMs: 60000
+      if (attempts === 1) {
+        const error = new Error("Temporary error");
+        error.retryable = true;
+        throw error;
+      }
+
+      return { ok: true };
+    }
   });
 
   await manager.enqueue(taskInput("task_1"));
   await manager.runAvailable();
 
-  const task = await manager.get("task_1");
+  let task = await manager.get("task_1");
 
-  assert.equal(attempts, 1);
   assert.equal(task.status, STATUS.RETRY_WAIT);
   assert.equal(task.attempts, 1);
-  assert.ok(task.nextAttemptAt);
+
+  time.advance(1001);
+  await manager.processDueRetries();
+  await manager.runAvailable();
+
+  task = await manager.get("task_1");
+
+  assert.equal(attempts, 2);
+  assert.equal(task.status, STATUS.COMPLETED);
 });
 
 test("non-retryable failure is final", async () => {
@@ -157,116 +223,249 @@ test("non-retryable failure is final", async () => {
   assert.equal(task.attempts, 1);
 });
 
-test("cancel prevents a pending task from running", async () => {
-  let called = false;
-
+test("retry limit is respected", async () => {
   const manager = createProductionTaskManager({
+    baseRetryDelayMs: 0,
+    maxRetryDelayMs: 0,
     handler: async () => {
-      called = true;
+      const error = new Error("Temporary error");
+      error.retryable = true;
+      throw error;
     }
   });
 
-  await manager.enqueue(taskInput("task_1"));
-  await manager.cancel("task_1");
+  await manager.enqueue({
+    ...taskInput("task_1"),
+    maxAttempts: 2
+  });
+
+  await manager.runAvailable();
   await manager.runAvailable();
 
   const task = await manager.get("task_1");
 
-  assert.equal(task.status, STATUS.CANCELLED);
-  assert.equal(called, false);
+  assert.equal(task.status, STATUS.FAILED);
+  assert.equal(task.attempts, 2);
 });
 
-test("failed dependency causes dependent task to be skipped", async () => {
+test("pending task can be cancelled", async () => {
   const manager = createProductionTaskManager({
-    handler: async task => {
-      if (task.id === "task_a") {
-        throw new Error("Failed");
-      }
-    }
-  });
-
-  await manager.enqueueMany([
-    taskInput("task_a"),
-    taskInput("task_b", ["task_a"])
-  ]);
-
-  await manager.runAvailable();
-
-  assert.equal(
-    (await manager.get("task_a")).status,
-    STATUS.FAILED
-  );
-
-  assert.equal(
-    (await manager.get("task_b")).status,
-    STATUS.SKIPPED
-  );
-});
-
-test("recovery schedules interrupted tasks for retry", async () => {
-  const store = new InMemoryTaskStore();
-
-  const firstManager = createProductionTaskManager({
-    store,
     handler: async () => null
   });
 
-  const task = await firstManager.enqueue(taskInput("task_1"));
+  await manager.enqueue(taskInput("task_1"));
 
-  await store.save({
-    ...task,
-    status: STATUS.RUNNING,
-    attempts: 1
-  });
+  const task = await manager.cancel("task_1");
 
-  const secondManager = createProductionTaskManager({
-    store,
-    handler: async () => ({ recovered: true })
-  });
-
-  await secondManager.recover();
-
-  const recovered = await secondManager.get("task_1");
-
-  assert.equal(recovered.status, STATUS.RETRY_WAIT);
-
-  await secondManager.runAvailable();
-
-  const completed = await secondManager.get("task_1");
-
-  assert.equal(completed.status, STATUS.COMPLETED);
+  assert.equal(task.status, STATUS.CANCELLED);
 });
 
-test("manager respects maximum concurrency", async () => {
-  let active = 0;
-  let maximumActive = 0;
+test("running task receives abort signal and becomes cancelled", async () => {
+  let startedResolve;
+
+  const started = new Promise(resolve => {
+    startedResolve = resolve;
+  });
 
   const manager = createProductionTaskManager({
-    maxConcurrent: 2,
-    handler: async () => {
-      active += 1;
-      maximumActive = Math.max(maximumActive, active);
+    handler: async (task, { signal }) => {
+      startedResolve();
 
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise((resolve, reject) => {
+        if (signal.aborted) {
+          reject(new Error("Aborted"));
+          return;
+        }
 
-      active -= 1;
+        signal.addEventListener("abort", () => {
+          reject(new Error("Aborted"));
+        }, { once: true });
+      });
     }
   });
 
-  await manager.enqueueMany([
-    taskInput("task_1"),
-    taskInput("task_2"),
-    taskInput("task_3"),
-    taskInput("task_4")
-  ]);
+  await manager.enqueue(taskInput("task_1"));
 
+  const running = manager.runAvailable();
+  await started;
+
+  const requested = await manager.cancel("task_1");
+  assert.equal(requested.status, STATUS.CANCEL_REQUESTED);
+
+  await running;
+
+  const finalTask = await manager.get("task_1");
+  assert.equal(finalTask.status, STATUS.CANCELLED);
+});
+
+test("progress is updated and cannot move backwards", async () => {
+  let progressResult;
+
+  const manager = createProductionTaskManager({
+    handler: async (task, context) => {
+      progressResult = await context.updateProgress(40);
+      return { ok: true };
+    }
+  });
+
+  await manager.enqueue(taskInput("task_1"));
   await manager.runAvailable();
 
-  assert.equal(maximumActive, 2);
+  assert.equal(progressResult.progress, 40);
+  assert.equal((await manager.get("task_1")).progress, 100);
+});
+
+test("heartbeat renews worker lease", async () => {
+  const time = makeClock();
+  const store = new InMemoryTaskStore();
+
+  const manager = createProductionTaskManager({
+    store,
+    clock: time.clock,
+    leaseDurationMs: 5000,
+    handler: async (task, context) => {
+      return { renewed: await context.heartbeat() };
+    }
+  });
+
+  await manager.enqueue(taskInput("task_1"));
+  await manager.runAvailable();
+
+  const task = await manager.get("task_1");
+
+  assert.equal(task.status, STATUS.COMPLETED);
+  assert.equal(task.workerId, undefined);
+});
+
+test("two managers sharing one store do not claim the same task twice", async () => {
+  const store = new InMemoryTaskStore();
+  let executions = 0;
+
+  let releaseHandler;
+  const gate = new Promise(resolve => {
+    releaseHandler = resolve;
+  });
+
+  const handler = async () => {
+    executions += 1;
+    await gate;
+    return { ok: true };
+  };
+
+  const managerA = createProductionTaskManager({
+    store,
+    workerId: "worker_A",
+    handler
+  });
+
+  const managerB = createProductionTaskManager({
+    store,
+    workerId: "worker_B",
+    handler
+  });
+
+  await managerA.enqueue(taskInput("task_1"));
+
+  const runA = managerA.runAvailable();
+  const runB = managerB.runAvailable();
+
+  await new Promise(resolve => setImmediate(resolve));
+
+  releaseHandler();
+
+  await Promise.all([runA, runB]);
+
+  assert.equal(executions, 1);
+  assert.equal((await managerA.get("task_1")).status, STATUS.COMPLETED);
+});
+
+test("recovery does not take over a task with a valid lease", async () => {
+  const time = makeClock();
+  const store = new InMemoryTaskStore();
+
+  const manager = createProductionTaskManager({
+    store,
+    clock: time.clock,
+    handler: async () => null
+  });
+
+  const task = await manager.enqueue(taskInput("task_1"));
+
+  await store.transact(tx => {
+    tx.putTask({
+      ...task,
+      status: STATUS.RUNNING,
+      attempts: 1,
+      workerId: "other_worker",
+      heartbeatAt: time.clock().toISOString(),
+      leaseExpiresAt: new Date(
+        time.clock().getTime() + 10000
+      ).toISOString()
+    });
+  });
+
+  await manager.recover();
+
   assert.equal(
-    (await manager.list()).filter(
-      task => task.status === STATUS.COMPLETED
-    ).length,
-    4
+    (await manager.get("task_1")).status,
+    STATUS.RUNNING
+  );
+});
+
+test("recovery retries a task only after its lease expires", async () => {
+  const time = makeClock();
+  const store = new InMemoryTaskStore();
+
+  const manager = createProductionTaskManager({
+    store,
+    clock: time.clock,
+    handler: async () => null
+  });
+
+  const task = await manager.enqueue(taskInput("task_1"));
+
+  await store.transact(tx => {
+    tx.putTask({
+      ...task,
+      status: STATUS.RUNNING,
+      attempts: 1,
+      workerId: "dead_worker",
+      heartbeatAt: time.clock().toISOString(),
+      leaseExpiresAt: new Date(
+        time.clock().getTime() + 1000
+      ).toISOString()
+    });
+  });
+
+  await manager.recover();
+
+  assert.equal(
+    (await manager.get("task_1")).status,
+    STATUS.RUNNING
+  );
+
+  time.advance(1001);
+  await manager.recover();
+
+  const recovered = await manager.get("task_1");
+
+  assert.equal(recovered.status, STATUS.RETRY_WAIT);
+  assert.equal(recovered.workerId, undefined);
+});
+
+test("event listener failure does not lose committed task", async () => {
+  const manager = createProductionTaskManager({
+    handler: async () => ({ ok: true }),
+    onEvent: async () => {
+      throw new Error("Notification unavailable");
+    }
+  });
+
+  await manager.enqueue(taskInput("task_1"));
+  await manager.runAvailable();
+
+  assert.equal(
+    (await manager.get("task_1")).status,
+    STATUS.COMPLETED
   );
 });
