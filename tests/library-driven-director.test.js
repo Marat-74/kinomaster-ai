@@ -1,3 +1,4 @@
+
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -229,7 +230,7 @@ test("includes universal directing requirements", () => {
 
   assert.match(prompt.system, /действующего персонажа/);
   assert.match(prompt.system, /причины событий/);
-  assert.match(prompt.system, /неизвестные ID/);
+  assert.match(prompt.system, /которых нет среди выбранных ID/);
   assert.match(prompt.system, /костей, суставов/);
 });
 
@@ -346,3 +347,4 @@ test("does not modify original character records", () => {
     originalClothing
   );
 });
+
