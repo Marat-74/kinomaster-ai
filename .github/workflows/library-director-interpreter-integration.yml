@@ -1,0 +1,37 @@
+
+name: Library Director Interpreter Integration
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/story-interpreter.js"
+      - "core/library-driven-director.js"
+      - "core/story-director.js"
+      - "core/character-library-context.js"
+      - "core/screenplay-contracts.js"
+      - "core/engine-contracts.js"
+      - "tests/library-director-interpreter.integration.test.js"
+      - ".github/workflows/library-director-interpreter-integration.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run integration test
+        run: node --test tests/library-director-interpreter.integration.test.js
