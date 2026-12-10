@@ -1,23 +1,21 @@
 
+import { randomUUID } from "node:crypto";
+
 import {
   createProductionTaskRecord,
+  createProductionEvent,
   validateProductionTaskRecord,
   validateDependencyGraph,
-  PRODUCTION_TASK_STATUSES
+  PRODUCTION_TASK_STATUSES as STATUS
 } from "./production-contracts.js";
-
-const STATUS = PRODUCTION_TASK_STATUSES;
 
 function clone(value) {
   return structuredClone(value);
 }
 
-function toIso(clock) {
+function nowIso(clock) {
   const value = clock();
-
-  const date = value instanceof Date
-    ? value
-    : new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
 
   if (!Number.isFinite(date.getTime())) {
     throw new Error("Clock returned an invalid date");
@@ -26,23 +24,36 @@ function toIso(clock) {
   return date.toISOString();
 }
 
-function jsonClone(value) {
-  const serialized = JSON.stringify(value);
-
-  if (serialized === undefined) {
-    throw new Error("Task result must be JSON-compatible");
+function stableJson(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJson).join(",")}]`;
   }
 
-  return JSON.parse(serialized);
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map(
+      key => `${JSON.stringify(key)}:${stableJson(value[key])}`
+    ).join(",")}}`;
+  }
+
+  return JSON.stringify(value);
+}
+
+function fingerprint(task) {
+  return stableJson({
+    projectId: task.projectId,
+    type: task.type,
+    dependencyIds: [...task.dependencyIds].sort(),
+    payload: task.payload ?? null,
+    config: task.config ?? null,
+    maxAttempts: task.maxAttempts
+  });
 }
 
 function validateTask(task) {
   const result = validateProductionTaskRecord(task);
 
   if (!result.valid) {
-    throw new Error(
-      `Invalid production task: ${result.errors.join("; ")}`
-    );
+    throw new Error(`Invalid production task: ${result.errors.join("; ")}`);
   }
 
   if (!Number.isInteger(task.attempts) || task.attempts < 0) {
@@ -56,19 +67,90 @@ function validateTask(task) {
   return task;
 }
 
-export class InMemoryTaskStore {
-  constructor(initialTasks = []) {
-    this.tasks = new Map(
-      initialTasks.map(task => [task.id, clone(task)])
+function isTerminal(status) {
+  return [
+    STATUS.COMPLETED,
+    STATUS.FAILED,
+    STATUS.CANCELLED,
+    STATUS.SKIPPED
+  ].includes(status);
+}
+
+function assertStore(store) {
+  if (!store || typeof store.transact !== "function") {
+    throw new Error(
+      "Store must implement transact(callback) with atomic transaction semantics"
     );
   }
+}
 
-  async loadAll() {
-    return [...this.tasks.values()].map(clone);
+/*
+ * Store transaction contract:
+ *
+ * transact(async tx => {
+ *   tx.getTask(id)
+ *   tx.listTasks()
+ *   tx.putTask(task)
+ *   tx.appendEvent(event)
+ *   tx.listEvents(filters)
+ * })
+ *
+ * A production database adapter MUST implement transact atomically:
+ * task updates, claims and event appends must commit or roll back together.
+ */
+
+export class InMemoryTaskStore {
+  constructor(initialTasks = [], initialEvents = []) {
+    this.tasks = new Map(initialTasks.map(task => [task.id, clone(task)]));
+    this.events = initialEvents.map(clone);
+    this.lock = Promise.resolve();
   }
 
-  async save(task) {
-    this.tasks.set(task.id, clone(task));
+  async transact(callback) {
+    const previous = this.lock;
+    let release;
+
+    this.lock = new Promise(resolve => {
+      release = resolve;
+    });
+
+    await previous;
+
+    const tasksCopy = new Map(
+      [...this.tasks.entries()].map(([id, task]) => [id, clone(task)])
+    );
+    const eventsCopy = this.events.map(clone);
+
+    const tx = {
+      getTask: id => {
+        const task = tasksCopy.get(id);
+        return task ? clone(task) : null;
+      },
+
+      listTasks: () => [...tasksCopy.values()].map(clone),
+
+      putTask: task => {
+        tasksCopy.set(task.id, clone(task));
+      },
+
+      appendEvent: event => {
+        eventsCopy.push(clone(event));
+      },
+
+      listEvents: filters => eventsCopy
+        .filter(event => !filters?.projectId || event.projectId === filters.projectId)
+        .filter(event => !filters?.entityId || event.entityId === filters.entityId)
+        .map(clone)
+    };
+
+    try {
+      const result = await callback(tx);
+      this.tasks = tasksCopy;
+      this.events = eventsCopy;
+      return clone(result);
+    } finally {
+      release();
+    }
   }
 }
 
@@ -77,7 +159,9 @@ export class ProductionTaskManager {
     const {
       handler,
       store = new InMemoryTaskStore(),
+      workerId = `worker_${randomUUID()}`,
       maxConcurrent = 1,
+      leaseDurationMs = 60000,
       baseRetryDelayMs = 1000,
       maxRetryDelayMs = 60000,
       clock = () => new Date(),
@@ -88,8 +172,15 @@ export class ProductionTaskManager {
       throw new Error("A task handler function is required");
     }
 
-    if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1) {
-      throw new Error("maxConcurrent must be a positive integer");
+    assertStore(store);
+
+    for (const [name, value] of Object.entries({
+      maxConcurrent,
+      leaseDurationMs
+    })) {
+      if (!Number.isInteger(value) || value < 1) {
+        throw new Error(`${name} must be a positive integer`);
+      }
     }
 
     if (!Number.isFinite(baseRetryDelayMs) || baseRetryDelayMs < 0) {
@@ -100,24 +191,17 @@ export class ProductionTaskManager {
       throw new Error("maxRetryDelayMs must be non-negative");
     }
 
-    if (
-      typeof store.loadAll !== "function"
-      || typeof store.save !== "function"
-    ) {
-      throw new Error("Store must implement loadAll() and save()");
-    }
-
     this.handler = handler;
     this.store = store;
+    this.workerId = workerId;
     this.maxConcurrent = maxConcurrent;
+    this.leaseDurationMs = leaseDurationMs;
     this.baseRetryDelayMs = baseRetryDelayMs;
     this.maxRetryDelayMs = maxRetryDelayMs;
     this.clock = clock;
     this.onEvent = onEvent;
 
-    this.tasks = new Map();
     this.controllers = new Map();
-
     this.initialized = false;
     this.initializing = null;
     this.pumpPromise = null;
@@ -125,31 +209,15 @@ export class ProductionTaskManager {
 
   async initialize() {
     if (this.initialized) return this;
+    if (this.initializing) return this.initializing;
 
-    if (this.initializing) {
-      return this.initializing;
-    }
-
-    this.initializing = (async () => {
-      const records = await this.store.loadAll();
-
-      if (!Array.isArray(records)) {
-        throw new Error("Store loadAll() must return an array");
-      }
-
-      for (const record of records) {
-        validateTask(record);
-
-        if (this.tasks.has(record.id)) {
-          throw new Error(`Duplicate stored task ID: ${record.id}`);
-        }
-
-        this.tasks.set(record.id, clone(record));
-      }
-
+    this.initializing = this.store.transact(tx => {
+      for (const task of tx.listTasks()) validateTask(task);
+      return true;
+    }).then(() => {
       this.initialized = true;
       return this;
-    })();
+    });
 
     try {
       return await this.initializing;
@@ -158,37 +226,43 @@ export class ProductionTaskManager {
     }
   }
 
-  async _emit(type, task, details = {}) {
-    if (typeof this.onEvent !== "function") return;
+  async _event(tx, type, task, payload = {}) {
+    const event = createProductionEvent({
+      projectId: task.projectId,
+      eventType: type,
+      entityId: task.id,
+      payload,
+      occurredAt: nowIso(this.clock)
+    });
 
-    try {
-      await this.onEvent({
-        type,
-        task: clone(task),
-        details: clone(details),
-        occurredAt: toIso(this.clock)
-      });
-    } catch {
-      // Event listeners must not break task execution.
-    }
+    tx.appendEvent(event);
+    return event;
   }
 
-  async _saveTask(task, eventType = null, details = {}) {
+  async _save(tx, task, eventType = null, payload = {}) {
     const next = {
       ...task,
-      updatedAt: toIso(this.clock)
+      updatedAt: nowIso(this.clock)
     };
 
     validateTask(next);
-
-    await this.store.save(next);
-    this.tasks.set(next.id, clone(next));
+    tx.putTask(next);
 
     if (eventType) {
-      await this._emit(eventType, next, details);
+      await this._event(tx, eventType, next, payload);
     }
 
-    return clone(next);
+    return next;
+  }
+
+  async _notify(event) {
+    if (typeof this.onEvent !== "function") return;
+
+    try {
+      await this.onEvent(clone(event));
+    } catch {
+      // External notification failures must not roll back committed tasks.
+    }
   }
 
   async enqueue(input) {
@@ -203,372 +277,509 @@ export class ProductionTaskManager {
       throw new Error("enqueueMany requires a non-empty array");
     }
 
-    const additions = [];
-    const results = [];
-    const idempotency = new Map();
+    const notifications = [];
 
-    for (const task of this.tasks.values()) {
-      idempotency.set(
-        `${task.projectId}:${task.idempotencyKey}`,
-        task
-      );
-    }
+    const result = await this.store.transact(async tx => {
+      const existingTasks = tx.listTasks();
+      const byId = new Map(existingTasks.map(task => [task.id, task]));
+      const byKey = new Map();
 
-    for (const input of inputs) {
-      const record = createProductionTaskRecord({
-        ...input,
-        status: STATUS.PENDING
-      });
-
-      validateTask(record);
-
-      const key = `${record.projectId}:${record.idempotencyKey}`;
-      const existing = idempotency.get(key);
-
-      if (existing) {
-        results.push(clone(existing));
-        continue;
+      for (const task of existingTasks) {
+        byKey.set(
+          JSON.stringify([task.projectId, task.idempotencyKey]),
+          task
+        );
       }
 
-      if (
-        this.tasks.has(record.id)
-        || additions.some(item => item.id === record.id)
-      ) {
-        throw new Error(`Duplicate task ID: ${record.id}`);
+      const additions = [];
+      const results = [];
+
+      for (const input of inputs) {
+        const record = createProductionTaskRecord({
+          ...input,
+          status: STATUS.PENDING
+        });
+
+        validateTask(record);
+
+        const key = JSON.stringify([
+          record.projectId,
+          record.idempotencyKey
+        ]);
+
+        const existing = byKey.get(key);
+
+        if (existing) {
+          if (fingerprint(existing) !== fingerprint(record)) {
+            const error = new Error(
+              `Idempotency conflict for key ${record.idempotencyKey}`
+            );
+            error.code = "IDEMPOTENCY_CONFLICT";
+            throw error;
+          }
+
+          results.push(existing);
+          continue;
+        }
+
+        if (byId.has(record.id) || additions.some(item => item.id === record.id)) {
+          throw new Error(`Duplicate task ID: ${record.id}`);
+        }
+
+        byId.set(record.id, record);
+        byKey.set(key, record);
+        additions.push(record);
+        results.push(record);
       }
 
-      idempotency.set(key, record);
-      additions.push(record);
-      results.push(record);
-    }
+      const combined = [...byId.values()];
 
-    const combined = [
-      ...this.tasks.values(),
-      ...additions
-    ];
-
-    const graph = validateDependencyGraph(
-      combined,
-      combined.flatMap(task =>
-        task.dependencyIds.map(dependsOnTaskId => ({
+      const graph = validateDependencyGraph(
+        combined,
+        combined.flatMap(task => task.dependencyIds.map(dependsOnTaskId => ({
           taskId: task.id,
           dependsOnTaskId
-        }))
-      )
-    );
-
-    if (!graph.valid) {
-      throw new Error(
-        `Invalid task dependency graph: ${graph.errors.join("; ")}`
+        })))
       );
-    }
 
-    for (const task of additions) {
-      for (const dependencyId of task.dependencyIds) {
-        const dependency = combined.find(
-          item => item.id === dependencyId
+      if (!graph.valid) {
+        throw new Error(
+          `Invalid task dependency graph: ${graph.errors.join("; ")}`
         );
+      }
 
-        if (dependency.projectId !== task.projectId) {
-          throw new Error(
-            "A task can only depend on tasks in the same project"
-          );
+      for (const task of additions) {
+        for (const dependencyId of task.dependencyIds) {
+          const dependency = byId.get(dependencyId);
+
+          if (dependency.projectId !== task.projectId) {
+            throw new Error(
+              "A task can only depend on tasks in the same project"
+            );
+          }
         }
       }
-    }
 
-    for (const task of additions) {
-      await this._saveTask(task, "created");
-    }
+      for (const task of additions) {
+        await this._save(tx, task, "created");
+        notifications.push({
+          type: "created",
+          task: clone(task)
+        });
+      }
 
-    return results.map(task => clone(
-      this.tasks.get(task.id) ?? task
-    ));
+      return results;
+    });
+
+    for (const event of notifications) await this._notify(event);
+    return result;
   }
 
   async get(taskId) {
     await this.initialize();
-
-    const task = this.tasks.get(taskId);
-    return task ? clone(task) : null;
+    return this.store.transact(tx => tx.getTask(taskId));
   }
 
   async list(filters = {}) {
     await this.initialize();
 
-    return [...this.tasks.values()]
-      .filter(task => {
-        if (
-          filters.projectId
-          && task.projectId !== filters.projectId
-        ) {
-          return false;
-        }
-
-        if (filters.status && task.status !== filters.status) {
-          return false;
-        }
-
-        if (filters.type && task.type !== filters.type) {
-          return false;
-        }
-
-        return true;
-      })
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .map(clone);
+    return this.store.transact(tx => tx.listTasks()
+      .filter(task => !filters.projectId || task.projectId === filters.projectId)
+      .filter(task => !filters.status || task.status === filters.status)
+      .filter(task => !filters.type || task.type === filters.type)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
   }
 
-  _dependencies(task) {
-    return task.dependencyIds.map(id => this.tasks.get(id));
-  }
-
-  async _refreshBlockedTasks() {
-    for (const task of this.tasks.values()) {
-      if (
-        ![
-          STATUS.PENDING,
-          STATUS.READY,
-          STATUS.RETRY_WAIT
-        ].includes(task.status)
-      ) {
-        continue;
-      }
-
-      const dependencies = this._dependencies(task);
-
-      if (dependencies.some(item => !item)) {
-        throw new Error(`Missing dependency for task ${task.id}`);
-      }
-
-      const blocked = dependencies.some(item =>
-        [
-          STATUS.FAILED,
-          STATUS.CANCELLED,
-          STATUS.SKIPPED
-        ].includes(item.status)
-      );
-
-      if (blocked) {
-        await this._saveTask(
-          { ...task, status: STATUS.SKIPPED },
-          "skipped",
-          { reason: "dependency_failed_or_cancelled" }
-        );
-        continue;
-      }
-
-      const allCompleted = dependencies.every(
-        item => item.status === STATUS.COMPLETED
-      );
-
-      if (
-        allCompleted
-        && task.status === STATUS.PENDING
-      ) {
-        await this._saveTask(
-          { ...task, status: STATUS.READY },
-          "ready"
-        );
-      }
-    }
-  }
-
-  _isDue(task) {
-    if (!task.nextAttemptAt) return true;
-
-    return Date.parse(task.nextAttemptAt) <=
-      new Date(toIso(this.clock)).getTime();
-  }
-
-  _canRun(task) {
-    if (
-      ![
-        STATUS.PENDING,
-        STATUS.READY,
-        STATUS.RETRY_WAIT
-      ].includes(task.status)
-    ) {
-      return false;
-    }
-
-    if (!this._isDue(task)) return false;
-
-    return this._dependencies(task).every(
-      dependency => dependency?.status === STATUS.COMPLETED
-    );
-  }
-
-  async _claim(task) {
-    const now = toIso(this.clock);
-    const controller = new AbortController();
-
-    const next = {
-      ...task,
-      status: STATUS.RUNNING,
-      attempts: task.attempts + 1,
-      startedAt: task.startedAt ?? now,
-      nextAttemptAt: undefined
-    };
-
-    // Remove undefined fields before persistence.
-    delete next.nextAttemptAt;
-
-    const saved = await this._saveTask(next, "started");
-
-    this.controllers.set(saved.id, controller);
-
-    return {
-      task: saved,
-      controller
-    };
+  async listEvents(filters = {}) {
+    await this.initialize();
+    return this.store.transact(tx => tx.listEvents(filters));
   }
 
   _retryDelay(attempt) {
-    const delay = this.baseRetryDelayMs * (2 ** Math.max(0, attempt - 1));
+    return Math.min(
+      this.baseRetryDelayMs * (2 ** Math.max(0, attempt - 1)),
+      this.maxRetryDelayMs
+    );
+  }
 
-    return Math.min(delay, this.maxRetryDelayMs);
+  async _refreshDependencies() {
+    const notifications = [];
+
+    await this.store.transact(async tx => {
+      const tasks = tx.listTasks();
+      const byId = new Map(tasks.map(task => [task.id, task]));
+
+      for (const task of tasks) {
+        if (![STATUS.PENDING, STATUS.READY, STATUS.RETRY_WAIT].includes(task.status)) {
+          continue;
+        }
+
+        const dependencies = task.dependencyIds.map(id => byId.get(id));
+
+        if (dependencies.some(item => !item)) {
+          throw new Error(`Missing dependency for task ${task.id}`);
+        }
+
+        if (dependencies.some(item => [
+          STATUS.FAILED,
+          STATUS.CANCELLED,
+          STATUS.SKIPPED
+        ].includes(item.status))) {
+          const next = await this._save(
+            tx,
+            { ...task, status: STATUS.SKIPPED },
+            "skipped",
+            { reason: "dependency_failed_or_cancelled" }
+          );
+
+          notifications.push({ type: "skipped", task: next });
+          continue;
+        }
+
+        if (
+          task.status === STATUS.PENDING
+          && dependencies.every(item => item.status === STATUS.COMPLETED)
+        ) {
+          const next = await this._save(
+            tx,
+            { ...task, status: STATUS.READY },
+            "ready"
+          );
+
+          notifications.push({ type: "ready", task: next });
+        }
+      }
+    });
+
+    for (const item of notifications) await this._notify(item);
+  }
+
+  async processDueRetries() {
+    await this.initialize();
+
+    const now = Date.parse(nowIso(this.clock));
+    const notifications = [];
+
+    await this.store.transact(async tx => {
+      for (const task of tx.listTasks()) {
+        if (
+          task.status !== STATUS.RETRY_WAIT
+          || !task.nextAttemptAt
+          || Date.parse(task.nextAttemptAt) > now
+        ) {
+          continue;
+        }
+
+        const next = { ...task, status: STATUS.READY };
+        delete next.nextAttemptAt;
+
+        const saved = await this._save(tx, next, "ready", {
+          reason: "retry_time_reached"
+        });
+
+        notifications.push({ type: "ready", task: saved });
+      }
+    });
+
+    for (const item of notifications) await this._notify(item);
+    return this.list({ status: STATUS.READY });
+  }
+
+  async _claimNext() {
+    let notification = null;
+
+    const claimed = await this.store.transact(async tx => {
+      const tasks = tx.listTasks();
+      const byId = new Map(tasks.map(task => [task.id, task]));
+
+      const candidates = tasks
+        .filter(task => [STATUS.PENDING, STATUS.READY].includes(task.status))
+        .filter(task => task.dependencyIds.every(
+          id => byId.get(id)?.status === STATUS.COMPLETED
+        ))
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+      const task = candidates[0];
+      if (!task) return null;
+
+      const now = nowIso(this.clock);
+      const leaseExpiresAt = new Date(
+        Date.parse(now) + this.leaseDurationMs
+      ).toISOString();
+
+      const next = {
+        ...task,
+        status: STATUS.RUNNING,
+        attempts: task.attempts + 1,
+        startedAt: task.startedAt ?? now,
+        workerId: this.workerId,
+        heartbeatAt: now,
+        leaseExpiresAt
+      };
+
+      delete next.nextAttemptAt;
+
+      const saved = await this._save(tx, next, "started", {
+        workerId: this.workerId,
+        leaseExpiresAt
+      });
+
+      notification = { type: "started", task: saved };
+      return saved;
+    });
+
+    if (notification) await this._notify(notification);
+    if (!claimed) return null;
+
+    const controller = new AbortController();
+    this.controllers.set(claimed.id, controller);
+
+    // Re-check cancellation after the local abort controller is registered.
+    const current = await this.get(claimed.id);
+
+    if (!current || current.status !== STATUS.RUNNING || current.workerId !== this.workerId) {
+      controller.abort();
+      this.controllers.delete(claimed.id);
+      return null;
+    }
+
+    return { task: current, controller };
+  }
+
+  async _finishCancelled(taskId) {
+    let notification = null;
+
+    const saved = await this.store.transact(async tx => {
+      const current = tx.getTask(taskId);
+      if (!current || current.status !== STATUS.CANCEL_REQUESTED) return current;
+
+      const next = {
+        ...current,
+        status: STATUS.CANCELLED,
+        completedAt: nowIso(this.clock)
+      };
+
+      delete next.workerId;
+      delete next.leaseExpiresAt;
+      delete next.heartbeatAt;
+
+      const result = await this._save(tx, next, "cancelled");
+      notification = { type: "cancelled", task: result };
+      return result;
+    });
+
+    if (notification) await this._notify(notification);
+    return saved;
   }
 
   async _execute(claim) {
     const { task, controller } = claim;
 
     try {
-      const result = await this.handler(
-        clone(task),
-        { signal: controller.signal }
-      );
+      const result = await this.handler(clone(task), {
+        signal: controller.signal,
+        workerId: this.workerId,
+        heartbeat: () => this.heartbeat(task.id),
+        updateProgress: value => this.updateProgress(task.id, value)
+      });
 
-      const current = this.tasks.get(task.id);
+      const current = await this.get(task.id);
 
-      if (
-        controller.signal.aborted
-        || current.status === STATUS.CANCEL_REQUESTED
-      ) {
-        await this._saveTask(
-          {
-            ...current,
-            status: STATUS.CANCELLED,
-            completedAt: toIso(this.clock)
-          },
-          "cancelled"
-        );
-
+      if (controller.signal.aborted || current?.status === STATUS.CANCEL_REQUESTED) {
+        await this._finishCancelled(task.id);
         return;
       }
 
-      const next = {
-        ...current,
-        status: STATUS.COMPLETED,
-        progress: 100,
-        completedAt: toIso(this.clock)
-      };
+      await this.store.transact(async tx => {
+        const latest = tx.getTask(task.id);
 
-      if (result !== undefined) {
-        next.result = jsonClone(result);
-      }
+        if (!latest || latest.status !== STATUS.RUNNING || latest.workerId !== this.workerId) {
+          return;
+        }
 
-      await this._saveTask(next, "completed");
+        const next = {
+          ...latest,
+          status: STATUS.COMPLETED,
+          progress: 100,
+          completedAt: nowIso(this.clock)
+        };
+
+        if (result !== undefined) {
+          const serialized = JSON.stringify(result);
+          if (serialized === undefined) {
+            throw new Error("Task result must be JSON-compatible");
+          }
+          next.result = JSON.parse(serialized);
+        }
+
+        delete next.workerId;
+        delete next.leaseExpiresAt;
+        delete next.heartbeatAt;
+
+        const saved = await this._save(tx, next, "completed");
+        await this._notify({ type: "completed", task: saved });
+      });
     } catch (error) {
-      const current = this.tasks.get(task.id);
+      const current = await this.get(task.id);
 
       if (
         controller.signal.aborted
-        || current.status === STATUS.CANCEL_REQUESTED
+        || current?.status === STATUS.CANCEL_REQUESTED
       ) {
-        await this._saveTask(
-          {
-            ...current,
-            status: STATUS.CANCELLED,
-            completedAt: toIso(this.clock)
-          },
-          "cancelled"
-        );
+        await this._finishCancelled(task.id);
+        return;
+      }
 
+      if (!current || current.status !== STATUS.RUNNING || current.workerId !== this.workerId) {
         return;
       }
 
       const retryable = error?.retryable === true;
       const canRetry = retryable && current.attempts < current.maxAttempts;
+      const message = String(error?.message ?? "Unknown task error").slice(0, 2000);
 
-      const message = String(
-        error?.message ?? "Unknown task error"
-      ).slice(0, 2000);
+      await this.store.transact(async tx => {
+        const latest = tx.getTask(task.id);
 
-      if (canRetry) {
-        const delay = this._retryDelay(current.attempts);
-        const nextAttemptAt = new Date(
-          new Date(toIso(this.clock)).getTime() + delay
-        ).toISOString();
+        if (!latest || latest.status !== STATUS.RUNNING || latest.workerId !== this.workerId) {
+          return;
+        }
 
-        await this._saveTask(
-          {
-            ...current,
+        let next;
+        let eventType;
+        let payload = {};
+
+        if (canRetry) {
+          const nextAttemptAt = new Date(
+            Date.parse(nowIso(this.clock)) + this._retryDelay(latest.attempts)
+          ).toISOString();
+
+          next = {
+            ...latest,
             status: STATUS.RETRY_WAIT,
             nextAttemptAt,
-            lastError: {
-              message,
-              retryable: true
-            }
-          },
-          "retry_scheduled",
-          { nextAttemptAt }
-        );
-      } else {
-        await this._saveTask(
-          {
-            ...current,
+            lastError: { message, retryable: true }
+          };
+
+          eventType = "retry_scheduled";
+          payload = { nextAttemptAt };
+        } else {
+          next = {
+            ...latest,
             status: STATUS.FAILED,
-            lastError: {
-              message,
-              retryable
-            },
-            completedAt: toIso(this.clock)
-          },
-          "failed"
-        );
-      }
+            completedAt: nowIso(this.clock),
+            lastError: { message, retryable }
+          };
+
+          eventType = "failed";
+        }
+
+        delete next.workerId;
+        delete next.leaseExpiresAt;
+        delete next.heartbeatAt;
+
+        const saved = await this._save(tx, next, eventType, payload);
+        await this._notify({ type: eventType, task: saved });
+      });
     } finally {
       this.controllers.delete(task.id);
     }
   }
 
+  async heartbeat(taskId) {
+    await this.initialize();
+
+    return this.store.transact(async tx => {
+      const task = tx.getTask(taskId);
+
+      if (
+        !task
+        || task.status !== STATUS.RUNNING
+        || task.workerId !== this.workerId
+      ) {
+        return false;
+      }
+
+      const now = nowIso(this.clock);
+      const next = {
+        ...task,
+        heartbeatAt: now,
+        leaseExpiresAt: new Date(
+          Date.parse(now) + this.leaseDurationMs
+        ).toISOString()
+      };
+
+      await this._save(tx, next);
+      return true;
+    });
+  }
+
+  async updateProgress(taskId, progress, details = {}) {
+    await this.initialize();
+
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+      throw new Error("Progress must be between 0 and 100");
+    }
+
+    let notification = null;
+
+    const saved = await this.store.transact(async tx => {
+      const task = tx.getTask(taskId);
+
+      if (
+        !task
+        || task.status !== STATUS.RUNNING
+        || task.workerId !== this.workerId
+      ) {
+        throw new Error("Task is not owned by this worker");
+      }
+
+      if (progress < task.progress) {
+        throw new Error("Task progress cannot move backwards");
+      }
+
+      const next = await this._save(
+        tx,
+        { ...task, progress },
+        "progress",
+        details
+      );
+
+      notification = { type: "progress", task: next, details };
+      return next;
+    });
+
+    if (notification) await this._notify(notification);
+    return saved;
+  }
+
   runAvailable() {
     if (this.pumpPromise) return this.pumpPromise;
 
-    this.pumpPromise = this._runAvailable()
-      .finally(() => {
-        this.pumpPromise = null;
-      });
+    this.pumpPromise = this._runAvailable().finally(() => {
+      this.pumpPromise = null;
+    });
 
     return this.pumpPromise;
   }
 
   async _runAvailable() {
     await this.initialize();
+    await this.processDueRetries();
+    await this._refreshDependencies();
 
-    while (true) {
-      await this._refreshBlockedTasks();
+    const active = [];
 
-      const availableSlots =
-        this.maxConcurrent - this.controllers.size;
+    while (this.controllers.size < this.maxConcurrent) {
+      const claim = await this._claimNext();
+      if (!claim) break;
 
-      if (availableSlots <= 0) break;
-
-      const candidates = [...this.tasks.values()]
-        .filter(task => this._canRun(task))
-        .slice(0, availableSlots);
-
-      if (candidates.length === 0) break;
-
-      const claims = [];
-
-      for (const candidate of candidates) {
-        claims.push(await this._claim(candidate));
-      }
-
-      await Promise.all(claims.map(claim => this._execute(claim)));
+      const promise = this._execute(claim);
+      active.push(promise);
     }
+
+    await Promise.all(active);
+    await this._refreshDependencies();
 
     return this.list();
   }
@@ -576,97 +787,116 @@ export class ProductionTaskManager {
   async cancel(taskId) {
     await this.initialize();
 
-    const task = this.tasks.get(taskId);
+    let notification = null;
+    let shouldAbort = false;
 
-    if (!task) {
-      throw new Error(`Task not found: ${taskId}`);
-    }
+    const saved = await this.store.transact(async tx => {
+      const task = tx.getTask(taskId);
 
-    if (
-      [
-        STATUS.COMPLETED,
-        STATUS.FAILED,
-        STATUS.CANCELLED,
-        STATUS.SKIPPED
-      ].includes(task.status)
-    ) {
-      return clone(task);
-    }
+      if (!task) throw new Error(`Task not found: ${taskId}`);
+      if (isTerminal(task.status)) return task;
 
-    if (task.status === STATUS.RUNNING) {
-      const saved = await this._saveTask(
-        {
-          ...task,
-          status: STATUS.CANCEL_REQUESTED
-        },
-        "cancel_requested"
-      );
+      if (task.status === STATUS.RUNNING) {
+        shouldAbort = true;
 
-      this.controllers.get(taskId)?.abort();
+        const next = await this._save(
+          tx,
+          { ...task, status: STATUS.CANCEL_REQUESTED },
+          "cancel_requested"
+        );
 
-      return saved;
-    }
+        notification = { type: "cancel_requested", task: next };
+        return next;
+      }
 
-    return this._saveTask(
-      {
+      const next = {
         ...task,
         status: STATUS.CANCELLED,
-        completedAt: toIso(this.clock)
-      },
-      "cancelled"
-    );
+        completedAt: nowIso(this.clock)
+      };
+
+      delete next.nextAttemptAt;
+
+      const result = await this._save(tx, next, "cancelled");
+      notification = { type: "cancelled", task: result };
+      return result;
+    });
+
+    if (shouldAbort) this.controllers.get(taskId)?.abort();
+    if (notification) await this._notify(notification);
+
+    return saved;
   }
 
   async recover() {
     await this.initialize();
 
-    for (const task of this.tasks.values()) {
-      if (task.status === STATUS.CANCEL_REQUESTED) {
-        await this._saveTask(
-          {
+    const now = Date.parse(nowIso(this.clock));
+    const notifications = [];
+
+    await this.store.transact(async tx => {
+      for (const task of tx.listTasks()) {
+        if (task.status === STATUS.CANCEL_REQUESTED) {
+          const next = {
             ...task,
             status: STATUS.CANCELLED,
-            completedAt: toIso(this.clock)
-          },
-          "recovered",
-          { result: "cancelled_after_restart" }
-        );
-        continue;
-      }
+            completedAt: nowIso(this.clock)
+          };
 
-      if (task.status !== STATUS.RUNNING) continue;
+          delete next.workerId;
+          delete next.leaseExpiresAt;
+          delete next.heartbeatAt;
 
-      if (task.attempts < task.maxAttempts) {
-        await this._saveTask(
-          {
-            ...task,
-            status: STATUS.RETRY_WAIT,
-            nextAttemptAt: toIso(this.clock),
-            lastError: {
-              message: "Recovered after interrupted execution",
-              retryable: true
+          const saved = await this._save(tx, next, "recovered", {
+            result: "cancelled_after_restart"
+          });
+
+          notifications.push({ type: "recovered", task: saved });
+          continue;
+        }
+
+        if (task.status !== STATUS.RUNNING) continue;
+
+        const leaseExpired = !task.leaseExpiresAt
+          || Date.parse(task.leaseExpiresAt) <= now;
+
+        if (!leaseExpired) continue;
+
+        const canRetry = task.attempts < task.maxAttempts;
+
+        const next = canRetry
+          ? {
+              ...task,
+              status: STATUS.RETRY_WAIT,
+              nextAttemptAt: nowIso(this.clock),
+              lastError: {
+                message: "Worker lease expired; execution may have been interrupted",
+                retryable: true
+              }
             }
-          },
-          "recovered",
-          { result: "scheduled_for_retry" }
-        );
-      } else {
-        await this._saveTask(
-          {
-            ...task,
-            status: STATUS.FAILED,
-            completedAt: toIso(this.clock),
-            lastError: {
-              message: "Execution interrupted and retry limit reached",
-              retryable: false
-            }
-          },
-          "recovered",
-          { result: "retry_limit_reached" }
-        );
-      }
-    }
+          : {
+              ...task,
+              status: STATUS.FAILED,
+              completedAt: nowIso(this.clock),
+              lastError: {
+                message: "Worker lease expired and retry limit was reached",
+                retryable: false
+              }
+            };
 
+        delete next.workerId;
+        delete next.leaseExpiresAt;
+        delete next.heartbeatAt;
+
+        const saved = await this._save(tx, next, "recovered", {
+          result: canRetry ? "scheduled_for_retry" : "retry_limit_reached"
+        });
+
+        notifications.push({ type: "recovered", task: saved });
+      }
+    });
+
+    for (const item of notifications) await this._notify(item);
     return this.list();
   }
 }
