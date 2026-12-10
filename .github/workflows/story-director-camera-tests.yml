@@ -1,0 +1,33 @@
+
+name: Story Director Camera Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/story-director.js"
+      - "core/screenplay-contracts.js"
+      - "core/engine-contracts.js"
+      - "tests/story-director-camera.test.js"
+      - ".github/workflows/story-director-camera-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  story-director-camera-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Story Director camera tests
+        run: node --test tests/story-director-camera.test.js
