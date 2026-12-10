@@ -1,255 +1,31 @@
 
-import test from "node:test";
-import assert from "node:assert/strict";
+name: Character Library Context Tests
 
-import {
-  CHARACTER_LIBRARY_CONTEXT_VERSION,
-  CharacterLibraryContextError,
-  buildDirectorCharacterContext,
-  buildDirectorInputBundle
-} from "../core/character-library-context.js";
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/character-library-context.js"
+      - "core/engine-contracts.js"
+      - "tests/character-library-context.test.js"
+      - ".github/workflows/character-library-context-tests.yml"
+  workflow_dispatch:
 
-import { createCharacter } from "../core/engine-contracts.js";
+jobs:
+  test-character-library-context:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-function makePetrovich() {
-  return createCharacter({
-    name: "Петрович",
-    visualIdentity: {
-      appearanceDescription: "Крепкий мужчина с густыми усами",
-      bodyType: "Крепкий",
-      faceDescription: "Круглое лицо, густые усы",
-      clothing: ["клетчатая рубашка", "тёмные брюки"],
-      colors: ["коричневый", "тёмный"],
-      distinctiveFeatures: ["густые усы"],
-      visualStyle: "мультяшный 3D"
-    },
-    personality: {
-      characterDescription: "Добрый, хитрый мужчина",
-      behavior: "Любит шутить и пирожки",
-      speakingStyle: "Разговорный",
-      emotionalTraits: ["добродушный", "хитрый"]
-    },
-    preferredVoice: "male_russian",
-    preferredLanguage: "ru",
-    referenceAssets: [],
-    negativeVisualConstraints: ["не менять усы"],
-    promptProfile: {
-      visualPrompt: "Сохранять внешность Петровича",
-      motionPrompt: "Естественные движения человека",
-      voicePrompt: "Мужской русский голос"
-    }
-  });
-}
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-function makeKuzma() {
-  return createCharacter({
-    name: "Кузьма",
-    visualIdentity: {
-      appearanceDescription: "Белый антропоморфный гусь",
-      bodyType: "Плотный",
-      faceDescription: "Оранжевый клюв",
-      clothing: ["клетчатая кепка", "коричневый жилет"],
-      colors: ["белый", "коричневый"],
-      distinctiveFeatures: ["оранжевый клюв"],
-      visualStyle: "мультяшный 3D"
-    },
-    personality: {
-      characterDescription: "Озорной гусь",
-      behavior: "Любит пирожки и приключения",
-      speakingStyle: "Весёлый",
-      emotionalTraits: ["любопытный", "хитрый"]
-    },
-    preferredVoice: "young_male_russian",
-    preferredLanguage: "ru",
-    referenceAssets: []
-  });
-}
+      - name: Run character library context tests
+        run: node --test tests/character-library-context.test.js
 
-test("exports the character library context API", () => {
-  assert.equal(CHARACTER_LIBRARY_CONTEXT_VERSION, "1.0");
-  assert.equal(typeof CharacterLibraryContextError, "function");
-  assert.equal(typeof buildDirectorCharacterContext, "function");
-  assert.equal(typeof buildDirectorInputBundle, "function");
-});
 
-test("passes selected characters from the library to the director", () => {
-  const petrovich = makePetrovich();
-  const kuzma = makeKuzma();
-
-  const context = buildDirectorCharacterContext({
-    characters: [petrovich, kuzma],
-    selectedCharacterIds: [petrovich.id, kuzma.id]
-  });
-
-  assert.deepEqual(
-    context.selectedCharacterIds,
-    [petrovich.id, kuzma.id]
-  );
-
-  assert.equal(context.characters.length, 2);
-  assert.equal(context.characters[0].name, "Петрович");
-  assert.equal(context.characters[1].name, "Кузьма");
-});
-
-test("preserves appearance, personality, voice and prompt profiles", () => {
-  const petrovich = makePetrovich();
-
-  const context = buildDirectorCharacterContext({
-    characters: [petrovich],
-    selectedCharacterIds: [petrovich.id]
-  });
-
-  const character = context.characters[0];
-
-  assert.match(
-    character.visualIdentity.appearanceDescription,
-    /густыми усами/
-  );
-
-  assert.match(
-    character.personality.behavior,
-    /пирожки/
-  );
-
-  assert.equal(character.preferredVoice, "male_russian");
-
-  assert.equal(
-    character.promptProfile.visualPrompt,
-    "Сохранять внешность Петровича"
-  );
-
-  assert.deepEqual(
-    character.negativeVisualConstraints,
-    ["не менять усы"]
-  );
-});
-
-test("uses all library characters when selection is omitted", () => {
-  const petrovich = makePetrovich();
-  const kuzma = makeKuzma();
-
-  const context = buildDirectorCharacterContext({
-    characters: [petrovich, kuzma]
-  });
-
-  assert.equal(context.characters.length, 2);
-});
-
-test("uses only explicitly selected characters", () => {
-  const petrovich = makePetrovich();
-  const kuzma = makeKuzma();
-
-  const context = buildDirectorCharacterContext({
-    characters: [petrovich, kuzma],
-    selectedCharacterIds: [kuzma.id]
-  });
-
-  assert.equal(context.characters.length, 1);
-  assert.equal(context.characters[0].name, "Кузьма");
-});
-
-test("rejects a selected character missing from the library", () => {
-  const petrovich = makePetrovich();
-
-  assert.throws(
-    () => buildDirectorCharacterContext({
-      characters: [petrovich],
-      selectedCharacterIds: ["missing_character"]
-    }),
-    CharacterLibraryContextError
-  );
-});
-
-test("rejects duplicate library IDs and duplicate selections", () => {
-  const petrovich = makePetrovich();
-
-  assert.throws(
-    () => buildDirectorCharacterContext({
-      characters: [petrovich, petrovich]
-    }),
-    CharacterLibraryContextError
-  );
-
-  assert.throws(
-    () => buildDirectorCharacterContext({
-      characters: [petrovich],
-      selectedCharacterIds: [petrovich.id, petrovich.id]
-    }),
-    CharacterLibraryContextError
-  );
-});
-
-test("rejects invalid prompt profile fields", () => {
-  const petrovich = makePetrovich();
-
-  petrovich.promptProfile = {
-    visualPrompt: 123
-  };
-
-  assert.throws(
-    () => buildDirectorCharacterContext({
-      characters: [petrovich]
-    }),
-    CharacterLibraryContextError
-  );
-});
-
-test("builds a complete director input bundle", () => {
-  const petrovich = makePetrovich();
-  const kuzma = makeKuzma();
-
-  const bundle = buildDirectorInputBundle({
-    story: "Петрович сидит на лавочке и ест пирожок. Кузьма пытается стащить второй.",
-    language: "ru",
-    targetDurationSeconds: 60,
-    visualStyle: "мультяшный 3D",
-    aspectRatio: "9:16",
-    characters: [petrovich, kuzma],
-    selectedCharacterIds: [petrovich.id, kuzma.id],
-    productionPreferences: {
-      voiceLanguage: "ru"
-    }
-  });
-
-  assert.equal(bundle.language, "ru");
-  assert.equal(bundle.targetDurationSeconds, 60);
-  assert.equal(bundle.aspectRatio, "9:16");
-  assert.equal(bundle.characterContext.characters.length, 2);
-
-  assert.match(bundle.story, /Петрович/);
-  assert.ok(bundle.directorRequirements.length > 0);
-  assert.ok(bundle.directorRequirements.some(
-    item => item.includes("причинно-следственные")
-  ));
-});
-
-test("does not modify original character records", () => {
-  const petrovich = makePetrovich();
-  const originalName = petrovich.name;
-
-  buildDirectorCharacterContext({
-    characters: [petrovich]
-  });
-
-  assert.equal(petrovich.name, originalName);
-});
-
-test("rejects an empty story and an oversized story", () => {
-  const petrovich = makePetrovich();
-
-  assert.throws(
-    () => buildDirectorInputBundle({
-      story: "   ",
-      characters: [petrovich]
-    }),
-    CharacterLibraryContextError
-  );
-
-  assert.throws(
-    () => buildDirectorInputBundle({
-      story: "x".repeat(20001),
-      characters: [petrovich]
-    }),
-    CharacterLibraryContextError
-  );
-});
+  
