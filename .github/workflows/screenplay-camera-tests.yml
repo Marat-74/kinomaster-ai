@@ -1,0 +1,32 @@
+
+name: Screenplay Camera Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/screenplay-contracts.js"
+      - "tests/screenplay-camera.test.js"
+      - ".github/workflows/screenplay-camera-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  camera-tests:
+    name: Run screenplay camera tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run camera contract tests
+        run: node --test tests/screenplay-camera.test.js
