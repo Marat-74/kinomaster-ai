@@ -90,7 +90,7 @@ test("screenplay validation accepts beats without camera", () => {
   assert.equal(result.valid, true);
 });
 
-test("screenplay validation rejects invalid camera fields", () => {
+test("screenplay creation rejects invalid camera fields", () => {
   const beat = makeBeat({
     camera: {
       framing: 123,
@@ -98,14 +98,11 @@ test("screenplay validation rejects invalid camera fields", () => {
     }
   });
 
-  const screenplay = makeScreenplay(beat);
-  const result = validateScreenplay(screenplay);
-
-  assert.equal(result.valid, false);
-  assert.ok(
-    result.errors.some(error =>
-      error.includes("camera.framing must be a string")
-    )
+  assert.throws(
+    () => makeScreenplay(beat),
+    error =>
+      error.name === "ScreenplayValidationError" &&
+      error.message.includes("camera.framing must be a string")
   );
 });
 
