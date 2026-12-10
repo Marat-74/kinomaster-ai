@@ -1,0 +1,29 @@
+name: Story Interpreter Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/story-interpreter.js"
+      - "tests/story-interpreter.test.js"
+      - ".github/workflows/story-interpreter-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  story-interpreter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run story interpreter tests
+        run: node --test tests/story-interpreter.test.js
