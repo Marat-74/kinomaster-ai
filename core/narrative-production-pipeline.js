@@ -1,8 +1,7 @@
 
 import {
   directStoryWithSemanticAnalysis,
-  buildStoryAnalysisPipelinePrompt,
-  StoryAnalysisPipelineError
+  buildStoryAnalysisPipelinePrompt
 } from "./story-analysis-pipeline.js";
 
 import {
@@ -152,7 +151,7 @@ export async function createNarrativeProduction(
     );
   }
 
-  // ЭТАП 3. Передача анализов режиссёру.
+  // ЭТАП 3. Передача обоих анализов режиссёру.
   let directingResult;
 
   try {
@@ -171,6 +170,23 @@ export async function createNarrativeProduction(
           );
         }
 
+        // ВАЖНО:
+        // semanticAnalysis уже добавлен в directorPrompt.user
+        // внутренним модулем story-analysis-pipeline.js.
+        // Поэтому берём его из разобранного directorUser.
+        const semanticAnalysis =
+          directorUser.semanticAnalysis;
+
+        if (!isObject(semanticAnalysis)) {
+          throw new NarrativeProductionPipelineError(
+            "Semantic analysis is missing from the director input",
+            {
+              stage: "director-input",
+              availableKeys: Object.keys(directorUser)
+            }
+          );
+        }
+
         return interpreters.directorInterpreter({
           system: [
             directorPrompt.system,
@@ -184,8 +200,7 @@ export async function createNarrativeProduction(
 
           user: JSON.stringify({
             ...directorUser,
-            semanticAnalysis:
-              directorPrompt.semanticAnalysis,
+            semanticAnalysis,
             narrativeReasoning: narrativeResult
           }, null, 2),
 
@@ -259,4 +274,3 @@ export async function createNarrativeProduction(
     ]
   };
 }
-
