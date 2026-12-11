@@ -1,4 +1,8 @@
 
+import { directLibraryStory } from "./core/library-driven-director.js";
+import { createWorkersAIStoryInterpreter } from "./core/workers-ai-story-interpreter.js";
+
+const STORY_MODEL = "@cf/qwen/qwen3.8-27b";
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 
@@ -136,6 +140,8 @@ export default {
         status: "ok",
         service: "KinoMaster AI",
         image_generation: Boolean(env.AI),
+        story_generation: Boolean(env.AI),
+        story_model: STORY_MODEL,
         video_generation: Boolean(env.AGNES_API_KEY),
         access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
         agnes_model: AGNES_MODEL,
@@ -146,10 +152,100 @@ export default {
     // Защита видеомаршрутов ключом KinoMaster.
     if (
       url.pathname === "/api/video/create" ||
-      url.pathname === "/api/video/status"
+      url.pathname === "/api/video/status" ||
+      url.pathname === "/api/story/direct"
     ) {
       const access = checkAccess(request, env);
       if (!access.ok) return access.response;
+    }
+
+    // ИИ-РЕЖИССЁР: СЮЖЕТ -> СТРУКТУРИРОВАННЫЙ СЦЕНАРИЙ
+    if (url.pathname === "/api/story/direct") {
+      if (request.method !== "POST") {
+        return json({ error: "Разрешён только POST" }, 405);
+      }
+
+      if (!env.AI || typeof env.AI.run !== "function") {
+        return json({ error: "Не подключена модель Workers AI" }, 503);
+      }
+
+      try {
+        const rawBody = await request.text();
+
+        if (rawBody.length > 120000) {
+          return json({ error: "Запрос слишком большой" }, 413);
+        }
+
+        let body;
+        try {
+          body = JSON.parse(rawBody);
+        } catch {
+          return json({ error: "Некорректный JSON запроса" }, 400);
+        }
+
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Тело запроса должно быть объектом" }, 400);
+        }
+
+        const story = typeof body.story === "string"
+          ? body.story.trim()
+          : "";
+
+        if (!story) {
+          return json({ error: "Не задан сюжет мультфильма" }, 400);
+        }
+
+        if (story.length > 20000) {
+          return json({ error: "Сюжет слишком длинный (максимум 20 000 символов)" }, 413);
+        }
+
+        if (!Array.isArray(body.characters) || body.characters.length === 0) {
+          return json({ error: "Передайте персонажей из библиотеки KinoMaster" }, 400);
+        }
+
+        if (body.characters.length > 30) {
+          return json({ error: "За один запрос можно передать не более 30 персонажей" }, 400);
+        }
+
+        const interpreter = createWorkersAIStoryInterpreter({
+          binding: env.AI,
+          model: STORY_MODEL
+        });
+
+        const result = await directLibraryStory(
+          {
+            story,
+            language: body.language || "ru",
+            targetDurationSeconds: body.targetDurationSeconds,
+            characters: body.characters,
+            selectedCharacterIds: body.selectedCharacterIds,
+            visualStyle: body.visualStyle,
+            aspectRatio: body.aspectRatio,
+            productionPreferences: body.productionPreferences
+          },
+          interpreter
+        );
+
+        return json({
+          ok: true,
+          provider: "cloudflare-workers-ai",
+          model: STORY_MODEL,
+          project: result.project,
+          screenplay: result.screenplay,
+          directorNotes: result.directorNotes
+        });
+
+      } catch (error) {
+        const message = String(error?.message || error);
+        const isInputError =
+          /must be|invalid|missing|unknown character|too long|non-empty|array/i.test(message);
+
+        return json({
+          error: "ИИ-режиссёр не смог подготовить сценарий",
+          details: message,
+          component: error?.component || error?.name || "story-director"
+        }, isInputError ? 400 : 502);
+      }
     }
 
     // ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ
