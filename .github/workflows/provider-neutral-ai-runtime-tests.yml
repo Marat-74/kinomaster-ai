@@ -1,0 +1,37 @@
+name: Provider-neutral AI runtime tests
+
+on:
+  pull_request:
+    branches:
+      - v2-foundation
+    paths:
+      - "core/**"
+      - "worker.js"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/provider-neutral-ai-runtime-tests.yml"
+  push:
+    branches:
+      - provider-neutral-ai-runtime
+    paths:
+      - "core/**"
+      - "worker.js"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/provider-neutral-ai-runtime-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run complete test suite
+        run: npm test
