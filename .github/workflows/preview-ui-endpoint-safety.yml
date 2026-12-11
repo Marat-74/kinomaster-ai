@@ -5,6 +5,9 @@ on:
       - preview-secret-check
     paths:
       - "index.html"
+      - "public/index.html"
+      - "wrangler.jsonc"
+      - "tests/preview-static-ui.test.js"
       - "tests/preview-ui-endpoint.test.js"
       - ".github/workflows/preview-ui-endpoint-safety.yml"
   pull_request:
@@ -24,4 +27,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --test tests/preview-ui-endpoint.test.js
+      - run: node --test tests/preview-ui-endpoint.test.js tests/preview-static-ui.test.js
