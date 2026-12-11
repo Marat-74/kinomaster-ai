@@ -9,6 +9,7 @@ on:
       - "worker.js"
       - "tests/**"
       - "package.json"
+      - "wrangler.jsonc"
       - ".github/workflows/provider-neutral-ai-runtime-tests.yml"
   push:
     branches:
@@ -18,6 +19,7 @@ on:
       - "worker.js"
       - "tests/**"
       - "package.json"
+      - "wrangler.jsonc"
       - ".github/workflows/provider-neutral-ai-runtime-tests.yml"
 
 permissions:
@@ -35,3 +37,5 @@ jobs:
           node-version: 20
       - name: Run complete test suite
         run: npm test
+      - name: Validate Cloudflare Worker bundle without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/kinomaster-worker-build
