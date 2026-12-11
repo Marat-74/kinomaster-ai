@@ -68,6 +68,23 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <div class="actions"><button id="generate">Собрать промпт</button><button id="copy" class="secondary">Копировать</button></div>
 <textarea id="output" placeholder="Здесь появится готовый промпт..." style="min-height:180px"></textarea>
 </div>
+<div class="panel" id="directorPanel">
+<h2>6. ИИ-режиссёр: сюжет → сценарий 🎞️</h2>
+<p class="small">Опиши историю обычными словами. Режиссёр изучит паспорта выбранных героев из библиотеки и подготовит структурированный сценарий: сцены, действия, реплики и работу камеры. На этом этапе создаётся сценарий — видео и озвучка автоматически ещё не запускаются.</p>
+<label>Сюжет мультфильма целиком</label>
+<textarea id="directorStory" maxlength="20000" style="min-height:150px" placeholder="Например: Петрович оставил пирожки остывать на столе. Кузьма заметил их, решил незаметно стащить один, но Петрович услышал шорох..."></textarea>
+<label>Персонажи из библиотеки</label>
+<div id="directorCharacters" class="small">Добавь персонажей в библиотеку выше.</div>
+<div class="grid">
+<div><label>Желаемая длительность (секунд)</label><input id="directorDuration" type="number" min="15" max="900" value="60"></div>
+<div><label>Формат кадра</label><select id="directorRatio"><option value="9:16">Вертикальный 9:16</option><option value="16:9">Горизонтальный 16:9</option><option value="1:1">Квадрат 1:1</option></select></div>
+</div>
+<label>Визуальный стиль</label>
+<select id="directorStyle"><option>Добрый семейный 3D-мультфильм</option><option>Яркая 2D-мультяшная анимация</option><option>Кукольная пластилиновая анимация</option><option>Сказочная рисованная анимация</option></select>
+<button id="directStory">Подготовить сценарий с ИИ-режиссёром</button>
+<p id="directorStatus" class="small" role="status">Готов к работе. Используется наш движок и модель Workers AI.</p>
+<div id="directorResult"></div>
+</div>
 <div class="panel" id="videoPanel">
 <h2>6. Создать настоящий мультфильм 🎥</h2>
 <p class="small">Выбери персонажа из библиотеки, опиши действие — Agnes создаст 5-секундный ролик по его эталонной картинке. Формат вертикальный 9:16.</p>
@@ -99,7 +116,7 @@ function render(){
  $('library').innerHTML=chars.length?'<div class="grid">'+chars.map(c=>`<div class="character"><img src="${c.image||''}" alt=""><b>${esc(c.name)}</b><p class="small">${esc(c.appearance||'')}</p><label><input type="checkbox" class="chosen" value="${esc(c.id)}" style="width:auto"> Включить в сцену</label><button class="danger" data-del="${esc(c.id)}">Удалить</button></div>`).join('')+'</div>':'Пока библиотека пуста.';
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{chars=chars.filter(c=>String(c.id)!==b.dataset.del);save();render();});
  ['previewCharacter','voiceCharacter','videoCharacter'].forEach(id=>{let sel=$(id);if(!sel)return;let old=sel.value;sel.innerHTML=chars.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(chars.some(c=>String(c.id)===old))sel.value=old;});
- preview();loadVoiceSettings();
+ preview();loadVoiceSettings();renderDirectorCharacters();
 }
 $('add').onclick=()=>{
  const name=$('name').value.trim(),file=$('photo').files[0];
@@ -138,6 +155,97 @@ ${$('dialogue').value}
 Сохраняй постоянную внешность, одежду, пропорции и индивидуальность каждого персонажа во всех кадрах. Выразительная естественная мимика, понятные действия, гармоничная композиция.`;
 };
 $('copy').onclick=async()=>{if(!$('output').value){alert('Сначала собери промпт.');return;}try{await navigator.clipboard.writeText($('output').value);alert('Промпт скопирован.');}catch(e){$('output').select();document.execCommand('copy');alert('Попробовал скопировать промпт.');}};
+
+// ИИ-режиссёр: передаём текстовые паспорта выбранных героев в наш движок.
+const STORY_WORKER_URL='https://kinomaster-ai.mar1ik-b07.workers.dev';
+function renderDirectorCharacters(){
+ const target=$('directorCharacters');
+ if(!chars.length){target.textContent='Сначала добавь персонажей в библиотеку выше.';return;}
+ const previous=new Set([...target.querySelectorAll('input:checked')].map(x=>x.value));
+ target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
+}
+$('directStory').onclick=async()=>{
+ const accessKey=$('workerKey').value.trim();
+ const story=$('directorStory').value.trim();
+ const selectedIds=[...document.querySelectorAll('.director-chosen:checked')].map(x=>x.value);
+ const chosen=chars.filter(c=>selectedIds.includes(String(c.id)));
+ const status=$('directorStatus'),result=$('directorResult'),button=$('directStory');
+ result.innerHTML='';
+ if(!accessKey){status.textContent='Сначала введи KINOMASTER_ACCESS_KEY в разделе создания видео ниже.';return;}
+ if(!story){status.textContent='Напиши сюжет мультфильма.';return;}
+ if(!chosen.length){status.textContent='Выбери хотя бы одного персонажа из библиотеки.';return;}
+ const duration=Number($('directorDuration').value);
+ if(!Number.isFinite(duration)||duration<15||duration>900){status.textContent='Длительность должна быть от 15 до 900 секунд.';return;}
+ const characters=chosen.map(c=>({
+  id:String(c.id),
+  schemaVersion:'1.0',
+  createdAt:new Date().toISOString(),
+  updatedAt:new Date().toISOString(),
+  name:String(c.name),
+  visualIdentity:{
+   appearanceDescription:String(c.appearance||''),
+   bodyType:'',
+   faceDescription:'',
+   clothing:[],
+   colors:[],
+   distinctiveFeatures:[],
+   visualStyle:String($('directorStyle').value)
+  },
+  personality:{
+   characterDescription:String(c.personality||''),
+   behavior:String(c.personality||''),
+   speakingStyle:'',
+   emotionalTraits:[]
+  },
+  referenceAssets:[],
+  promptProfile:{
+   visualPrompt:String(c.appearance||''),
+   notes:'Персонаж взят из локальной библиотеки KinoMaster.'
+  }
+ }));
+ button.disabled=true;
+ status.textContent='Передаём сюжет и паспорта персонажей ИИ-режиссёру...';
+ try{
+  const response=await fetch(STORY_WORKER_URL+'/api/story/direct',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
+   body:JSON.stringify({
+    story,
+    language:'ru',
+    targetDurationSeconds:duration,
+    characters,
+    selectedCharacterIds:selectedIds,
+    visualStyle:$('directorStyle').value,
+    aspectRatio:$('directorRatio').value,
+    productionPreferences:{language:'ru',preserveCharacterIdentity:true,automaticCamera:true,noManualRigging:true}
+   })
+  });
+  const raw=await response.text();
+  let data={};
+  try{data=raw?JSON.parse(raw):{};}catch{data={error:raw||'Сервер вернул некорректный ответ'};}
+  if(!response.ok||!data.ok){
+   const detail=data.details?('\n'+(typeof data.details==='string'?data.details:JSON.stringify(data.details))):'';
+   throw new Error((data.error||'Ошибка ИИ-режиссёра')+detail+' (HTTP '+response.status+')');
+  }
+  const screenplay=data.screenplay||{};
+  const project=data.project||{};
+  const safeJson=JSON.stringify({project,screenplay,directorNotes:data.directorNotes||[]},null,2);
+  const pre=document.createElement('pre');
+  pre.textContent=safeJson;
+  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
+  const heading=document.createElement('h3');
+  heading.textContent='Сценарий подготовлен';
+  const summary=document.createElement('p');
+  summary.className='small';
+  summary.textContent='Ответ модели получен и прошёл проверку структуры движком. Ни видео, ни платная генерация сейчас не запускались.';
+  result.append(heading,summary,pre);
+  status.textContent='Готово. Модель: '+(data.model||'Workers AI')+'. Сценарий проверен.';
+ }catch(error){
+  status.textContent='Не удалось подготовить сценарий: '+String(error.message||error);
+ }finally{
+  button.disabled=false;
+ }
+};
 
 const WORKER_URL='https://kinomaster-ai.onrender.com';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
