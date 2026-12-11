@@ -261,10 +261,17 @@ export default {
         const isInputError =
           /must be|invalid|missing|unknown character|too long|non-empty|array/i.test(message);
 
+        const underlyingCause =
+          error?.details?.cause ||
+          error?.cause?.message ||
+          message;
+
         return json({
           error: "ИИ-режиссёр не смог подготовить сценарий",
-          details: message,
-          component: error?.component || error?.name || "story-director"
+          details: String(underlyingCause),
+          component: error?.component || error?.name || "story-director",
+          provider: getStoryProvider(env),
+          model: getStoryModel(env)
         }, isInputError ? 400 : 502);
       }
     }
