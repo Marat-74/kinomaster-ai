@@ -1,6 +1,6 @@
 
 import { directLibraryStory } from "./core/library-driven-director.js";
-import { createStoryInterpreterFromEnv } from "./core/story-interpreter.js";
+import { createStoryInterpreterProviderFromEnv } from "./core/story-interpreter-provider.js";
 
 const DEFAULT_STORY_MODEL = "@cf/qwen/qwen3.8-27b";
 
@@ -230,7 +230,7 @@ export default {
           return json({ error: "За один запрос можно передать не более 30 персонажей" }, 400);
         }
 
-        const storyInterpreter = createStoryInterpreterFromEnv(env);
+        const storyInterpreter = createStoryInterpreterProviderFromEnv(env);
 
         const result = await directLibraryStory(
           {
