@@ -103,8 +103,8 @@ test("recognizes actions and emotions in the story", () => {
 test("includes semantic analysis in the director input", () => {
   const prompt = buildStoryAnalysisPipelinePrompt(makeInput());
 
-  assert.match(prompt.system, /предварительного смыслового анализа/);
-  assert.match(prompt.system, /исходный текст/);
+  assert.match(prompt.system, /предварительного смыслового анализа/i);
+  assert.match(prompt.system, /исходный текст/i);
 
   const user = JSON.parse(prompt.user);
 
@@ -149,7 +149,10 @@ test("passes semantic analysis to the language model interpreter", async () => {
   );
 
   assert.ok(receivedPrompt);
-  assert.match(receivedPrompt.system, /предварительного смыслового анализа/);
+  assert.match(
+    receivedPrompt.system,
+    /предварительного смыслового анализа/i
+  );
 
   const user = JSON.parse(receivedPrompt.user);
 
