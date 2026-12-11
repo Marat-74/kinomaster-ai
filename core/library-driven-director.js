@@ -43,6 +43,40 @@ function requireInterpreter(interpreter) {
   }
 }
 
+function deriveFallbackTitle(story) {
+  const firstLine = String(story ?? "")
+    .split(/\\r?\\n/)
+    .map(line => line.trim())
+    .find(Boolean) ?? "";
+
+  const cleaned = firstLine
+    .replace(/^(сюжет|название|история)\\s*[:—-]\\s*/i, "")
+    .replace(/[.!?].*$/, "")
+    .trim();
+
+  if (cleaned.length >= 3) {
+    return cleaned.slice(0, 80);
+  }
+
+  return "Новый мультфильм";
+}
+
+function ensureScreenplayTitle(interpretation, story) {
+  if (!isObject(interpretation)) return interpretation;
+
+  if (typeof interpretation.title !== "string" || !interpretation.title.trim()) {
+    const alternateTitle = [
+      interpretation.filmTitle,
+      interpretation.movieTitle,
+      interpretation.name
+    ].find(value => typeof value === "string" && value.trim());
+
+    interpretation.title = alternateTitle || deriveFallbackTitle(story);
+  }
+
+  return interpretation;
+}
+
 function parseInterpretation(value) {
   if (typeof value !== "string") {
     return value;
@@ -125,7 +159,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
     "13. Не меняй исходные события истории ради более эффектной постановки.",
 
-    "14. Если точная мотивация не указана, не выдавай догадку за установленный факт."
+    "14. Если точная мотивация не указана, не выдавай догадку за установленный факт.",\n\n    "15. Верни обязательное непустое текстовое поле title на верхнем уровне JSON. Также обязательно заполни logline, storyAnalysis и scenes. Не используй пустые строки."
   ].join("\n");
 
   return {
@@ -172,7 +206,7 @@ export async function directLibraryStory(input = {}, interpreter) {
     );
   }
 
-  interpretation = parseInterpretation(interpretation);
+  interpretation = ensureScreenplayTitle(\n    parseInterpretation(interpretation),\n    prompt.bundle.story\n  );
 
   const selectedCharacters = prompt.bundle.characterContext.characters;
 
