@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  createWorkersAIStoryInterpreter,
+  WorkersAIStoryInterpreterError
+} from "../core/workers-ai-story-interpreter.js";
+
+test("sends director prompts through the native Workers AI binding", async () => {
+  let capturedModel;
+  let capturedInput;
+
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async (model, input) => {
+        capturedModel = model;
+        capturedInput = input;
+
+        return {
+          response: JSON.stringify({
+            title: "Проверка режиссёра",
+            scenes: []
+          })
+        };
+      }
+    }
+  });
+
+  const result = await interpreter({
+    system: "Ты ИИ-режиссёр. Верни JSON.",
+    user: "Петрович встречает Кузьму."
+  });
+
+  assert.equal(capturedModel, "@cf/qwen/qwen3.8-27b");
+  assert.deepEqual(capturedInput.messages, [
+    {
+      role: "system",
+      content: "Ты ИИ-режиссёр. Верни JSON."
+    },
+    {
+      role: "user",
+      content: "Петрович встречает Кузьму."
+    }
+  ]);
+  assert.deepEqual(JSON.parse(result), {
+    title: "Проверка режиссёра",
+    scenes: []
+  });
+});
+
+test("supports an explicitly selected Workers AI model", async () => {
+  let capturedModel;
+
+  const interpreter = createWorkersAIStoryInterpreter({
+    model: "@cf/meta/llama-3.2-3b-instruct",
+    binding: {
+      run: async model => {
+        capturedModel = model;
+        return {
+          choices: [
+            {
+              message: {
+                content: "{\"ok\":true}"
+              }
+            }
+          ]
+        };
+      }
+    }
+  });
+
+  assert.equal(
+    await interpreter({
+      system: "system",
+      user: "user"
+    }),
+    "{\"ok\":true}"
+  );
+
+  assert.equal(capturedModel, "@cf/meta/llama-3.2-3b-instruct");
+});
+
+test("rejects a missing binding before inference", () => {
+  assert.throws(
+    () => createWorkersAIStoryInterpreter(),
+    WorkersAIStoryInterpreterError
+  );
+});
+
+test("reports an empty model response", async () => {
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async () => ({ success: true })
+    }
+  });
+
+  await assert.rejects(
+    interpreter({ system: "system", user: "user" }),
+    WorkersAIStoryInterpreterError
+  );
+});
