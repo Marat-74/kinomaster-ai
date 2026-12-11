@@ -76,6 +76,50 @@ function ensureScreenplayTitle(interpretation, story) {
   return interpretation;
 }
 
+function ensureStoryAnalysis(interpretation, story, characters) {
+  if (!isObject(interpretation)) return interpretation;
+
+  const sourceStory = String(story ?? "").trim();
+  if (!interpretation.logline || !String(interpretation.logline).trim()) {
+    interpretation.logline = sourceStory.slice(0, 500)
+      || "Краткое описание истории не предоставлено.";
+  }
+
+  if (!isObject(interpretation.storyAnalysis)) {
+    interpretation.storyAnalysis = {};
+  }
+
+  const analysis = interpretation.storyAnalysis;
+
+  if (!analysis.premise || !String(analysis.premise).trim()) {
+    analysis.premise = sourceStory
+      || "Основная идея раскрывается через события сценария.";
+  }
+
+  if (!analysis.conflict || !String(analysis.conflict).trim()) {
+    analysis.conflict = "Конфликт раскрывается через события исходной истории.";
+  }
+
+  if (!analysis.ending || !String(analysis.ending).trim()) {
+    analysis.ending = sourceStory
+      || "Развязка следует из событий подготовленного сценария.";
+  }
+
+  if (!Array.isArray(analysis.protagonistIds)) {
+    analysis.protagonistIds = [];
+  }
+
+  if (!Array.isArray(analysis.goals)) {
+    analysis.goals = [];
+  }
+
+  if (!Array.isArray(analysis.turningPoints)) {
+    analysis.turningPoints = [];
+  }
+
+  return interpretation;
+}
+
 function parseInterpretation(value) {
   if (typeof value !== "string") {
     return value;
@@ -160,7 +204,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
     "14. Если точная мотивация не указана, не выдавай догадку за установленный факт.",
 
-    "15. Верни обязательное непустое текстовое поле title на верхнем уровне JSON. Также обязательно заполни logline, storyAnalysis и scenes. Не используй пустые строки."
+    "15. Верни непустые title и logline, объект storyAnalysis с непустыми premise, conflict и ending, массивы protagonistIds, goals и turningPoints, а также scenes. Не оставляй обязательные поля пустыми."
   ].join("\n");
 
   return {
@@ -210,6 +254,11 @@ export async function directLibraryStory(input = {}, interpreter) {
   interpretation = ensureScreenplayTitle(
     parseInterpretation(interpretation),
     prompt.bundle.story
+  );
+  interpretation = ensureStoryAnalysis(
+    interpretation,
+    prompt.bundle.story,
+    prompt.bundle.characterContext.characters
   );
 
   const selectedCharacters = prompt.bundle.characterContext.characters;
