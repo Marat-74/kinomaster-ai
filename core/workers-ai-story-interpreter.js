@@ -78,7 +78,11 @@ export function createWorkersAIStoryInterpreter(options = {}) {
         messages: [
           { role: "system", content: prompt.system },
           { role: "user", content: prompt.user }
-        ]
+        ],
+        response_format: prompt.responseFormat || { type: "json_object" },
+        max_completion_tokens: 8192,
+        temperature: 0.7,
+        reasoning_effort: "low"
       });
     } catch (error) {
       throw new WorkersAIStoryInterpreterError(
