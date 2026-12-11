@@ -1,6 +1,4 @@
 
-import { randomUUID } from "node:crypto";
-
 export const SCREENPLAY_SCHEMA_VERSION = "1.0";
 
 export const BEAT_TYPES = Object.freeze([
@@ -471,7 +469,7 @@ export function createScreenplay(input = {}) {
   }
 
   const screenplay = {
-    id: `screenplay_${randomUUID()}`,
+    id: `screenplay_${crypto.randomUUID()}`,
     schemaVersion: SCREENPLAY_SCHEMA_VERSION,
     projectId: input.projectId,
     title: input.title,
@@ -496,7 +494,7 @@ export function createSceneRecord(input = {}) {
   }
 
   return {
-    id: input.id ?? `screenplay_scene_${randomUUID()}`,
+    id: input.id ?? `screenplay_scene_${crypto.randomUUID()}`,
     sequence: input.sequence,
     title: input.title,
     description: input.description,
@@ -519,7 +517,7 @@ export function createBeat(input = {}) {
   }
 
   return {
-    id: input.id ?? `beat_${randomUUID()}`,
+    id: input.id ?? `beat_${crypto.randomUUID()}`,
     sequence: input.sequence,
     type: input.type,
     description: input.description,
