@@ -1,8 +1,30 @@
 
 import { directLibraryStory } from "./core/library-driven-director.js";
-import { createWorkersAIStoryInterpreter } from "./core/workers-ai-story-interpreter.js";
+import { createStoryInterpreterFromEnv } from "./core/story-interpreter.js";
 
-const STORY_MODEL = "@cf/qwen/qwen3.8-27b";
+const DEFAULT_STORY_MODEL = "@cf/qwen/qwen3.8-27b";
+
+function getStoryProvider(env) {
+  return env.STORY_AI_PROVIDER || "cloudflare-workers-ai";
+}
+
+function getStoryModel(env) {
+  return env.STORY_AI_MODEL || DEFAULT_STORY_MODEL;
+}
+
+function isStoryProviderConfigured(env) {
+  const provider = getStoryProvider(env);
+  if (provider === "cloudflare-workers-ai") {
+    return Boolean(env.AI && typeof env.AI.run === "function");
+  }
+  if (provider === "openai-compatible") {
+    return Boolean(
+      typeof env.STORY_AI_BASE_URL === "string" && env.STORY_AI_BASE_URL.trim()
+      && typeof env.STORY_AI_MODEL === "string" && env.STORY_AI_MODEL.trim()
+    );
+  }
+  return false;
+}
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 
@@ -140,8 +162,9 @@ export default {
         status: "ok",
         service: "KinoMaster AI",
         image_generation: Boolean(env.AI),
-        story_generation: Boolean(env.AI),
-        story_model: STORY_MODEL,
+        story_generation: isStoryProviderConfigured(env),
+        story_provider: getStoryProvider(env),
+        story_model: getStoryModel(env),
         video_generation: Boolean(env.AGNES_API_KEY),
         access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
         agnes_model: AGNES_MODEL,
@@ -165,8 +188,8 @@ export default {
         return json({ error: "Разрешён только POST" }, 405);
       }
 
-      if (!env.AI || typeof env.AI.run !== "function") {
-        return json({ error: "Не подключена модель Workers AI" }, 503);
+      if (!isStoryProviderConfigured(env)) {
+        return json({ error: "Не настроен поставщик ИИ для сценариев", provider: getStoryProvider(env) }, 503);
       }
 
       try {
@@ -207,10 +230,7 @@ export default {
           return json({ error: "За один запрос можно передать не более 30 персонажей" }, 400);
         }
 
-        const interpreter = createWorkersAIStoryInterpreter({
-          binding: env.AI,
-          model: STORY_MODEL
-        });
+        const storyInterpreter = createStoryInterpreterFromEnv(env);
 
         const result = await directLibraryStory(
           {
@@ -223,13 +243,13 @@ export default {
             aspectRatio: body.aspectRatio,
             productionPreferences: body.productionPreferences
           },
-          interpreter
+          storyInterpreter.interpret
         );
 
         return json({
           ok: true,
-          provider: "cloudflare-workers-ai",
-          model: STORY_MODEL,
+          provider: storyInterpreter.provider,
+          model: storyInterpreter.model,
           project: result.project,
           screenplay: result.screenplay,
           directorNotes: result.directorNotes
