@@ -15,6 +15,7 @@ on:
       - "core/character-library-context.js"
       - "core/engine-contracts.js"
       - "tests/complete-production-pipeline.test.js"
+      - "tests/complete-production-integration.test.js"
       - ".github/workflows/complete-production-pipeline-tests.yml"
 
   pull_request:
@@ -38,4 +39,7 @@ jobs:
           node-version: 20
 
       - name: Run complete production pipeline tests
-        run: node --test tests/complete-production-pipeline.test.js
+        run: |
+          node --test \
+            tests/complete-production-pipeline.test.js \
+            tests/complete-production-integration.test.js
