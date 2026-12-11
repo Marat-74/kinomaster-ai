@@ -1,0 +1,33 @@
+name: Story Analysis Pipeline Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/story-analysis-pipeline.js"
+      - "core/story-reasoning-v2.js"
+      - "core/library-driven-director.js"
+      - "core/character-library-context.js"
+      - "tests/story-analysis-pipeline.test.js"
+      - ".github/workflows/story-analysis-pipeline-tests.yml"
+
+  pull_request:
+    branches:
+      - ai-engine-foundation
+
+jobs:
+  story-analysis-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run story analysis pipeline tests
+        run: node --test tests/story-analysis-pipeline.test.js

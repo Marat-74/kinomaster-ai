@@ -1,0 +1,33 @@
+
+name: Screenplay Shot Planner Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/screenplay-shot-planner.js"
+      - "core/screenplay-contracts.js"
+      - "core/engine-contracts.js"
+      - "tests/screenplay-shot-planner.test.js"
+      - ".github/workflows/screenplay-shot-planner-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenplay-shot-planner-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Shot Planner tests
+        run: node --test tests/screenplay-shot-planner.test.js

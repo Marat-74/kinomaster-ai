@@ -1,0 +1,409 @@
+
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createCharacter } from "../core/engine-contracts.js";
+
+import {
+  LIBRARY_DRIVEN_DIRECTOR_VERSION,
+  LibraryDrivenDirectorError,
+  buildLibraryDrivenDirectorPrompt,
+  directLibraryStory
+} from "../core/library-driven-director.js";
+
+function makePetrovich() {
+  return createCharacter({
+    name: "Петрович",
+    visualIdentity: {
+      appearanceDescription: "Крепкий мужчина с густыми усами",
+      bodyType: "Крепкий",
+      faceDescription: "Круглое лицо, густые усы",
+      clothing: ["клетчатая рубашка", "тёмные брюки"],
+      colors: ["коричневый", "тёмный"],
+      distinctiveFeatures: ["густые усы"],
+      visualStyle: "мультяшный 3D"
+    },
+    personality: {
+      characterDescription: "Добрый, хитрый мужчина",
+      behavior: "Любит шутить и пирожки",
+      speakingStyle: "Разговорный",
+      emotionalTraits: ["добродушный", "хитрый"]
+    },
+    preferredVoice: "male_russian",
+    preferredLanguage: "ru",
+    negativeVisualConstraints: ["не менять усы"],
+    promptProfile: {
+      visualPrompt: "Сохранять внешность Петровича",
+      motionPrompt: "Естественные движения человека",
+      voicePrompt: "Мужской русский голос"
+    }
+  });
+}
+
+function makeKuzma() {
+  return createCharacter({
+    name: "Кузьма",
+    visualIdentity: {
+      appearanceDescription: "Белый антропоморфный гусь",
+      bodyType: "Плотный",
+      faceDescription: "Оранжевый клюв",
+      clothing: ["клетчатая кепка", "коричневый жилет"],
+      colors: ["белый", "коричневый"],
+      distinctiveFeatures: ["оранжевый клюв"],
+      visualStyle: "мультяшный 3D"
+    },
+    personality: {
+      characterDescription: "Озорной гусь",
+      behavior: "Любит пирожки и приключения",
+      speakingStyle: "Весёлый",
+      emotionalTraits: ["любопытный", "хитрый"]
+    },
+    preferredVoice: "young_male_russian",
+    preferredLanguage: "ru"
+  });
+}
+
+function makeInput() {
+  const petrovich = makePetrovich();
+  const kuzma = makeKuzma();
+
+  return {
+    story:
+      "Петрович сидит на лавочке и ест пирожок. " +
+      "Кузьма подкрадывается и пытается стащить второй. " +
+      "Петрович замечает Кузьму и сердито оборачивается. " +
+      "Кузьма убегает.",
+
+    language: "ru",
+    targetDurationSeconds: 30,
+    visualStyle: "мультяшный 3D",
+    aspectRatio: "9:16",
+
+    characters: [petrovich, kuzma],
+
+    selectedCharacterIds: [
+      petrovich.id,
+      kuzma.id
+    ],
+
+    productionPreferences: {
+      voiceLanguage: "ru"
+    }
+  };
+}
+
+function makeInterpretation(input) {
+  const [petrovich, kuzma] = input.characters;
+
+  return {
+    title: "Второй пирожок",
+    logline: "Кузьма пытается украсть пирожок у Петровича.",
+
+    storyAnalysis: {
+      premise: "Комическая история о попытке стащить угощение.",
+      protagonistIds: [kuzma.id],
+
+      goals: [
+        {
+          characterId: kuzma.id,
+          goal: "Забрать второй пирожок",
+          motivation: "Кузьма хочет полакомиться."
+        }
+      ],
+
+      conflict: "Петрович замечает попытку Кузьмы.",
+      turningPoints: [
+        "Петрович замечает Кузьму.",
+        "Кузьма убегает."
+      ],
+      ending: "Кузьма убегает от Петровича."
+    },
+
+    scenes: [
+      {
+        title: "Пирожки на лавочке",
+        description:
+          "Петрович ест пирожок, а Кузьма подкрадывается к нему.",
+
+        characterIds: [petrovich.id, kuzma.id],
+        durationSeconds: 15,
+
+        environment: {
+          location: "двор",
+          timeOfDay: "день",
+          atmosphere: "комическая"
+        },
+
+        beats: [
+          {
+            type: "action",
+            description:
+              "Петрович сидит на лавочке и ест пирожок. Кузьма осторожно подкрадывается.",
+
+            characterIds: [petrovich.id, kuzma.id],
+            action: "Кузьма пытается незаметно забрать второй пирожок.",
+            emotion: "curious",
+            durationSeconds: 7,
+            dialogue: []
+          },
+          {
+            type: "reaction",
+            description:
+              "Петрович замечает Кузьму и сердито оборачивается. Кузьма убегает.",
+
+            characterIds: [petrovich.id, kuzma.id],
+            action: "Петрович оборачивается, Кузьма убегает.",
+            emotion: "surprised",
+            durationSeconds: 8,
+            dialogue: []
+          }
+        ],
+
+        continuity: [
+          {
+            type: "object_state",
+            description: "Второй пирожок остаётся у Петровича.",
+            value: "остаётся на лавочке"
+          }
+        ],
+
+        transition: {
+          type: "end",
+          description: "Завершение комической сцены."
+        }
+      }
+    ]
+  };
+}
+
+test("exports the library-driven director API", () => {
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.0");
+  assert.equal(typeof LibraryDrivenDirectorError, "function");
+  assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
+  assert.equal(typeof directLibraryStory, "function");
+});
+
+test("passes the complete story and selected character passports", () => {
+  const input = makeInput();
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+
+  assert.match(prompt.user, /Петрович сидит на лавочке/);
+  assert.match(prompt.user, /густыми усами/);
+  assert.match(prompt.user, /коричневый жилет/);
+  assert.match(prompt.user, /male_russian/);
+  assert.match(prompt.user, /young_male_russian/);
+  assert.match(prompt.user, /Сохранять внешность Петровича/);
+
+  assert.deepEqual(
+    prompt.bundle.selectedCharacterIds,
+    input.selectedCharacterIds
+  );
+});
+
+test("passes only explicitly selected characters", () => {
+  const input = makeInput();
+
+  input.selectedCharacterIds = [
+    input.characters[1].id
+  ];
+
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+
+  assert.equal(
+    prompt.bundle.characterContext.characters.length,
+    1
+  );
+
+  assert.equal(
+    prompt.bundle.characterContext.characters[0].name,
+    "Кузьма"
+  );
+
+  assert.doesNotMatch(
+    prompt.user,
+    /густыми усами/
+  );
+});
+
+test("includes universal directing requirements", () => {
+  const prompt = buildLibraryDrivenDirectorPrompt(makeInput());
+
+  assert.match(prompt.system, /действующего персонажа/);
+  assert.match(prompt.system, /причины событий/);
+  assert.match(prompt.system, /которых нет среди выбранных ID/);
+  assert.match(prompt.system, /костей, суставов/);
+});
+
+test("directLibraryStory sends the bundle to the interpreter", async () => {
+  const input = makeInput();
+  let received;
+
+  const result = await directLibraryStory(
+    input,
+    async prompt => {
+      received = prompt;
+      return makeInterpretation(input);
+    }
+  );
+
+  assert.ok(received.user.includes("Петрович"));
+  assert.ok(received.user.includes("Кузьма"));
+
+  assert.equal(result.screenplay.scenes.length, 1);
+
+  assert.deepEqual(
+    result.screenplay.characterIds,
+    input.selectedCharacterIds
+  );
+
+  assert.ok(
+    result.directorNotes.some(
+      note => note.includes("Полные паспорта")
+    )
+  );
+});
+
+test("accepts JSON returned by the interpreter", async () => {
+  const input = makeInput();
+
+  const result = await directLibraryStory(
+    input,
+    async () => JSON.stringify(makeInterpretation(input))
+  );
+
+  assert.equal(
+    result.screenplay.title,
+    "Второй пирожок"
+  );
+});
+
+test("rejects unknown characters in the screenplay", async () => {
+  const input = makeInput();
+
+  await assert.rejects(
+    () => directLibraryStory(
+      input,
+      async () => {
+        const interpretation = makeInterpretation(input);
+
+        interpretation.scenes[0].characterIds.push(
+          "unknown_character"
+        );
+
+        return interpretation;
+      }
+    ),
+
+    error =>
+      error instanceof LibraryDrivenDirectorError
+      && /invalid screenplay/.test(error.message)
+  );
+});
+
+test("rejects malformed JSON from the interpreter", async () => {
+  await assert.rejects(
+    () => directLibraryStory(
+      makeInput(),
+      async () => "{broken json"
+    ),
+
+    error =>
+      error instanceof LibraryDrivenDirectorError
+      && /valid JSON/.test(error.message)
+  );
+});
+
+test("rejects missing interpreter", async () => {
+  await assert.rejects(
+    () => directLibraryStory(makeInput()),
+
+    LibraryDrivenDirectorError
+  );
+});
+
+test("rejects a character selected outside the library", () => {
+  const input = makeInput();
+
+  input.selectedCharacterIds = ["missing_character"];
+
+  assert.throws(
+    () => buildLibraryDrivenDirectorPrompt(input)
+  );
+});
+
+test("does not modify original character records", () => {
+  const input = makeInput();
+  const originalName = input.characters[0].name;
+  const originalClothing = [
+    ...input.characters[0].visualIdentity.clothing
+  ];
+
+  buildLibraryDrivenDirectorPrompt(input);
+
+  assert.equal(input.characters[0].name, originalName);
+
+  assert.deepEqual(
+    input.characters[0].visualIdentity.clothing,
+    originalClothing
+  );
+});
+
+
+
+test("preserves character acting, Russian dialogue and camera direction in the screenplay", async () => {
+  const input = makeInput();
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+
+  interpretation.scenes[0].beats[0].dialogue = [
+    {
+      characterId: petrovich.id,
+      text: "Кузьма, я всё вижу!",
+      emotion: "angry",
+      delivery: "строго, но по-доброму"
+    }
+  ];
+  interpretation.scenes[0].beats[0].camera = {
+    framing: "close_up",
+    angle: "eye_level",
+    movement: "static",
+    focus: "petrovich",
+    composition: "Петрович и его реакция в центре кадра"
+  };
+
+  interpretation.scenes[0].beats[1].dialogue = [
+    {
+      characterId: kuzma.id,
+      text: "Я только посмотреть хотел!",
+      emotion: "surprised",
+      delivery: "быстро и испуганно"
+    }
+  ];
+  interpretation.scenes[0].beats[1].camera = {
+    framing: "medium",
+    angle: "eye_level",
+    movement: "tracking",
+    focus: "kuzma",
+    composition: "Кузьма убегает вправо, Петрович остаётся на заднем плане"
+  };
+
+  const result = await directLibraryStory(
+    input,
+    async () => interpretation
+  );
+
+  const beats = result.screenplay.scenes[0].beats;
+
+  assert.deepEqual(
+    result.screenplay.characterIds,
+    [petrovich.id, kuzma.id]
+  );
+  assert.equal(beats[0].dialogue[0].characterId, petrovich.id);
+  assert.equal(beats[0].dialogue[0].text, "Кузьма, я всё вижу!");
+  assert.equal(beats[0].camera.framing, "close_up");
+  assert.equal(beats[0].camera.focus, "petrovich");
+  assert.equal(beats[1].dialogue[0].characterId, kuzma.id);
+  assert.equal(beats[1].dialogue[0].text, "Я только посмотреть хотел!");
+  assert.equal(beats[1].camera.movement, "tracking");
+  assert.equal(beats[1].camera.focus, "kuzma");
+});

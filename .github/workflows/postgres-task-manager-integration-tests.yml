@@ -1,0 +1,49 @@
+
+name: PostgreSQL Task Manager Integration Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/postgres-task-store.js"
+      - "core/production-task-manager.js"
+      - "core/postgres-task-manager-factory.js"
+      - "core/production-contracts.js"
+      - "tests/postgres-task-store.test.js"
+      - "tests/postgres-task-manager-factory.test.js"
+      - ".github/workflows/postgres-task-manager-integration-tests.yml"
+
+  pull_request:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/postgres-task-store.js"
+      - "core/production-task-manager.js"
+      - "core/postgres-task-manager-factory.js"
+      - "core/production-contracts.js"
+      - "tests/postgres-task-store.test.js"
+      - "tests/postgres-task-manager-factory.test.js"
+      - ".github/workflows/postgres-task-manager-integration-tests.yml"
+
+  workflow_dispatch:
+
+jobs:
+  postgres-integration-tests:
+    name: Test PostgreSQL Task Manager integration
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run PostgreSQL adapter and integration tests
+        run: >
+          node --test
+          tests/postgres-task-store.test.js
+          tests/postgres-task-manager-factory.test.js

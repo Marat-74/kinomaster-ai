@@ -1,0 +1,32 @@
+
+name: Production Task Manager Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/production-task-manager.js"
+      - "core/production-contracts.js"
+      - "tests/production-task-manager.test.js"
+      - ".github/workflows/production-task-manager-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-task-manager-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Production Task Manager tests
+        run: node --test tests/production-task-manager.test.js

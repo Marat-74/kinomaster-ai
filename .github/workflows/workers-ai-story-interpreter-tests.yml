@@ -1,0 +1,31 @@
+name: Workers AI Story Interpreter Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/workers-ai-story-interpreter.js"
+      - "tests/workers-ai-story-interpreter.test.js"
+      - ".github/workflows/workers-ai-story-interpreter-tests.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test Workers AI interpreter adapter
+        run: node --test tests/workers-ai-story-interpreter.test.js

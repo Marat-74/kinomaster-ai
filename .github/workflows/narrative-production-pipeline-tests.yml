@@ -1,0 +1,38 @@
+name: Narrative Production Pipeline Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/narrative-production-pipeline.js"
+      - "core/narrative-reasoning.js"
+      - "core/story-analysis-pipeline.js"
+      - "core/story-reasoning-v2.js"
+      - "core/library-driven-director.js"
+      - "core/character-library-context.js"
+      - "core/story-director.js"
+      - "core/screenplay-contracts.js"
+      - "core/engine-contracts.js"
+      - "tests/narrative-production-pipeline.test.js"
+      - ".github/workflows/narrative-production-pipeline-tests.yml"
+
+  pull_request:
+    branches:
+      - ai-engine-foundation
+
+jobs:
+  narrative-production-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run narrative production pipeline tests
+        run: node --test tests/narrative-production-pipeline.test.js

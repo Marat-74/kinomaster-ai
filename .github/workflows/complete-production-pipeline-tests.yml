@@ -1,0 +1,45 @@
+
+name: Complete Production Pipeline Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/complete-production-pipeline.js"
+      - "core/narrative-production-pipeline.js"
+      - "core/screenplay-production-planner.js"
+      - "core/story-analysis-pipeline.js"
+      - "core/narrative-reasoning.js"
+      - "core/library-driven-director.js"
+      - "core/character-library-context.js"
+      - "core/engine-contracts.js"
+      - "tests/complete-production-pipeline.test.js"
+      - "tests/complete-production-integration.test.js"
+      - ".github/workflows/complete-production-pipeline-tests.yml"
+
+  pull_request:
+    branches:
+      - ai-engine-foundation
+
+  workflow_dispatch:
+
+jobs:
+  complete-production-pipeline:
+    name: complete-production-pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run complete production pipeline tests
+        run: |
+          node --test \
+            tests/complete-production-pipeline.test.js \
+            tests/complete-production-integration.test.js

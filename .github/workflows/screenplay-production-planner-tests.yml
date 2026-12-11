@@ -1,0 +1,35 @@
+
+name: Screenplay Production Planner Tests
+
+on:
+  push:
+    branches:
+      - ai-engine-foundation
+    paths:
+      - "core/screenplay-production-planner.js"
+      - "core/engine-contracts.js"
+      - "tests/screenplay-production-planner.test.js"
+      - ".github/workflows/screenplay-production-planner-tests.yml"
+
+  pull_request:
+    branches:
+      - ai-engine-foundation
+
+  workflow_dispatch:
+
+jobs:
+  screenplay-production-planner:
+    name: screenplay-production-planner
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run screenplay production planner tests
+        run: node --test tests/screenplay-production-planner.test.js

@@ -1,0 +1,216 @@
+import {
+  buildDirectorInputBundle
+} from "./character-library-context.js";
+
+import {
+  buildDirectorPrompt,
+  createStructuredScreenplay,
+  StoryDirectorError
+} from "./story-director.js";
+
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.0";
+
+export class LibraryDrivenDirectorError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = "LibraryDrivenDirectorError";
+    this.code = "LIBRARY_DRIVEN_DIRECTOR_ERROR";
+    this.component = "library-driven-director";
+    this.retryable = false;
+    this.details = details;
+  }
+}
+
+function isObject(value) {
+  return value !== null
+    && typeof value === "object"
+    && !Array.isArray(value);
+}
+
+function requireObject(value, name) {
+  if (!isObject(value)) {
+    throw new LibraryDrivenDirectorError(
+      `${name} must be an object`
+    );
+  }
+}
+
+function requireInterpreter(interpreter) {
+  if (typeof interpreter !== "function") {
+    throw new LibraryDrivenDirectorError(
+      "A language model interpreter must be provided"
+    );
+  }
+}
+
+function parseInterpretation(value) {
+  if (typeof value !== "string") {
+    return value;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    throw new LibraryDrivenDirectorError(
+      "The language model did not return valid JSON"
+    );
+  }
+}
+
+/**
+ * Собирает запрос для режиссёра на основе:
+ * - полного сюжета;
+ * - выбранных персонажей из библиотеки;
+ * - полных паспортов и промтов персонажей;
+ * - требований к постановке мультфильма.
+ *
+ * Никакая внешняя генерация не запускается.
+ */
+export function buildLibraryDrivenDirectorPrompt(input = {}) {
+  requireObject(input, "input");
+
+  const bundle = buildDirectorInputBundle(input);
+
+  const characters = bundle.characterContext.characters;
+
+  const promptCharacters = characters.map(character => ({
+    id: character.id,
+    name: character.name,
+    visualIdentity: character.visualIdentity,
+    personality: character.personality,
+    ageDescription: character.ageDescription,
+    preferredVoice: character.preferredVoice,
+    preferredLanguage: character.preferredLanguage,
+    negativeVisualConstraints: character.negativeVisualConstraints,
+    additionalReferences: character.additionalReferences,
+    referenceAssets: character.referenceAssets,
+    promptProfile: character.promptProfile
+  }));
+
+  const basePrompt = buildDirectorPrompt({
+    story: bundle.story,
+    language: bundle.language,
+    targetDurationSeconds: bundle.targetDurationSeconds,
+    characters: promptCharacters
+  });
+
+  const system = [
+    basePrompt.system,
+
+    "ДОПОЛНИТЕЛЬНЫЕ ПРАВИЛА РАБОТЫ С БИБЛИОТЕКОЙ:",
+
+    "1. Полные паспорта выбранных персонажей являются главным источником сведений об их личности и внешности.",
+
+    "2. Используй visualIdentity, personality, preferredVoice, preferredLanguage, negativeVisualConstraints и promptProfile.",
+
+    "3. Не теряй сведения о пропорциях, одежде, цветах, лице и отличительных признаках персонажей.",
+
+    "4. Определяй действующего персонажа отдельно от персонажа, на которого направлено действие.",
+
+    "5. Для каждого сюжетного действия по возможности определяй исполнителя, объект или цель действия и реакцию участника.",
+
+    "6. Сохраняй хронологию, причины событий и последствия действий.",
+
+    "7. Не назначай действие персонажу только потому, что его имя стоит первым в предложении.",
+
+    "8. Не добавляй в сценарий персонажей, которых нет среди выбранных ID.",
+
+    "9. Если сюжет явно требует отсутствующего персонажа, не подменяй его другим героем. Укажи проблему в storyAnalysis и не выдумывай ID.",
+
+    "10. Не превращай каждое предложение в отдельную сцену. Объединяй связанные события в драматургически цельные сцены.",
+
+    "11. Самостоятельно выбирай подходящие планы, ракурсы и движения камеры.",
+
+    "12. Не требуй от пользователя ручного задания костей, суставов, поз и ключевых кадров.",
+
+    "13. Не меняй исходные события истории ради более эффектной постановки.",
+
+    "14. Если точная мотивация не указана, не выдавай догадку за установленный факт."
+  ].join("\n");
+
+  return {
+    version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
+    system,
+    user: JSON.stringify(bundle, null, 2),
+    responseFormat: basePrompt.responseFormat,
+    bundle
+  };
+}
+
+/**
+ * Передаёт полный сюжет и паспорта выбранных персонажей
+ * подключённой языковой модели.
+ *
+ * interpreter — функция внешней модели.
+ * Сам модуль не привязан к конкретному поставщику ИИ.
+ *
+ * После ответа модель проходит проверку существующим
+ * Story Director и преобразуется в структурированный сценарий.
+ */
+export async function directLibraryStory(input = {}, interpreter) {
+  requireObject(input, "input");
+  requireInterpreter(interpreter);
+
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+
+  let interpretation;
+
+  try {
+    interpretation = await interpreter({
+      system: prompt.system,
+      user: prompt.user,
+      responseFormat: prompt.responseFormat
+    });
+  } catch (error) {
+    throw new LibraryDrivenDirectorError(
+      "The language model failed to interpret the library-driven story",
+      {
+        cause: error instanceof Error
+          ? error.message
+          : String(error)
+      }
+    );
+  }
+
+  interpretation = parseInterpretation(interpretation);
+
+  const selectedCharacters = prompt.bundle.characterContext.characters;
+
+  try {
+    const screenplay = createStructuredScreenplay(
+      {
+        story: prompt.bundle.story,
+        language: prompt.bundle.language,
+        targetDurationSeconds:
+          prompt.bundle.targetDurationSeconds ?? undefined,
+        characters: selectedCharacters
+      },
+      interpretation
+    );
+
+    return {
+      version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
+      bundleVersion: prompt.bundle.schemaVersion,
+      ...screenplay,
+      directorNotes: [
+        ...screenplay.directorNotes,
+        "Контекст получен из библиотеки выбранных персонажей.",
+        "Полные паспорта персонажей переданы языковой модели.",
+        "Сценарий проверен на неизвестные ID персонажей.",
+        "Внешняя генерация изображений, видео и звука не запускалась."
+      ]
+    };
+  } catch (error) {
+    if (error instanceof StoryDirectorError) {
+      throw new LibraryDrivenDirectorError(
+        "The director returned an invalid screenplay",
+        {
+          cause: error.message,
+          originalDetails: error.details ?? {}
+        }
+      );
+    }
+
+    throw error;
+  }
+}
