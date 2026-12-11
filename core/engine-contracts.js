@@ -3,8 +3,6 @@
 // contracts from ENGINE_CONTRACTS.md (version 1.0).
 // No dependencies on legacy 2D rigging modules or on any AI provider.
 
-import { randomUUID } from "node:crypto";
-
 export const ENGINE_SCHEMA_VERSION = "1.0";
 
 export const PROJECT_STATUSES = Object.freeze({
@@ -179,7 +177,7 @@ function finalize(recordType, record, validate) {
 }
 
 function baseFields(prefix, data) {
-  return { id: `${prefix}_${randomUUID()}`, schemaVersion: ENGINE_SCHEMA_VERSION, ...data };
+  return { id: `${prefix}_${crypto.randomUUID()}`, schemaVersion: ENGINE_SCHEMA_VERSION, ...data };
 }
 
 function withTimestamps(prefix, data) {
@@ -350,7 +348,7 @@ export function assertShot(shot) {
 export function createShot(input = {}) {
   const data = definedFields("shot", input);
   return finalize("shot", {
-    id: `shot_${randomUUID()}`,
+    id: `shot_${crypto.randomUUID()}`,
     ...data,
     camera: mergeSection(Object.fromEntries(CAMERA_FIELDS.map((field) => [field, ""])), data.camera)
   }, validateShot);
