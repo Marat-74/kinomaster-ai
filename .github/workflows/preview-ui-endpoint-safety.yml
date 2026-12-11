@@ -1,4 +1,4 @@
-name: Preview UI endpoint safety
+name: Preview UI endpoint safety # rerun after correcting Preview hostname assertion
 on:
   push:
     branches:
