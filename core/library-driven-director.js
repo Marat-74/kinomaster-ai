@@ -45,12 +45,11 @@ function requireInterpreter(interpreter) {
 
 function deriveFallbackTitle(story) {
   const firstLine = String(story ?? "")
-    .split(/\\r?\\n/)
+    .split(String.fromCharCode(10))
     .map(line => line.trim())
     .find(Boolean) ?? "";
 
   const cleaned = firstLine
-    .replace(/^(сюжет|название|история)\\s*[:—-]\\s*/i, "")
     .replace(/[.!?].*$/, "")
     .trim();
 
