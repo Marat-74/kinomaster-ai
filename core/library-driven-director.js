@@ -207,7 +207,10 @@ export async function directLibraryStory(input = {}, interpreter) {
     );
   }
 
-  interpretation = ensureScreenplayTitle(\n    parseInterpretation(interpretation),\n    prompt.bundle.story\n  );
+  interpretation = ensureScreenplayTitle(
+    parseInterpretation(interpretation),
+    prompt.bundle.story
+  );
 
   const selectedCharacters = prompt.bundle.characterContext.characters;
 
