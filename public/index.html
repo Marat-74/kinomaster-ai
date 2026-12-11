@@ -157,7 +157,7 @@ ${$('dialogue').value}
 $('copy').onclick=async()=>{if(!$('output').value){alert('Сначала собери промпт.');return;}try{await navigator.clipboard.writeText($('output').value);alert('Промпт скопирован.');}catch(e){$('output').select();document.execCommand('copy');alert('Попробовал скопировать промпт.');}};
 
 // ИИ-режиссёр: передаём текстовые паспорта выбранных героев в наш движок.
-const STORY_WORKER_URL='https://preview-secret-check-kinomaster-ai.mar1k-b07.workers.dev';
+const STORY_WORKER_URL='https://preview-secret-check-kinomaster-ai.mar1ik-b07.workers.dev';
 function renderDirectorCharacters(){
  const target=$('directorCharacters');
  if(!chars.length){target.textContent='Сначала добавь персонажей в библиотеку выше.';return;}
