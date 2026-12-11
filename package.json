@@ -1,4 +1,3 @@
-
 {
   "name": "kinomaster-ai-v2",
   "version": "0.2.0",
@@ -6,7 +5,7 @@
   "description": "Киномастер-Ай 2.0 — нейросетевая мультстудия с автоматическим производством мультфильмов",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/engine-contracts.test.js tests/ai-director.test.js tests/screenplay-contracts.test.js tests/story-director.test.js tests/story-reasoning.test.js",
+    "test": "node --test tests/engine-contracts.test.js tests/ai-director.test.js tests/screenplay-contracts.test.js tests/story-director.test.js tests/story-reasoning.test.js tests/workers-ai-story-interpreter.test.js tests/workers-ai-story-director.route.test.js tests/library-driven-director.test.js tests/story-interpreter.test.js tests/story-interpreter-provider.test.js",
     "start": "node server.js"
   },
   "engines": {
