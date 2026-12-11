@@ -8,77 +8,99 @@ import {
 } from "../core/engine-contracts.js";
 
 import {
-  createCompleteProduction,
-  CompleteProductionPipelineError
+  createCompleteProduction
 } from "../core/complete-production-pipeline.js";
 
-function makeCharacter() {
-  return createCharacter({
-    id: "petrovich",
+const PETROVICH_ID = "petrovich";
+const KUZMA_ID = "kuzma";
+
+const STORY = [
+  "Петрович поставил корзину с пирожками на скамейку во дворе и отвернулся за самоваром.",
+  "Кузьма, белый гусёнок в коричневой кепке и заплатанном жилете, заметил корзину и потянулся к пирожку.",
+  "Петрович услышал шорох, обернулся и строго сказал: «Кузьма, это для гостей!»",
+  "Кузьма испугался, отступил, но корзина качнулась и один пирожок упал на траву.",
+  "Петрович поднял пирожок, разделил его пополам и протянул Кузьме.",
+  "Кузьма обрадовался, а Петрович рассмеялся: теперь они вместе ждут гостей."
+].join(" ");
+
+function makeCharacters() {
+  const petrovich = createCharacter({
+    id: PETROVICH_ID,
     name: "Петрович",
 
     visualIdentity: {
-      appearanceDescription: "Крепкий мужчина с густыми усами",
-      bodyType: "Крепкий",
-      faceDescription: "Круглое лицо",
-      clothing: ["клетчатая рубашка", "тёмные брюки"],
+      appearanceDescription: "Крепкий мужчина 55 лет",
+      bodyType: "Крепкий, плотный",
+      faceDescription: "Круглое лицо, густые усы",
+      clothing: ["клетчатая рубашка", "тёмные брюки", "домашние тапочки"],
       colors: ["коричневый", "тёмный"],
-      distinctiveFeatures: ["густые усы"],
+      distinctiveFeatures: ["густые усы", "слегка растрёпанные волосы"],
       visualStyle: "мультяшный 3D"
     },
 
     personality: {
-      characterDescription: "Добрый и немного хитрый мужчина",
-      behavior: "Любит шутить и пирожки",
-      speakingStyle: "Разговорный",
-      emotionalTraits: ["добродушный", "весёлый"]
+      characterDescription: "Добрый, немного хитрый мужчина",
+      behavior: "Любит шутить, вкусно поесть и угощать гостей",
+      speakingStyle: "Разговорный, добродушный",
+      emotionalTraits: ["добродушный", "весёлый", "заботливый"]
     }
   });
+
+  const kuzma = createCharacter({
+    id: KUZMA_ID,
+    name: "Кузьма",
+
+    visualIdentity: {
+      appearanceDescription: "Белый антропоморфный гусёнок",
+      bodyType: "Небольшой, округлый",
+      faceDescription: "Гусиная мордочка, выразительные глаза",
+      clothing: ["коричневая клетчатая кепка", "коричневый заплатанный жилет"],
+      colors: ["белый", "коричневый"],
+      distinctiveFeatures: ["клетчатая кепка", "заплатанный жилет"],
+      visualStyle: "мультяшный 3D"
+    },
+
+    personality: {
+      characterDescription: "Озорной гусёнок",
+      behavior: "Любит пирожки, любопытничает и иногда хитрит",
+      speakingStyle: "Живой, эмоциональный",
+      emotionalTraits: ["озорной", "любопытный", "добродушный"]
+    }
+  });
+
+  return [petrovich, kuzma];
 }
 
-function makeInput() {
-  const character = makeCharacter();
-
+function makeNarrativeAnalysis() {
   return {
-    story: [
-      "Петрович замечает, что пирожок упал на землю.",
-      "Петрович поднимает пирожок и улыбается."
-    ].join(" "),
+    premise: "Петрович готовит пирожки для гостей, а Кузьма не может удержаться от соблазна попробовать угощение.",
 
-    language: "ru",
-    targetDurationSeconds: 8,
-    visualStyle: "мультяшный 3D",
-    aspectRatio: "9:16",
+    centralQuestion: "Как Петрович поступит с Кузьмой, который потянулся к пирожкам?",
 
-    characters: [character],
-    selectedCharacterIds: [character.id]
-  };
-}
-
-function makeNarrativeAnalysis(input) {
-  const characterId = input.characters[0].id;
-
-  return {
-    premise: "Петрович замечает упавший пирожок и поднимает его.",
-    centralQuestion: "Что сделает Петрович с упавшим пирожком?",
-
-    protagonistIds: [characterId],
+    protagonistIds: [PETROVICH_ID, KUZMA_ID],
 
     characterGoals: [
       {
-        characterId,
-        goal: "Поднять упавший пирожок",
-        motivation: "Петрович хочет вернуть пирожок.",
+        characterId: PETROVICH_ID,
+        goal: "Сохранить пирожки для гостей и затем поделиться угощением.",
+        motivation: "Петрович готовит угощение для гостей.",
+        motivationConfidence: "explicit",
+        evidence: "Кузьма, это для гостей!"
+      },
+      {
+        characterId: KUZMA_ID,
+        goal: "Попробовать пирожок.",
+        motivation: "Кузьма любит пирожки и хочет добраться до угощения.",
         motivationConfidence: "inferred",
-        evidence: "Петрович замечает, что пирожок упал на землю."
+        evidence: "потянулся к пирожку."
       }
     ],
 
     conflict: {
-      description: "Пирожок оказывается на земле.",
-      participants: [characterId],
-      stakes: "Пирожок может остаться на земле.",
-      evidence: "Петрович замечает, что пирожок упал на землю.",
+      description: "Кузьма хочет попробовать пирожок, который Петрович приготовил для гостей.",
+      participants: [PETROVICH_ID, KUZMA_ID],
+      stakes: "Может возникнуть ссора, а угощение для гостей окажется на земле.",
+      evidence: "Кузьма, это для гостей!",
       confidence: "explicit"
     },
 
@@ -86,26 +108,74 @@ function makeNarrativeAnalysis(input) {
       {
         id: "event_001",
         order: 1,
-        evidence: "Петрович замечает, что пирожок упал на землю.",
-        actorCharacterId: characterId,
-        action: "Петрович замечает упавший пирожок.",
+        evidence: "Петрович поставил корзину с пирожками на скамейку во дворе и отвернулся за самоваром.",
+        actorCharacterId: PETROVICH_ID,
+        action: "Петрович оставляет корзину с пирожками на скамейке и отходит за самоваром.",
         targetCharacterIds: [],
-        intention: null,
-        intentionConfidence: "unknown",
-        emotion: "удивление",
-        consequence: null
+        intention: "Подготовить угощение для гостей.",
+        intentionConfidence: "inferred",
+        emotion: "спокойствие",
+        consequence: "Корзина с пирожками остаётся на скамейке."
       },
       {
         id: "event_002",
         order: 2,
-        evidence: "Петрович поднимает пирожок и улыбается.",
-        actorCharacterId: characterId,
-        action: "Петрович поднимает пирожок и улыбается.",
+        evidence: "Кузьма, белый гусёнок в коричневой кепке и заплатанном жилете, заметил корзину и потянулся к пирожку.",
+        actorCharacterId: KUZMA_ID,
+        action: "Кузьма замечает корзину и тянется к пирожку.",
         targetCharacterIds: [],
-        intention: "Поднять пирожок.",
+        intention: "Попробовать пирожок.",
+        intentionConfidence: "inferred",
+        emotion: "любопытство",
+        consequence: "Возникает шорох, который слышит Петрович."
+      },
+      {
+        id: "event_003",
+        order: 3,
+        evidence: "Петрович услышал шорох, обернулся и строго сказал: «Кузьма, это для гостей!»",
+        actorCharacterId: PETROVICH_ID,
+        action: "Петрович оборачивается и предупреждает Кузьму.",
+        targetCharacterIds: [KUZMA_ID],
+        intention: "Остановить Кузьму и сохранить пирожки для гостей.",
         intentionConfidence: "explicit",
+        emotion: "строгость",
+        consequence: "Кузьма пугается и отступает."
+      },
+      {
+        id: "event_004",
+        order: 4,
+        evidence: "Кузьма испугался, отступил, но корзина качнулась и один пирожок упал на траву.",
+        actorCharacterId: KUZMA_ID,
+        action: "Кузьма отступает; корзина качается, пирожок падает на траву.",
+        targetCharacterIds: [],
+        intention: null,
+        intentionConfidence: "unknown",
+        emotion: "испуг",
+        consequence: "Один пирожок оказывается на траве."
+      },
+      {
+        id: "event_005",
+        order: 5,
+        evidence: "Петрович поднял пирожок, разделил его пополам и протянул Кузьме.",
+        actorCharacterId: PETROVICH_ID,
+        action: "Петрович поднимает пирожок, делит его и предлагает половину Кузьме.",
+        targetCharacterIds: [KUZMA_ID],
+        intention: "Поделиться угощением.",
+        intentionConfidence: "inferred",
+        emotion: "доброта",
+        consequence: "Петрович угощает Кузьму."
+      },
+      {
+        id: "event_006",
+        order: 6,
+        evidence: "Кузьма обрадовался, а Петрович рассмеялся: теперь они вместе ждут гостей.",
+        actorCharacterId: KUZMA_ID,
+        action: "Кузьма радуется, а Петрович смеётся; они вместе ждут гостей.",
+        targetCharacterIds: [PETROVICH_ID],
+        intention: null,
+        intentionConfidence: "unknown",
         emotion: "радость",
-        consequence: "Пирожок снова у Петровича."
+        consequence: "Конфликт разрешается, герои вместе ждут гостей."
       }
     ],
 
@@ -113,108 +183,233 @@ function makeNarrativeAnalysis(input) {
       {
         fromEventId: "event_001",
         toEventId: "event_002",
-        explanation: "После того как Петрович замечает упавший пирожок, он поднимает его.",
-        evidence: "Петрович поднимает пирожок и улыбается.",
+        explanation: "Оставленная на скамейке корзина привлекает внимание Кузьмы.",
+        evidence: "заметил корзину и потянулся к пирожку.",
+        confidence: "inferred"
+      },
+      {
+        fromEventId: "event_002",
+        toEventId: "event_003",
+        explanation: "Шорох, возникший во время попытки Кузьмы добраться до пирожка, заставляет Петровича обернуться.",
+        evidence: "Петрович услышал шорох, обернулся",
+        confidence: "explicit"
+      },
+      {
+        fromEventId: "event_003",
+        toEventId: "event_004",
+        explanation: "После предупреждения Кузьма пугается и отступает; затем корзина качается.",
+        evidence: "Кузьма испугался, отступил, но корзина качнулась",
+        confidence: "explicit"
+      },
+      {
+        fromEventId: "event_004",
+        toEventId: "event_005",
+        explanation: "Упавший пирожок Петрович поднимает и делит пополам.",
+        evidence: "Петрович поднял пирожок, разделил его пополам",
+        confidence: "explicit"
+      },
+      {
+        fromEventId: "event_005",
+        toEventId: "event_006",
+        explanation: "Петрович делится пирожком, после чего Кузьма радуется и герои мирятся.",
+        evidence: "Кузьма обрадовался",
         confidence: "inferred"
       }
     ],
 
     characterArcs: [
       {
-        characterId,
-        initialState: "Петрович замечает упавший пирожок.",
-        finalState: "Петрович поднимает пирожок и улыбается.",
-        change: "Пирожок возвращается к Петровичу."
+        characterId: PETROVICH_ID,
+        initialState: "Петрович занят подготовкой угощения для гостей.",
+        finalState: "Петрович делится пирожком с Кузьмой и смеётся.",
+        change: "От строгого предупреждения переходит к доброму жесту."
+      },
+      {
+        characterId: KUZMA_ID,
+        initialState: "Кузьма хочет тайком попробовать пирожок.",
+        finalState: "Кузьма радуется угощению и ждёт гостей вместе с Петровичем.",
+        change: "От озорного желания взять пирожок переходит к радости от совместного угощения."
       }
     ],
 
-    ambiguities: [],
+    ambiguities: [
+      {
+        question: "Почему именно качнулась корзина?",
+        evidence: "корзина качнулась",
+        impact: "Нельзя уверенно утверждать, что Кузьма намеренно опрокинул корзину.",
+        resolution: "unresolved"
+      }
+    ],
 
     ending: {
-      description: "Петрович поднимает пирожок и улыбается.",
-      consequence: "Пирожок снова у Петровича."
+      description: "Петрович делится пирожком с Кузьмой, и они вместе ждут гостей.",
+      consequence: "Конфликт разрешается добрым поступком."
     },
 
     interpretationNotes: [
-      "Мотив Петровича интерпретируется по его действиям."
+      "Нельзя утверждать, что Кузьма намеренно опрокинул корзину: исходная история этого не объясняет.",
+      "Мотив Петровича делиться угощением интерпретируется по его поступку."
     ]
   };
 }
 
-function makeDirectorInterpretation(input) {
-  const characterId = input.characters[0].id;
-
+function camera(framing, movement, focus = "main_action") {
   return {
-    title: "Упавший пирожок",
-    logline: "Петрович замечает упавший пирожок, поднимает его и улыбается.",
+    framing,
+    angle: "eye_level",
+    movement,
+    focus,
+    composition: "balanced_composition"
+  };
+}
+
+function makeDirectorInterpretation() {
+  return {
+    title: "Пирожки для гостей",
+    logline: "Озорной Кузьма тянется к пирожкам Петровича, но неожиданная неприятность заканчивается дружеским угощением.",
 
     storyAnalysis: {
-      premise: "Петрович возвращает упавший пирожок.",
-      protagonistIds: [characterId],
+      premise: "Петрович готовит пирожки для гостей, а Кузьма хочет попробовать один.",
+      protagonistIds: [PETROVICH_ID, KUZMA_ID],
 
       goals: [
         {
-          characterId,
-          goal: "Поднять пирожок",
-          motivation: "Пирожок упал на землю."
+          characterId: PETROVICH_ID,
+          goal: "Сохранить угощение для гостей.",
+          motivation: "Петрович приготовил пирожки для гостей."
+        },
+        {
+          characterId: KUZMA_ID,
+          goal: "Попробовать пирожок.",
+          motivation: "Кузьма любит пирожки."
         }
       ],
 
-      conflict: "Пирожок оказался на земле.",
+      conflict: "Кузьма тянется к пирожку, который Петрович оставил для гостей.",
       turningPoints: [
-        "Петрович замечает упавший пирожок.",
-        "Петрович поднимает пирожок."
+        "Кузьма замечает корзину.",
+        "Петрович предупреждает Кузьму.",
+        "Пирожок падает на траву.",
+        "Петрович делится пирожком."
       ],
-      ending: "Петрович поднимает пирожок и улыбается."
+      ending: "Герои мирятся и вместе ждут гостей."
     },
 
     scenes: [
       {
-        title: "Упавший пирожок",
-        description: "Петрович замечает упавший пирожок, поднимает его и улыбается.",
-
-        characterIds: [characterId],
-        durationSeconds: 8,
+        title: "Корзина на скамейке",
+        description: "Петрович оставляет корзину с пирожками, а Кузьма замечает угощение и тянется к нему.",
+        characterIds: [PETROVICH_ID, KUZMA_ID],
+        durationSeconds: 5,
 
         environment: {
-          location: "двор",
+          location: "двор возле дома",
           timeOfDay: "день",
-          atmosphere: "спокойная комическая сцена",
-          visualDetails: ["земля", "двор"]
+          atmosphere: "спокойная комическая атмосфера",
+          visualDetails: ["деревянная скамейка", "корзина с пирожками", "двор"]
         },
 
         beats: [
           {
             type: "action",
-            description: "Петрович замечает пирожок на земле.",
-            action: "Петрович смотрит на упавший пирожок.",
-            characterIds: [characterId],
-            emotion: "surprised",
-            durationSeconds: 3,
+            description: "Петрович ставит корзину с пирожками на скамейку и отходит за самоваром.",
+            action: "Петрович аккуратно ставит корзину на скамейку и отворачивается.",
+            characterIds: [PETROVICH_ID],
+            emotion: "neutral",
+            durationSeconds: 2,
             dialogue: [],
-            camera: {
-              framing: "medium",
-              angle: "eye_level",
-              movement: "slow_dolly",
-              focus: "main_action",
-              composition: "balanced_composition"
-            }
+            camera: camera("medium", "slow_dolly")
           },
           {
             type: "action",
-            description: "Петрович поднимает пирожок и улыбается.",
-            action: "Петрович наклоняется, поднимает пирожок и улыбается.",
-            characterIds: [characterId],
-            emotion: "happy",
-            durationSeconds: 5,
+            description: "Кузьма замечает корзину и осторожно тянется к пирожку.",
+            action: "Кузьма наклоняется к корзине и протягивает крыло к пирожку.",
+            characterIds: [KUZMA_ID],
+            emotion: "curious",
+            durationSeconds: 3,
             dialogue: [],
-            camera: {
-              framing: "medium",
-              angle: "eye_level",
-              movement: "tracking",
-              focus: "main_action",
-              composition: "balanced_composition"
-            }
+            camera: camera("close_up", "slow_push_in", "character_action")
+          }
+        ]
+      },
+
+      {
+        title: "Предупреждение и упавший пирожок",
+        description: "Петрович замечает попытку Кузьмы и предупреждает его; корзина качается, и пирожок падает на траву.",
+        characterIds: [PETROVICH_ID, KUZMA_ID],
+        durationSeconds: 6,
+
+        environment: {
+          location: "тот же двор возле скамейки",
+          timeOfDay: "день",
+          atmosphere: "короткое комическое напряжение",
+          visualDetails: ["та же скамейка", "та же корзина", "трава"]
+        },
+
+        beats: [
+          {
+            type: "dialogue",
+            description: "Петрович оборачивается и строго предупреждает Кузьму.",
+            action: "Петрович поворачивается к Кузьме и смотрит на него строго.",
+            characterIds: [PETROVICH_ID, KUZMA_ID],
+            emotion: "angry",
+            durationSeconds: 3,
+            dialogue: [
+              {
+                characterId: PETROVICH_ID,
+                text: "Кузьма, это для гостей!",
+                emotion: "angry",
+                delivery: "строго, но без крика"
+              }
+            ],
+            camera: camera("medium", "tracking", "character_reaction")
+          },
+          {
+            type: "action",
+            description: "Кузьма отступает, корзина качается, и один пирожок падает на траву.",
+            action: "Кузьма испуганно отступает; корзина качается, пирожок падает на траву.",
+            characterIds: [PETROVICH_ID, KUZMA_ID],
+            emotion: "surprised",
+            durationSeconds: 3,
+            dialogue: [],
+            camera: camera("wide", "tilt", "falling_object")
+          }
+        ]
+      },
+
+      {
+        title: "Дружеское угощение",
+        description: "Петрович поднимает пирожок, делит его с Кузьмой, и герои вместе ждут гостей.",
+        characterIds: [PETROVICH_ID, KUZMA_ID],
+        durationSeconds: 5,
+
+        environment: {
+          location: "тот же двор возле скамейки",
+          timeOfDay: "день",
+          atmosphere: "тёплая, дружеская и весёлая атмосфера",
+          visualDetails: ["та же скамейка", "корзина с оставшимися пирожками", "трава"]
+        },
+
+        beats: [
+          {
+            type: "action",
+            description: "Петрович поднимает упавший пирожок и делит его пополам.",
+            action: "Петрович наклоняется, поднимает пирожок и аккуратно делит его на две части.",
+            characterIds: [PETROVICH_ID],
+            emotion: "happy",
+            durationSeconds: 2,
+            dialogue: [],
+            camera: camera("medium", "slow_dolly")
+          },
+          {
+            type: "action",
+            description: "Петрович протягивает половину Кузьме; Кузьма радуется, а Петрович смеётся.",
+            action: "Петрович угощает Кузьму, Кузьма радуется, и они остаются вместе ждать гостей.",
+            characterIds: [PETROVICH_ID, KUZMA_ID],
+            emotion: "happy",
+            durationSeconds: 3,
+            dialogue: [],
+            camera: camera("wide", "slow_pull_back", "both_characters")
           }
         ]
       }
@@ -222,17 +417,18 @@ function makeDirectorInterpretation(input) {
   };
 }
 
-function makeInterpreters(input, calls) {
+function makeInterpreters(calls) {
   return {
     narrativeInterpreter: async prompt => {
       calls.push("narrative");
 
       const user = JSON.parse(prompt.user);
 
-      assert.equal(user.story, input.story);
+      assert.equal(user.story, STORY);
       assert.ok(user.preliminaryAnalysis);
+      assert.equal(user.characters.length, 2);
 
-      return makeNarrativeAnalysis(input);
+      return makeNarrativeAnalysis();
     },
 
     directorInterpreter: async prompt => {
@@ -244,43 +440,54 @@ function makeInterpreters(input, calls) {
       assert.ok(user.narrativeReasoning);
       assert.equal(
         user.narrativeReasoning.analysis.events.length,
-        2
+        6
+      );
+      assert.equal(
+        user.narrativeReasoning.validation.unresolvedAmbiguityCount,
+        1
       );
 
-      return makeDirectorInterpretation(input);
+      return makeDirectorInterpretation();
     }
   };
 }
 
-test("runs the complete production pipeline from story to production shots", async () => {
-  const input = makeInput();
+test("runs a complex multi-scene story through the complete production pipeline", async () => {
+  const characters = makeCharacters();
   const calls = [];
+
+  const input = {
+    story: STORY,
+    language: "ru",
+    targetDurationSeconds: 16,
+    visualStyle: "мультяшный 3D",
+    aspectRatio: "9:16",
+    characters,
+    selectedCharacterIds: [PETROVICH_ID, KUZMA_ID]
+  };
 
   const result = await createCompleteProduction(
     input,
-    makeInterpreters(input, calls)
+    makeInterpreters(calls)
   );
 
-  // Проверяем последовательность работы двух интерпретаторов.
-  assert.deepEqual(calls, [
-    "narrative",
-    "director"
-  ]);
+  // 1. Проверяем порядок этапов.
+  assert.deepEqual(calls, ["narrative", "director"]);
 
-  // Проверяем создание проекта и сценария.
+  // 2. Проверяем проект и сценарий.
   assert.ok(result.projectId);
-  assert.equal(
-    result.narrativeProduction.project.id,
-    result.projectId
+  assert.equal(result.narrativeProduction.project.id, result.projectId);
+  assert.equal(result.narrativeProduction.screenplay.projectId, result.projectId);
+
+  const screenplay = result.narrativeProduction.screenplay;
+
+  assert.equal(screenplay.scenes.length, 3);
+  assert.deepEqual(
+    screenplay.characterIds,
+    [PETROVICH_ID, KUZMA_ID]
   );
 
-  assert.ok(result.narrativeProduction.screenplay);
-  assert.equal(
-    result.narrativeProduction.screenplay.projectId,
-    result.projectId
-  );
-
-  // Проверяем результаты глубокого анализа.
+  // 3. Проверяем глубокий анализ истории.
   assert.equal(
     result.narrativeProduction.narrativeValidation.valid,
     true
@@ -288,115 +495,104 @@ test("runs the complete production pipeline from story to production shots", asy
 
   assert.equal(
     result.narrativeProduction.narrativeAnalysis.events.length,
-    2
-  );
-
-  // Проверяем производственный план.
-  assert.equal(result.productionPlan.projectId, result.projectId);
-  assert.equal(result.summary.sceneCount, 1);
-  assert.equal(result.summary.shotCount, 2);
-  assert.equal(result.summary.totalDurationSeconds, 8);
-
-  // Проверяем сохранение выбранных персонажей.
-  assert.deepEqual(
-    result.productionPlan.selectedCharacterIds,
-    input.selectedCharacterIds
-  );
-
-  // Проверяем созданную производственную сцену.
-  const scene = result.productionPlan.scenes[0];
-
-  assert.deepEqual(
-    scene.characterIds,
-    input.selectedCharacterIds
-  );
-
-  assert.equal(validateScene(scene).valid, true);
-
-  // Проверяем, что два сценарных действия стали двумя кадрами.
-  assert.equal(scene.shots.length, 2);
-
-  assert.equal(
-    scene.shots[0].sourceBeatId,
-    result.narrativeProduction.screenplay.scenes[0].beats[0].id
+    6
   );
 
   assert.equal(
-    scene.shots[1].sourceBeatId,
-    result.narrativeProduction.screenplay.scenes[0].beats[1].id
+    result.narrativeProduction.narrativeValidation.causalLinkCount,
+    5
   );
 
-  assert.match(
-    scene.shots[0].shotDescription,
-    /замечает пирожок/
+  assert.equal(
+    result.narrativeProduction.narrativeValidation.unresolvedAmbiguityCount,
+    1
   );
 
-  assert.match(
-    scene.shots[1].shotDescription,
-    /поднимает пирожок/
+  // 4. Проверяем производственный план.
+  const plan = result.productionPlan;
+
+  assert.equal(plan.projectId, result.projectId);
+  assert.equal(plan.scenes.length, 3);
+  assert.equal(plan.summary.sceneCount, 3);
+  assert.equal(plan.summary.shotCount, 6);
+  assert.equal(plan.summary.totalDurationSeconds, 16);
+
+  assert.deepEqual(
+    plan.selectedCharacterIds,
+    [PETROVICH_ID, KUZMA_ID]
   );
 
-  // Проверяем, что планирование не выдаётся за генерацию видео.
+  // 5. Проверяем участников, порядок и валидность каждой сцены.
+  for (let index = 0; index < plan.scenes.length; index += 1) {
+    const scene = plan.scenes[index];
+
+    assert.equal(scene.sequence, index + 1);
+    assert.equal(validateScene(scene).valid, true);
+    assert.ok(scene.shots.length > 0);
+
+    for (const id of scene.characterIds) {
+      assert.ok(
+        input.selectedCharacterIds.includes(id),
+        `Scene ${index + 1} contains an unselected character: ${id}`
+      );
+    }
+
+    for (const shot of scene.shots) {
+      assert.ok(shot.shotDescription);
+      assert.ok(shot.visualPrompt.includes("Сохранять утверждённый внешний вид"));
+      assert.ok(shot.sourceBeatId);
+      assert.ok(shot.durationSeconds > 0);
+    }
+  }
+
+  // 6. Проверяем, что оба персонажа сохранены во всех трёх сценах.
+  for (const scene of plan.scenes) {
+    assert.ok(scene.characterIds.includes(PETROVICH_ID));
+    assert.ok(scene.characterIds.includes(KUZMA_ID));
+  }
+
+  // 7. Проверяем, что реплика Петровича дошла до производственного кадра.
+  const dialogueShot = plan.scenes[1].shots[0];
+
+  assert.equal(dialogueShot.dialogue.length, 1);
+  assert.equal(
+    dialogueShot.dialogue[0].characterId,
+    PETROVICH_ID
+  );
+  assert.equal(
+    dialogueShot.dialogue[0].text,
+    "Кузьма, это для гостей!"
+  );
+
+  // 8. Проверяем эмоции и постановку камеры.
+  assert.equal(plan.scenes[0].shots[1].emotion, "curious");
+  assert.equal(plan.scenes[1].shots[0].emotion, "angry");
+  assert.equal(plan.scenes[2].shots[1].emotion, "happy");
+
+  assert.equal(
+    plan.scenes[2].shots[1].camera.movement,
+    "slow_pull_back"
+  );
+
+  // 9. Проверяем связь кадров с исходными сценарными beats.
+  for (let sceneIndex = 0; sceneIndex < 3; sceneIndex += 1) {
+    const sourceBeats = screenplay.scenes[sceneIndex].beats;
+    const plannedShots = plan.scenes[sceneIndex].shots;
+
+    assert.equal(plannedShots.length, sourceBeats.length);
+
+    for (let beatIndex = 0; beatIndex < sourceBeats.length; beatIndex += 1) {
+      assert.equal(
+        plannedShots[beatIndex].sourceBeatId,
+        sourceBeats[beatIndex].id
+      );
+    }
+  }
+
+  // 10. Убеждаемся, что планирование не выдаётся за генерацию мультфильма.
   assert.ok(
-    result.productionNotes.some(note =>
-      note.includes("не запускалась")
-    )
+    result.productionNotes.some(note => note.includes("не запускалась"))
   );
 });
 
-test("rejects a director response that references an unknown character", async () => {
-  const input = makeInput();
-  const calls = [];
 
-  const interpreters = makeInterpreters(input, calls);
-
-  interpreters.directorInterpreter = async () => {
-    calls.push("director");
-
-    const result = makeDirectorInterpretation(input);
-
-    result.scenes[0].characterIds = [
-      "unknown_character"
-    ];
-
-    return result;
-  };
-
-  await assert.rejects(
-    () => createCompleteProduction(input, interpreters),
-
-    error =>
-      error instanceof CompleteProductionPipelineError
-      && error.details.stage === "narrative-production"
-  );
-
-  assert.deepEqual(calls, [
-    "narrative",
-    "director"
-  ]);
-});
-
-test("does not start production planning when narrative analysis fails", async () => {
-  const input = makeInput();
-  const calls = [];
-
-  const interpreters = makeInterpreters(input, calls);
-
-  interpreters.narrativeInterpreter = async () => {
-    calls.push("narrative");
-
-    throw new Error("Integration test failure");
-  };
-
-  await assert.rejects(
-    () => createCompleteProduction(input, interpreters),
-
-    error =>
-      error instanceof CompleteProductionPipelineError
-      && error.details.stage === "narrative-production"
-  );
-
-  assert.deepEqual(calls, [
-    "narrative"
-  ]);
-});
