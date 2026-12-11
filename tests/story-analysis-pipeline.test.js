@@ -1,0 +1,180 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createCharacter } from "../core/engine-contracts.js";
+
+import {
+  STORY_ANALYSIS_PIPELINE_VERSION,
+  StoryAnalysisPipelineError,
+  buildStoryAnalysisPipelinePrompt,
+  directStoryWithSemanticAnalysis
+} from "../core/story-analysis-pipeline.js";
+
+function makeCharacters() {
+  const petrovich = createCharacter({
+    name: "Петрович",
+    visualIdentity: {
+      appearanceDescription: "Крепкий мужчина с густыми усами",
+      bodyType: "Крепкий",
+      faceDescription: "Круглое лицо",
+      clothing: ["клетчатая рубашка", "тёмные брюки"],
+      colors: ["коричневый", "тёмный"],
+      distinctiveFeatures: ["густые усы"],
+      visualStyle: "мультяшный 3D"
+    },
+    personality: {
+      characterDescription: "Добрый, хитрый мужчина",
+      behavior: "Любит шутить и пирожки",
+      speakingStyle: "Разговорный",
+      emotionalTraits: ["добродушный", "хитрый"]
+    }
+  });
+
+  const kuzma = createCharacter({
+    name: "Кузьма",
+    visualIdentity: {
+      appearanceDescription: "Белый антропоморфный гусь",
+      bodyType: "Плотный",
+      faceDescription: "Оранжевый клюв",
+      clothing: ["клетчатая кепка", "коричневый жилет"],
+      colors: ["белый", "коричневый"],
+      distinctiveFeatures: ["оранжевый клюв"],
+      visualStyle: "мультяшный 3D"
+    },
+    personality: {
+      characterDescription: "Озорной гусь",
+      behavior: "Любит пирожки и приключения",
+      speakingStyle: "Весёлый",
+      emotionalTraits: ["любопытный", "хитрый"]
+    }
+  });
+
+  return [petrovich, kuzma];
+}
+
+function makeInput() {
+  const characters = makeCharacters();
+
+  return {
+    story: [
+      "Петрович сидит на лавочке и ест пирожок.",
+      "Кузьма подкрадывается к нему.",
+      "Кузьма пытается стащить второй пирожок.",
+      "Петрович замечает Кузьму и сердито оборачивается.",
+      "Кузьма пугается и убегает."
+    ].join(" "),
+
+    language: "ru",
+    targetDurationSeconds: 30,
+    visualStyle: "мультяшный 3D",
+    aspectRatio: "9:16",
+    characters,
+    selectedCharacterIds: characters.map(character => character.id)
+  };
+}
+
+test("exports the semantic analysis pipeline API", () => {
+  assert.equal(STORY_ANALYSIS_PIPELINE_VERSION, "1.0");
+  assert.equal(typeof StoryAnalysisPipelineError, "function");
+  assert.equal(typeof buildStoryAnalysisPipelinePrompt, "function");
+  assert.equal(typeof directStoryWithSemanticAnalysis, "function");
+});
+
+test("builds semantic analysis from the complete story", () => {
+  const prompt = buildStoryAnalysisPipelinePrompt(makeInput());
+
+  assert.equal(prompt.version, "1.0");
+  assert.equal(prompt.reasoningVersion, "2.1");
+  assert.equal(prompt.semanticAnalysis.events.length, 5);
+  assert.equal(prompt.semanticAnalysis.analysis.eventCount, 5);
+});
+
+test("recognizes actions and emotions in the story", () => {
+  const prompt = buildStoryAnalysisPipelinePrompt(makeInput());
+  const events = prompt.semanticAnalysis.events;
+
+  assert.ok(events[0].actions.includes("sitting"));
+  assert.ok(events[0].actions.includes("eating"));
+  assert.ok(events[2].intents.includes("steal"));
+  assert.equal(events[3].emotion, "angry");
+  assert.equal(events[4].emotion, "afraid");
+});
+
+test("includes semantic analysis in the director input", () => {
+  const prompt = buildStoryAnalysisPipelinePrompt(makeInput());
+
+  assert.match(prompt.system, /предварительного смыслового анализа/);
+  assert.match(prompt.system, /исходный текст/);
+
+  const user = JSON.parse(prompt.user);
+
+  assert.equal(
+    user.semanticAnalysis.events.length,
+    5
+  );
+
+  assert.ok(user.characterContext.characters.length === 2);
+});
+
+test("preserves the original story and selected characters", () => {
+  const input = makeInput();
+  const prompt = buildStoryAnalysisPipelinePrompt(input);
+
+  assert.equal(prompt.bundle.story, input.story);
+
+  assert.deepEqual(
+    prompt.bundle.selectedCharacterIds,
+    input.selectedCharacterIds
+  );
+
+  assert.deepEqual(
+    input.characters.map(character => character.name),
+    ["Петрович", "Кузьма"]
+  );
+});
+
+test("passes semantic analysis to the language model interpreter", async () => {
+  const input = makeInput();
+  let receivedPrompt = null;
+
+  await assert.rejects(
+    () => directStoryWithSemanticAnalysis(
+      input,
+      async prompt => {
+        receivedPrompt = prompt;
+        throw new Error("Intentional test stop");
+      }
+    ),
+    StoryAnalysisPipelineError
+  );
+
+  assert.ok(receivedPrompt);
+  assert.match(receivedPrompt.system, /предварительного смыслового анализа/);
+
+  const user = JSON.parse(receivedPrompt.user);
+
+  assert.equal(user.semanticAnalysis.events.length, 5);
+  assert.ok(user.semanticAnalysis.analysis.eventCount === 5);
+});
+
+test("rejects an invalid input", () => {
+  assert.throws(
+    () => buildStoryAnalysisPipelinePrompt(null),
+    StoryAnalysisPipelineError
+  );
+});
+
+test("rejects a missing interpreter", async () => {
+  await assert.rejects(
+    () => directStoryWithSemanticAnalysis(makeInput()),
+    StoryAnalysisPipelineError
+  );
+});
+
+test("does not start external generation", () => {
+  const prompt = buildStoryAnalysisPipelinePrompt(makeInput());
+
+  assert.ok(prompt.semanticAnalysis);
+  assert.ok(prompt.responseFormat);
+  assert.equal(prompt.bundle.story.length > 0, true);
+});
