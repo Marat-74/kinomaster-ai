@@ -1,13 +1,13 @@
 
 import {
   directStoryWithSemanticAnalysis,
+  buildStoryAnalysisPipelinePrompt,
   StoryAnalysisPipelineError
 } from "./story-analysis-pipeline.js";
 
 import {
   reasonAboutNarrative,
-  NARRATIVE_REASONING_VERSION,
-  NarrativeReasoningError
+  NARRATIVE_REASONING_VERSION
 } from "./narrative-reasoning.js";
 
 export const NARRATIVE_PRODUCTION_PIPELINE_VERSION = "1.0";
@@ -74,18 +74,15 @@ function describeError(error) {
       : String(error),
     code: error?.code ?? null,
     component: error?.component ?? null,
-    details: error?.details ?? null,
-    stack: error instanceof Error
-      ? error.stack ?? null
-      : null
+    details: error?.details ?? null
   };
 }
 
-function wrapError(message, error) {
+function wrapError(message, error, stage) {
   return new NarrativeProductionPipelineError(
     message,
     {
-      stage: "narrative-reasoning",
+      stage,
       cause: describeError(error),
       originalCode: error?.code ?? null
     }
@@ -95,13 +92,12 @@ function wrapError(message, error) {
 /**
  * Единый конвейер подготовки мультфильма:
  *
- * 1. Предварительный смысловой анализ истории.
+ * 1. Предварительный смысловой анализ.
  * 2. Глубокий драматургический анализ.
- * 3. Передача обоих анализов ИИ-режиссёру.
- * 4. Получение проверенного структурированного сценария.
+ * 3. Передача анализов ИИ-режиссёру.
+ * 4. Получение структурированного сценария.
  *
  * Все языковые модели подключаются через interpreter-функции.
- * Конкретный поставщик ИИ здесь не выбирается.
  * Внешняя генерация изображений, видео и звука не запускается.
  */
 export async function createNarrativeProduction(
@@ -120,20 +116,43 @@ export async function createNarrativeProduction(
     "directorInterpreter"
   );
 
+  // ЭТАП 1. Предварительный смысловой анализ.
+  let preliminaryAnalysis;
+
+  try {
+    const preliminaryPrompt =
+      buildStoryAnalysisPipelinePrompt(input);
+
+    preliminaryAnalysis =
+      preliminaryPrompt.semanticAnalysis;
+  } catch (error) {
+    throw wrapError(
+      "Preliminary semantic analysis failed",
+      error,
+      "preliminary-analysis"
+    );
+  }
+
+  // ЭТАП 2. Глубокий драматургический анализ.
   let narrativeResult;
 
   try {
     narrativeResult = await reasonAboutNarrative(
-      input,
+      {
+        ...input,
+        preliminaryAnalysis
+      },
       interpreters.narrativeInterpreter
     );
   } catch (error) {
     throw wrapError(
       "Deep narrative reasoning failed",
-      error
+      error,
+      "narrative-reasoning"
     );
   }
 
+  // ЭТАП 3. Передача анализов режиссёру.
   let directingResult;
 
   try {
@@ -145,12 +164,10 @@ export async function createNarrativeProduction(
         try {
           directorUser = JSON.parse(directorPrompt.user);
         } catch (error) {
-          throw new NarrativeProductionPipelineError(
+          throw wrapError(
             "Could not read the director input bundle",
-            {
-              stage: "director-input",
-              cause: describeError(error)
-            }
+            error,
+            "director-input"
           );
         }
 
@@ -159,7 +176,7 @@ export async function createNarrativeProduction(
             directorPrompt.system,
             "",
             "ГЛУБОКИЙ ДРАМАТУРГИЧЕСКИЙ АНАЛИЗ:",
-            "Используй следующий проверенный анализ как дополнительный источник понимания истории.",
+            "Используй проверенный анализ как дополнительный источник понимания истории.",
             "Не считай предположения установленными фактами.",
             "Если анализ противоречит исходному тексту, приоритет имеет исходный текст.",
             "Не добавляй события, отсутствующие в исходной истории."
@@ -177,18 +194,14 @@ export async function createNarrativeProduction(
       }
     );
   } catch (error) {
-    throw new NarrativeProductionPipelineError(
+    throw wrapError(
       "Semantic analysis and directing failed",
-      {
-        stage: "directing",
-        cause: describeError(error),
-        originalCode: error?.code ?? null,
-        isStoryAnalysisError:
-          error instanceof StoryAnalysisPipelineError
-      }
+      error,
+      "directing"
     );
   }
 
+  // ЭТАП 4. Проверка результата режиссёра.
   if (
     !isObject(directingResult)
     || !isObject(directingResult.screenplay)
@@ -235,6 +248,7 @@ export async function createNarrativeProduction(
 
     productionNotes: [
       "Предварительный смысловой анализ выполнен.",
+      "Его результаты переданы глубокому анализатору.",
       "Глубокий драматургический анализ выполнен и проверен.",
       "Оба анализа переданы ИИ-режиссёру.",
       "Сценарий создан через существующий Story Director.",
@@ -245,3 +259,4 @@ export async function createNarrativeProduction(
     ]
   };
 }
+
