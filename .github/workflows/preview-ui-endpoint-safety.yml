@@ -15,6 +15,9 @@ on:
       - v2-foundation
     paths:
       - "index.html"
+      - "public/index.html"
+      - "wrangler.jsonc"
+      - "tests/preview-static-ui.test.js"
       - "tests/preview-ui-endpoint.test.js"
       - ".github/workflows/preview-ui-endpoint-safety.yml"
 permissions:
