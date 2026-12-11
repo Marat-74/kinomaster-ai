@@ -348,3 +348,62 @@ test("does not modify original character records", () => {
   );
 });
 
+
+
+test("preserves character acting, Russian dialogue and camera direction in the screenplay", async () => {
+  const input = makeInput();
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+
+  interpretation.scenes[0].beats[0].dialogue = [
+    {
+      characterId: petrovich.id,
+      text: "Кузьма, я всё вижу!",
+      emotion: "angry",
+      delivery: "строго, но по-доброму"
+    }
+  ];
+  interpretation.scenes[0].beats[0].camera = {
+    framing: "close_up",
+    angle: "eye_level",
+    movement: "static",
+    focus: "petrovich",
+    composition: "Петрович и его реакция в центре кадра"
+  };
+
+  interpretation.scenes[0].beats[1].dialogue = [
+    {
+      characterId: kuzma.id,
+      text: "Я только посмотреть хотел!",
+      emotion: "surprised",
+      delivery: "быстро и испуганно"
+    }
+  ];
+  interpretation.scenes[0].beats[1].camera = {
+    framing: "medium",
+    angle: "eye_level",
+    movement: "tracking",
+    focus: "kuzma",
+    composition: "Кузьма убегает вправо, Петрович остаётся на заднем плане"
+  };
+
+  const result = await directLibraryStory(
+    input,
+    async () => interpretation
+  );
+
+  const beats = result.screenplay.scenes[0].beats;
+
+  assert.deepEqual(
+    result.screenplay.characterIds,
+    [petrovich.id, kuzma.id]
+  );
+  assert.equal(beats[0].dialogue[0].characterId, petrovich.id);
+  assert.equal(beats[0].dialogue[0].text, "Кузьма, я всё вижу!");
+  assert.equal(beats[0].camera.framing, "close_up");
+  assert.equal(beats[0].camera.focus, "petrovich");
+  assert.equal(beats[1].dialogue[0].characterId, kuzma.id);
+  assert.equal(beats[1].dialogue[0].text, "Я только посмотреть хотел!");
+  assert.equal(beats[1].camera.movement, "tracking");
+  assert.equal(beats[1].camera.focus, "kuzma");
+});
