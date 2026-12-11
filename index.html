@@ -178,6 +178,9 @@ $('directStory').onclick=async()=>{
  if(!Number.isFinite(duration)||duration<15||duration>900){status.textContent='Длительность должна быть от 15 до 900 секунд.';return;}
  const characters=chosen.map(c=>({
   id:String(c.id),
+  schemaVersion:'1.0',
+  createdAt:new Date().toISOString(),
+  updatedAt:new Date().toISOString(),
   name:String(c.name),
   visualIdentity:{
    appearanceDescription:String(c.appearance||''),
