@@ -1,4 +1,4 @@
-export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.0";
+export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.1";
 
 export class WorkersAIStoryInterpreterError extends Error {
   constructor(message, details = {}) {
@@ -45,13 +45,21 @@ function extractContent(result) {
   );
 }
 
+function getErrorMessage(error) {
+  if (error instanceof Error && error.message) return error.message;
+
+  if (typeof error === "string") return error;
+
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+}
+
 /**
  * Creates a provider adapter for the native Cloudflare Workers AI binding.
- *
  * The binding is supplied by the Worker runtime as env.AI.
- * No API key or external account secret is needed in application code.
- *
- * No inference request is made until the returned interpreter is called.
  */
 export function createWorkersAIStoryInterpreter(options = {}) {
   const {
@@ -79,25 +87,29 @@ export function createWorkersAIStoryInterpreter(options = {}) {
           { role: "system", content: prompt.system },
           { role: "user", content: prompt.user }
         ],
-        response_format: prompt.responseFormat || { type: "json_object" },
+        // The director's responseFormat is an example object, not JSON Schema.
+        // Use the model's supported JSON-object mode instead.
+        response_format: { type: "json_object" },
         max_completion_tokens: 8192,
         temperature: 0.7,
         reasoning_effort: "low"
       });
     } catch (error) {
+      const cause = getErrorMessage(error);
       throw new WorkersAIStoryInterpreterError(
-        "Cloudflare Workers AI request failed",
+        `Cloudflare Workers AI request failed: ${cause}`,
         {
           retryable: true,
-          cause: error instanceof Error ? error.message : String(error)
+          cause
         }
       );
     }
 
     if (result?.success === false) {
+      const cause = getErrorMessage(result.error || result);
       throw new WorkersAIStoryInterpreterError(
-        "Cloudflare Workers AI reported an unsuccessful inference",
-        { retryable: true, result }
+        `Cloudflare Workers AI reported an unsuccessful inference: ${cause}`,
+        { retryable: true, cause }
       );
     }
 
