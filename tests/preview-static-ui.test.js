@@ -9,8 +9,8 @@ test("isolated Preview serves the test UI as static assets", async () => {
   const config = JSON.parse(configText);
 
   assert.equal(publicHtml, rootHtml, "published Preview page must match the tested branch UI");
-  assert.ok(publicHtml.includes("const STORY_WORKER_URL='https://preview-secret-check-kinomaster-ai.mar1k-b07.workers.dev';"));
-  assert.ok(!publicHtml.includes("const STORY_WORKER_URL='https://kinomaster-ai.mar1k-b07.workers.dev';"));
+  assert.ok(publicHtml.includes("const STORY_WORKER_URL='https://preview-secret-check-kinomaster-ai.mar1ik-b07.workers.dev';"));
+  assert.ok(!publicHtml.includes("const STORY_WORKER_URL='https://kinomaster-ai.mar1ik-b07.workers.dev';"));
   assert.ok(publicHtml.includes("'X-KinoMaster-Key':accessKey"));
   assert.equal(config.assets.directory, "./public");
   assert.deepEqual(config.assets.run_worker_first, ["/api/*"]);
