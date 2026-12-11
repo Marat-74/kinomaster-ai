@@ -1,0 +1,27 @@
+name: Preview UI endpoint safety
+on:
+  push:
+    branches:
+      - preview-secret-check
+    paths:
+      - "index.html"
+      - "tests/preview-ui-endpoint.test.js"
+      - ".github/workflows/preview-ui-endpoint-safety.yml"
+  pull_request:
+    branches:
+      - v2-foundation
+    paths:
+      - "index.html"
+      - "tests/preview-ui-endpoint.test.js"
+      - ".github/workflows/preview-ui-endpoint-safety.yml"
+permissions:
+  contents: read
+jobs:
+  preview-ui-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/preview-ui-endpoint.test.js
