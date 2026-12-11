@@ -1,4 +1,5 @@
 
+// Story generation uses a provider-neutral adapter; Cloudflare remains the configured default.
 import { directLibraryStory } from "./core/library-driven-director.js";
 import { createStoryInterpreterProviderFromEnv } from "./core/story-interpreter-provider.js";
 
