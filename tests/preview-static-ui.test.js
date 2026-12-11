@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("isolated Preview serves the test UI as static assets", async () => {
+  const rootHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const configText = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  const config = JSON.parse(configText);
+
+  assert.equal(publicHtml, rootHtml, "published Preview page must match the tested branch UI");
+  assert.match(publicHtml, /const STORY_WORKER_URL='https:\/\/preview-secret-check-kinomaster-ai\.mar1k-b07\.workers\.dev';/);
+  assert.doesNotMatch(publicHtml, /const STORY_WORKER_URL='https:\/\/kinomaster-ai\.mar1k-b07\.workers\.dev';/);
+  assert.match(publicHtml, /'X-KinoMaster-Key':accessKey/);
+  assert.equal(config.assets.directory, "./public");
+  assert.deepEqual(config.assets.run_worker_first, ["/api/*"]);
+});
