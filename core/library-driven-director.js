@@ -67,6 +67,12 @@ function deriveFallbackTitle(story) {
 function ensureScreenplayTitle(interpretation, story) {
   if (!isObject(interpretation)) return interpretation;
 
+  const sourceTitleLine = String(story ?? "").split(/\\r?\\n/).map(line => line.trim()).find(Boolean) || "";
+  if (/^название\\s*:/i.test(sourceTitleLine)) {
+    interpretation.title = cleanStoryTitle(story);
+    return interpretation;
+  }
+
   if (typeof interpretation.title !== "string" || !interpretation.title.trim()) {
     const alternateTitle = [
       interpretation.filmTitle,
@@ -192,7 +198,7 @@ function inferCamera(text, kind) {
     framing: "close_up", angle: "eye_level", movement: "static",
     focus: "speaking_character", composition: "single_character"
   };
-  if (/(беж|убега|петля|преслед|догон|выск|мч)/.test(value)) return {
+  if (/(беж|убега|петля|преслед|догон|выск|мч|скольз|падает|прыга|проскоч|несет|мчится)/.test(value)) return {
     framing: "wide", angle: "eye_level", movement: "tracking",
     focus: "moving_characters", composition: "directional_movement"
   };
@@ -200,7 +206,7 @@ function inferCamera(text, kind) {
     framing: "medium", angle: "eye_level", movement: "slow_push_in",
     focus: "character_reaction", composition: "reaction_focus"
   };
-  if (/(ловит|хват|протяг|прячет|берет|приносит)/.test(value)) return {
+  if (/(ловит|хват|протяг|прячет|берет|берет|приносит|обнима|тянется|показыва|достает|вытаскива)/.test(value)) return {
     framing: "medium", angle: "eye_level", movement: "dolly_in",
     focus: "character_interaction", composition: "balanced_two_shot"
   };
@@ -321,6 +327,118 @@ function ensureStoryAnalysis(interpretation, story, characters) {
 
 function getCharacterLabel(character) {
   return String(character?.name || "Персонаж").trim();
+}
+
+function storyCoverageTokens(value) {
+  const stop = new Set([
+    "это", "этот", "эта", "эти", "его", "ее", "ему", "него", "него",
+    "они", "она", "они", "когда", "после", "потом", "перед", "чтобы",
+    "который", "которая", "которые", "свой", "своя", "свои", "быть",
+    "был", "была", "были", "есть", "или", "что", "как", "так", "уже",
+    "весь", "все", "всех", "него", "него", "него", "него", "него",
+    "над", "под", "между", "возле", "около", "туда", "сюда", "затем"
+  ]);
+  return normalizeText(value)
+    .split(/\\s+/)
+    .map(token => token.replace(/(иями|ями|ами|ого|ему|ому|ыми|ими|ая|яя|ое|ее|ые|ие|ов|ев|ам|ям|ах|ях|ом|ем|ой|ей|ую|юю|а|я|ы|и|у|ю|е|о)$/i, ""))
+    .filter(token => token.length >= 3 && !stop.has(token));
+}
+
+function findStoryCoverageGaps(story, interpretation) {
+  const source = cleanStoryBody(story);
+  const sentences = source
+    .split(/(?<=[.!?…])\\s+|\\r?\\n+/)
+    .map(sentence => sentence.trim())
+    .filter(sentence => sentence.length >= 18)
+    .filter(sentence => !/^конец[.!…]*$/i.test(sentence));
+
+  const screenplayText = (interpretation.scenes || []).flatMap(scene => [
+    scene.title,
+    scene.description,
+    ...(scene.beats || []).flatMap(beat => [
+      beat.description,
+      beat.action,
+      ...(beat.dialogue || []).map(line => line.text)
+    ])
+  ]).filter(Boolean).join(" ");
+  const screenplayTokens = new Set(storyCoverageTokens(screenplayText));
+
+  return sentences.filter(sentence => {
+    const tokens = [...new Set(storyCoverageTokens(sentence))];
+    if (tokens.length < 2) return false;
+    const matched = tokens.filter(token => screenplayTokens.has(token)).length;
+    const required = tokens.length >= 7 ? 2 : 1;
+    return matched < required;
+  });
+}
+
+function normalizeScreenplayForProduction(interpretation, targetDurationSeconds) {
+  if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
+
+  for (const scene of interpretation.scenes) {
+    for (const beat of scene.beats || []) {
+      const lines = Array.isArray(beat.dialogue)
+        ? beat.dialogue.filter(line => isObject(line) && isText(line.text))
+        : [];
+      beat.dialogue = lines;
+
+      if (lines.length > 0) {
+        beat.type = "dialogue";
+      } else if (beat.type === "dialogue") {
+        beat.type = /(смотр|замеч|оборач|замира|кива|улыба|морга|реагир)/i.test(
+          String(beat.description || beat.action || "")
+        ) ? "reaction" : "action";
+      }
+
+      const cameraText = [
+        beat.description,
+        beat.action,
+        ...lines.map(line => line.text)
+      ].filter(Boolean).join(" ");
+      const inferred = inferCamera(cameraText, beat.type);
+      const current = isObject(beat.camera) ? beat.camera : {};
+      const currentIsStatic = !isText(current.movement) || current.movement === "static";
+      if (!isObject(beat.camera) || !isText(current.framing) || (currentIsStatic && inferred.movement !== "static")) {
+        beat.camera = { ...inferred, ...current };
+        if (currentIsStatic && inferred.movement !== "static") {
+          beat.camera.movement = inferred.movement;
+          beat.camera.framing = inferred.framing;
+          beat.camera.focus = inferred.focus;
+          beat.camera.composition = inferred.composition;
+        }
+      }
+    }
+  }
+
+  const requested = Number(targetDurationSeconds);
+  if (!Number.isFinite(requested) || requested <= 0 || !interpretation.scenes.length) return;
+
+  const round = value => Math.round(value * 100) / 100;
+  const sceneWeights = interpretation.scenes.map(scene =>
+    Math.max(0.1, Number(scene.durationSeconds) || 1)
+  );
+  const weightTotal = sceneWeights.reduce((sum, value) => sum + value, 0);
+  let allocated = 0;
+
+  interpretation.scenes.forEach((scene, sceneIndex) => {
+    const sceneDuration = sceneIndex === interpretation.scenes.length - 1
+      ? round(requested - allocated)
+      : round(requested * sceneWeights[sceneIndex] / weightTotal);
+    scene.durationSeconds = sceneDuration;
+    allocated = round(allocated + sceneDuration);
+
+    const beats = Array.isArray(scene.beats) ? scene.beats : [];
+    if (!beats.length) return;
+    const beatWeights = beats.map(beat => Math.max(0.1, Number(beat.durationSeconds) || 1));
+    const beatTotal = beatWeights.reduce((sum, value) => sum + value, 0);
+    let beatAllocated = 0;
+    beats.forEach((beat, beatIndex) => {
+      beat.durationSeconds = beatIndex === beats.length - 1
+        ? round(sceneDuration - beatAllocated)
+        : round(sceneDuration * beatWeights[beatIndex] / beatTotal);
+      beatAllocated = round(beatAllocated + beat.durationSeconds);
+    });
+  });
 }
 
 function ensureFallbackScenes(interpretation, story, characters, targetDurationSeconds) {
@@ -618,6 +736,7 @@ export async function directLibraryStory(input = {}, interpreter) {
           "Не объясняй исправления текстом. Верни только полный JSON по переданной схеме.",
           "Ошибки проверки:",
           lastError || "Предыдущий ответ не удалось разобрать как JSON.",
+          "Если указаны пропущенные события исходного сюжета, обязательно добавь их в правильное место хронологии отдельными действиями или сценами.",
           "Не пропускай обязательные поля, сцены, beats, реплики и ID персонажей."
         ].join("\n");
 
@@ -664,6 +783,19 @@ export async function directLibraryStory(input = {}, interpreter) {
         prompt.bundle.targetDurationSeconds
       );
 
+      const coverageGaps = findStoryCoverageGaps(prompt.bundle.story, interpretation);
+      if (coverageGaps.length) {
+        throw new LibraryDrivenDirectorError(
+          "Story coverage check found missing source events",
+          { missingEvents: coverageGaps.slice(0, 12) }
+        );
+      }
+
+      normalizeScreenplayForProduction(
+        interpretation,
+        prompt.bundle.targetDurationSeconds
+      );
+
       const screenplay = createStructuredScreenplay(
         screenplayInput,
         interpretation
@@ -678,6 +810,9 @@ export async function directLibraryStory(input = {}, interpreter) {
           "Контекст получен из библиотеки выбранных персонажей.",
           "Полные паспорта персонажей переданы языковой модели.",
           "Сценарий проверен на неизвестные ID персонажей.",
+          "Проверено покрытие ключевых событий исходного сюжета.",
+          "Хронометраж сцен и beats приведён к заданной длительности проекта.",
+          "Пустые диалоговые beats исправлены, постановка камеры уточнена по действиям.",
           ...(usedFallbackScenes
             ? ["Модель не вернула сцены; создана базовая раскадровка по исходному сюжету."]
             : []),
