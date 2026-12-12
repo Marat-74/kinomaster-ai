@@ -62,7 +62,8 @@ export class StoryJobDurableObject {
           updatedAt: job.updatedAt,
           result: job.result || null,
           error: job.error || null,
-          model: job.model || null
+          model: job.model || null,
+          provider: job.provider || null
         }
       });
     }
@@ -90,7 +91,8 @@ export class StoryJobDurableObject {
         status: "completed",
         createdAt: started.createdAt,
         updatedAt: new Date().toISOString(),
-        model: provider.model,
+        model: provider.lastUsedModel || provider.model,
+        provider: provider.lastUsedProvider || provider.provider,
         result: {
           project: result.project,
           screenplay: result.screenplay,
