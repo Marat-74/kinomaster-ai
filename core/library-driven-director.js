@@ -367,7 +367,7 @@ function findStoryCoverageGaps(story, interpretation) {
     const tokens = [...new Set(storyCoverageTokens(sentence))];
     if (tokens.length < 2) return false;
     const matched = tokens.filter(token => screenplayTokens.has(token)).length;
-    const required = tokens.length >= 7 ? 2 : 1;
+    const required = tokens.length >= 4 ? 2 : 1;
     return matched < required;
   });
 }
