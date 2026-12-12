@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.0");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.2");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
@@ -296,7 +296,7 @@ test("rejects unknown characters in the screenplay", async () => {
 
     error =>
       error instanceof LibraryDrivenDirectorError
-      && /invalid screenplay/.test(error.message)
+      && /valid screenplay/.test(error.message)
   );
 });
 
@@ -309,8 +309,27 @@ test("rejects malformed JSON from the interpreter", async () => {
 
     error =>
       error instanceof LibraryDrivenDirectorError
-      && /valid JSON/.test(error.message)
+      && /valid screenplay/.test(error.message)
   );
+});
+
+
+test("retries once when screenplay validation fails, then accepts the corrected JSON", async () => {
+  const input = makeInput();
+  let calls = 0;
+
+  const result = await directLibraryStory(input, async () => {
+    calls++;
+    if (calls === 1) {
+      const invalid = makeInterpretation(input);
+      invalid.scenes[0].characterIds.push("unknown_character");
+      return invalid;
+    }
+    return makeInterpretation(input);
+  });
+
+  assert.equal(calls, 2);
+  assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
 test("rejects missing interpreter", async () => {
