@@ -430,7 +430,7 @@ test("preserves character acting, Russian dialogue and camera direction in the s
 
 test("uses the source title, fixes empty dialogue beats, and enforces the requested runtime", async () => {
   const input = makeInput();
-  input.story = "Название: Гусь-беглец\\n\\nПетрович замечает Кузьму. Кузьма убегает.";
+  input.story = "Название: Гусь-беглец\n\nПетрович замечает Кузьму. Кузьма убегает.";
   input.targetDurationSeconds = 60;
   const interpretation = makeInterpretation(input);
   interpretation.title = "Gus'-беглец";
