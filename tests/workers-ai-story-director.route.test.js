@@ -169,8 +169,8 @@ test("story director route calls Workers AI and returns a validated screenplay",
   assert.equal(response.status, 200);
   assert.equal(data.ok, true);
   assert.equal(data.provider, "cloudflare-workers-ai");
-  assert.equal(data.model, "@cf/qwen/qwen3.8-27b");
-  assert.equal(capturedModel, "@cf/qwen/qwen3.8-27b");
+  assert.equal(data.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  assert.equal(capturedModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.equal(capturedMessages.length, 2);
   assert.match(capturedMessages[0].content, /паспорта выбранных персонажей/i);
   assert.match(capturedMessages[1].content, /густыми усами/);

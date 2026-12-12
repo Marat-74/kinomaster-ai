@@ -20,12 +20,12 @@ test("Cloudflare remains the default story AI provider", async () => {
   });
 
   assert.equal(provider.provider, "cloudflare-workers-ai");
-  assert.equal(provider.model, "@cf/qwen/qwen3.8-27b");
+  assert.equal(provider.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.equal(
     await provider.interpret({ system: "system", user: "user" }),
     '{"ok":true}'
   );
-  assert.equal(requestedModel, "@cf/qwen/qwen3.8-27b");
+  assert.equal(requestedModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
 });
 
 test("environment defaults to Cloudflare without changing existing settings", () => {

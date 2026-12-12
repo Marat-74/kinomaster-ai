@@ -29,6 +29,11 @@ function extractContent(result) {
     return content.trim();
   }
 
+  // JSON Mode may expose the parsed object directly instead of a text string.
+  if (content && typeof content === "object" && !Array.isArray(content)) {
+    return JSON.stringify(content);
+  }
+
   if (Array.isArray(content)) {
     const text = content
       .filter(item => item?.type === "text")
@@ -87,8 +92,7 @@ export function createWorkersAIStoryInterpreter(options = {}) {
           { role: "system", content: prompt.system },
           { role: "user", content: prompt.user }
         ],
-        // The director's responseFormat is an example object, not JSON Schema.
-        // JSON-object mode avoids the structured-schema timeout seen with this model.
+        // Use JSON Mode with a model listed by Cloudflare as supporting structured JSON output.
         response_format: { type: "json_object" },
         // Keep the response bounded so screenplay generation finishes reliably.
         max_completion_tokens: 4096,

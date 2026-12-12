@@ -31,7 +31,7 @@ test("sends director prompts through the native Workers AI binding", async () =>
     user: "Петрович встречает Кузьму."
   });
 
-  assert.equal(capturedModel, "@cf/qwen/qwen3.8-27b");
+  assert.equal(capturedModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.deepEqual(capturedInput.messages, [
     {
       role: "system",
