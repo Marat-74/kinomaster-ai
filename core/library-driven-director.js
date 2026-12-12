@@ -8,7 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.0";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.1";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -149,11 +149,44 @@ function parseInterpretation(value) {
     return value;
   }
 
+  const original = value.trim().replace(/^\uFEFF/, "");
+  const withoutThinking = original.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const withoutFence = withoutThinking
+    .replace(/^\`\`\`(?:json)?\s*/i, "")
+    .replace(/\s*\`\`\`\s*$/, "");
+  const start = withoutFence.indexOf("{");
+  const candidate = start >= 0 ? withoutFence.slice(start) : withoutFence;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let extracted = candidate;
+
+  for (let i = 0; i < candidate.length; i++) {
+    const char = candidate[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}") {
+      depth--;
+      if (depth === 0) {
+        extracted = candidate.slice(0, i + 1);
+        break;
+      }
+    }
+  }
+
   try {
-    return JSON.parse(value);
+    return JSON.parse(extracted);
   } catch {
     throw new LibraryDrivenDirectorError(
-      "The language model did not return valid JSON"
+      "The language model did not return valid JSON",
+      { rawPreview: original.slice(0, 700) }
     );
   }
 }

@@ -82,6 +82,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <label>Визуальный стиль</label>
 <select id="directorStyle"><option>Добрый семейный 3D-мультфильм</option><option>Яркая 2D-мультяшная анимация</option><option>Кукольная пластилиновая анимация</option><option>Сказочная рисованная анимация</option></select>
 <button id="directStory">Подготовить сценарий с ИИ-режиссёром</button>
+<button id="resumeStoryJob" type="button" style="display:none">Проверить последний сценарий</button>
 <p id="directorStatus" class="small" role="status">Готов к работе. Используется наш движок и модель Workers AI.</p>
 <div id="directorResult"></div>
 </div>
@@ -164,13 +165,60 @@ function renderDirectorCharacters(){
  const previous=new Set([...target.querySelectorAll('input:checked')].map(x=>x.value));
  target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
 }
+const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
+function renderStoryJobResult(job){
+ const payload=job.result||{};
+ const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},directorNotes:payload.directorNotes||[]},null,2);
+ const pre=document.createElement('pre');
+ pre.textContent=safeJson;
+ pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
+ const heading=document.createElement('h3');
+ heading.textContent='Сценарий подготовлен';
+ const summary=document.createElement('p');
+ summary.className='small';
+ summary.textContent='Сценарий сохранён на сервере. Можно закрыть страницу и вернуться позже.';
+ $('directorResult').replaceChildren(heading,summary,pre);
+ $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Сценарий сохранён.';
+}
+async function checkStoryJob(jobId, accessKey, button){
+ const status=$('directorStatus'),result=$('directorResult');
+ button.disabled=true;
+ try{
+  for(let attempt=0;attempt<240;attempt++){
+   const response=await fetch(STORY_WORKER_URL+'/api/story/jobs/'+encodeURIComponent(jobId),{
+    method:'GET',
+    headers:{'X-KinoMaster-Key':accessKey},
+    cache:'no-store'
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok) throw new Error(data.error||'Не удалось проверить задание (HTTP '+response.status+')');
+   const job=data.job||{};
+   if(job.status==='completed'){renderStoryJobResult(job);return;}
+   if(job.status==='failed'){
+    const detail=job.error?.details?('\n'+job.error.details):'';
+    throw new Error((job.error?.message||'ИИ-режиссёр не смог подготовить сценарий')+detail);
+   }
+   status.textContent='ИИ-режиссёр работает в фоне. Статус: '+(job.status==='running'?'обрабатывает сюжет':'задание в очереди')+'. Можно закрыть страницу — результат сохранится.';
+   await new Promise(resolve=>setTimeout(resolve,5000));
+  }
+  status.textContent='Задание всё ещё выполняется. Его номер сохранён — нажми «Проверить последний сценарий» позже.';
+ }catch(error){
+  status.textContent='Не удалось проверить сценарий: '+String(error.message||error);
+ }finally{
+  button.disabled=false;
+ }
+}
+function updateResumeStoryButton(){
+ const button=$('resumeStoryJob');
+ if(button) button.style.display=localStorage.getItem(STORY_JOB_STORAGE_KEY)?'inline-block':'none';
+}
 $('directStory').onclick=async()=>{
  const accessKey=$('workerKey').value.trim();
  const story=$('directorStory').value.trim();
  const selectedIds=[...document.querySelectorAll('.director-chosen:checked')].map(x=>x.value);
  const chosen=chars.filter(c=>selectedIds.includes(String(c.id)));
- const status=$('directorStatus'),result=$('directorResult'),button=$('directStory');
- result.innerHTML='';
+ const status=$('directorStatus'),button=$('directStory');
+ $('directorResult').innerHTML='';
  if(!accessKey){status.textContent='Сначала введи KINOMASTER_ACCESS_KEY в разделе создания видео ниже.';return;}
  if(!story){status.textContent='Напиши сюжет мультфильма.';return;}
  if(!chosen.length){status.textContent='Выбери хотя бы одного персонажа из библиотеки.';return;}
@@ -182,70 +230,43 @@ $('directStory').onclick=async()=>{
   createdAt:new Date().toISOString(),
   updatedAt:new Date().toISOString(),
   name:String(c.name),
-  visualIdentity:{
-   appearanceDescription:String(c.appearance||''),
-   bodyType:'',
-   faceDescription:'',
-   clothing:[],
-   colors:[],
-   distinctiveFeatures:[],
-   visualStyle:String($('directorStyle').value)
-  },
-  personality:{
-   characterDescription:String(c.personality||''),
-   behavior:String(c.personality||''),
-   speakingStyle:'',
-   emotionalTraits:[]
-  },
+  visualIdentity:{appearanceDescription:String(c.appearance||''),bodyType:'',faceDescription:'',clothing:[],colors:[],distinctiveFeatures:[],visualStyle:String($('directorStyle').value)},
+  personality:{characterDescription:String(c.personality||''),behavior:String(c.personality||''),speakingStyle:'',emotionalTraits:[]},
   referenceAssets:[],
-  promptProfile:{
-   visualPrompt:String(c.appearance||''),
-   notes:'Персонаж взят из локальной библиотеки KinoMaster.'
-  }
+  promptProfile:{visualPrompt:String(c.appearance||''),notes:'Персонаж взят из локальной библиотеки KinoMaster.'}
  }));
  button.disabled=true;
- status.textContent='Передаём сюжет и паспорта персонажей ИИ-режиссёру...';
+ status.textContent='Отправляем задание ИИ-режиссёру в фоновую обработку...';
  try{
-  const response=await fetch(STORY_WORKER_URL+'/api/story/direct',{
+  const response=await fetch(STORY_WORKER_URL+'/api/story/jobs',{
    method:'POST',
    headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
    body:JSON.stringify({
-    story,
-    language:'ru',
-    targetDurationSeconds:duration,
-    characters,
-    selectedCharacterIds:selectedIds,
-    visualStyle:$('directorStyle').value,
-    aspectRatio:$('directorRatio').value,
+    story,language:'ru',targetDurationSeconds:duration,characters,selectedCharacterIds:selectedIds,
+    visualStyle:$('directorStyle').value,aspectRatio:$('directorRatio').value,
     productionPreferences:{language:'ru',preserveCharacterIdentity:true,automaticCamera:true,noManualRigging:true}
    })
   });
-  const raw=await response.text();
-  let data={};
-  try{data=raw?JSON.parse(raw):{};}catch{data={error:raw||'Сервер вернул некорректный ответ'};}
-  if(!response.ok||!data.ok){
-   const detail=data.details?('\n'+(typeof data.details==='string'?data.details:JSON.stringify(data.details))):'';
-   throw new Error((data.error||'Ошибка ИИ-режиссёра')+detail+' (HTTP '+response.status+')');
-  }
-  const screenplay=data.screenplay||{};
-  const project=data.project||{};
-  const safeJson=JSON.stringify({project,screenplay,directorNotes:data.directorNotes||[]},null,2);
-  const pre=document.createElement('pre');
-  pre.textContent=safeJson;
-  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
-  const heading=document.createElement('h3');
-  heading.textContent='Сценарий подготовлен';
-  const summary=document.createElement('p');
-  summary.className='small';
-  summary.textContent='Ответ модели получен и прошёл проверку структуры движком. Ни видео, ни платная генерация сейчас не запускались.';
-  result.append(heading,summary,pre);
-  status.textContent='Готово. Модель: '+(data.model||'Workers AI')+'. Сценарий проверен.';
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||!data.jobId) throw new Error((data.error||'Не удалось запустить фоновое задание')+' (HTTP '+response.status+')');
+  localStorage.setItem(STORY_JOB_STORAGE_KEY,data.jobId);
+  updateResumeStoryButton();
+  status.textContent='Задание принято. Оно продолжится, даже если закрыть страницу. Номер задания сохранён.';
+  await checkStoryJob(data.jobId,accessKey,button);
  }catch(error){
-  status.textContent='Не удалось подготовить сценарий: '+String(error.message||error);
+  status.textContent='Не удалось запустить сценарий: '+String(error.message||error);
  }finally{
   button.disabled=false;
  }
 };
+$('resumeStoryJob').onclick=()=>{
+ const accessKey=$('workerKey').value.trim();
+ const jobId=localStorage.getItem(STORY_JOB_STORAGE_KEY);
+ if(!accessKey){$('directorStatus').textContent='Введи KINOMASTER_ACCESS_KEY в разделе ниже, чтобы проверить сохранённое задание.';return;}
+ if(!jobId){$('directorStatus').textContent='Сохранённых заданий пока нет.';return;}
+ checkStoryJob(jobId,accessKey,$('resumeStoryJob'));
+};
+updateResumeStoryButton();
 
 const WORKER_URL='https://kinomaster-ai.onrender.com';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));

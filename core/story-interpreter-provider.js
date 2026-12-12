@@ -27,7 +27,7 @@ export function createStoryInterpreterProvider(config = {}) {
   const provider = config.provider || "cloudflare-workers-ai";
 
   if (provider === "cloudflare-workers-ai") {
-    const model = config.model || "@cf/qwen/qwen3.8-27b";
+    const model = config.model || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
     return {
       provider,
       model,
@@ -69,7 +69,7 @@ export function createStoryInterpreterProviderFromEnv(env = {}) {
     return createStoryInterpreterProvider({
       provider,
       binding: env.AI,
-      model: env.STORY_AI_MODEL || "@cf/qwen/qwen3.8-27b"
+      model: env.STORY_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     });
   }
 

@@ -1,4 +1,4 @@
-export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.2";
+export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.3";
 
 export class WorkersAIStoryInterpreterError extends Error {
   constructor(message, details = {}) {
@@ -64,7 +64,7 @@ function getErrorMessage(error) {
 export function createWorkersAIStoryInterpreter(options = {}) {
   const {
     binding,
-    model = "@cf/qwen/qwen3.8-27b"
+    model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   } = options;
 
   if (!binding || typeof binding.run !== "function") {
@@ -92,9 +92,7 @@ export function createWorkersAIStoryInterpreter(options = {}) {
         response_format: { type: "json_object" },
         // Keep the response bounded so screenplay generation finishes reliably.
         max_completion_tokens: 4096,
-        temperature: 0.7,
-        // Medium avoids a known timeout pattern observed with low reasoning effort.
-        reasoning_effort: "medium"
+        temperature: 0.2
       });
     } catch (error) {
       const cause = getErrorMessage(error);

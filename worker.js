@@ -2,8 +2,11 @@
 // Story generation uses a provider-neutral adapter; Cloudflare remains the configured default.
 import { directLibraryStory } from "./core/library-driven-director.js";
 import { createStoryInterpreterProviderFromEnv } from "./core/story-interpreter-provider.js";
+import { StoryJobDurableObject } from "./core/story-job-object.js";
 
-const DEFAULT_STORY_MODEL = "@cf/qwen/qwen3.8-27b";
+export { StoryJobDurableObject };
+
+const DEFAULT_STORY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 function getStoryProvider(env) {
   return env.STORY_AI_PROVIDER || "cloudflare-workers-ai";
@@ -177,10 +180,68 @@ export default {
     if (
       url.pathname === "/api/video/create" ||
       url.pathname === "/api/video/status" ||
-      url.pathname === "/api/story/direct"
+      url.pathname === "/api/story/direct" ||
+      url.pathname === "/api/story/jobs" ||
+      url.pathname.startsWith("/api/story/jobs/")
     ) {
       const access = checkAccess(request, env);
       if (!access.ok) return access.response;
+    }
+
+    // Фоновая подготовка сценария. Задание сохраняется в Durable Object.
+    if (url.pathname === "/api/story/jobs") {
+      if (request.method !== "POST") {
+        return json({ error: "Разрешён только POST" }, 405);
+      }
+      if (!env.STORY_JOBS) {
+        return json({ error: "Не настроено фоновое хранилище STORY_JOBS" }, 503);
+      }
+
+      let body;
+      try {
+        const rawBody = await request.text();
+        if (rawBody.length > 120000) return json({ error: "Запрос слишком большой" }, 413);
+        body = JSON.parse(rawBody);
+      } catch {
+        return json({ error: "Некорректный JSON запроса" }, 400);
+      }
+
+      const story = typeof body?.story === "string" ? body.story.trim() : "";
+      if (!story) return json({ error: "Не задан сюжет мультфильма" }, 400);
+      if (story.length > 20000) return json({ error: "Сюжет слишком длинный (максимум 20 000 символов)" }, 413);
+      if (!Array.isArray(body.characters) || body.characters.length === 0) {
+        return json({ error: "Передайте персонажей из библиотеки KinoMaster" }, 400);
+      }
+      if (body.characters.length > 30) {
+        return json({ error: "За один запрос можно передать не более 30 персонажей" }, 400);
+      }
+
+      const jobId = crypto.randomUUID();
+      const id = env.STORY_JOBS.idFromName(jobId);
+      const stub = env.STORY_JOBS.get(id);
+      const started = await stub.fetch("https://story-job.internal/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId, input: { ...body, story } })
+      });
+      const result = await started.json();
+      if (!started.ok || !result.ok) {
+        return json({ error: result.error || "Не удалось поставить сценарий в фоновую обработку" }, started.status || 502);
+      }
+      return json({ ok: true, jobId, status: result.status || "queued" }, 202);
+    }
+
+    const storyJobMatch = url.pathname.match(/^\/api\/story\/jobs\/([a-f0-9-]{36})$/i);
+    if (storyJobMatch && request.method === "GET") {
+      if (!env.STORY_JOBS) {
+        return json({ error: "Не настроено фоновое хранилище STORY_JOBS" }, 503);
+      }
+      const jobId = storyJobMatch[1];
+      const id = env.STORY_JOBS.idFromName(jobId);
+      const stub = env.STORY_JOBS.get(id);
+      const statusResponse = await stub.fetch("https://story-job.internal/status");
+      const statusData = await statusResponse.json();
+      return json(statusData, statusResponse.status);
     }
 
     // ИИ-РЕЖИССЁР: СЮЖЕТ -> СТРУКТУРИРОВАННЫЙ СЦЕНАРИЙ

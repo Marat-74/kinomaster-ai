@@ -16,5 +16,21 @@
     "run_worker_first": [
       "/api/*"
     ]
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "STORY_JOBS",
+        "class_name": "StoryJobDurableObject"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-story-jobs",
+      "new_sqlite_classes": [
+        "StoryJobDurableObject"
+      ]
+    }
+  ]
 }
