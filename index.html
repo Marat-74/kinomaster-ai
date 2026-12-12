@@ -34,7 +34,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <h2>1. Библиотека персонажей</h2>
 <p class="small">Персонажи сохраняются в этом браузере на этом устройстве. Новая версия читает прежнюю библиотеку сайта, если открыта на том же адресе GitHub Pages.</p>
 <div class="grid">
-<div><label>Имя персонажа</label><input id="name" placeholder="Например, Петрович"><label>Внешность</label><textarea id="appearance" placeholder="Опиши внешность героя"></textarea><label>Характер</label><textarea id="personality" placeholder="Опиши характер героя"></textarea><label>Изображение персонажа</label><input id="photo" type="file" accept="image/*"><button id="add">Добавить персонажа</button></div>
+<div><label>Имя персонажа</label><input id="name" placeholder="Например, Петрович"><label>Внешность</label><textarea id="appearance" placeholder="Опиши внешность героя"></textarea><label>Характер</label><textarea id="personality" placeholder="Опиши характер героя"></textarea><label>Изображение персонажа</label><input id="photo" type="file" accept="image/*"><div class="row"><button id="add">Добавить персонажа</button><button id="cancelEdit" class="secondary" type="button" style="display:none">Отмена</button></div></div>
 <div><label>Выбери персонажей для сцены</label><div id="library" class="small">Пока библиотека пуста.</div></div>
 </div>
 </div>
@@ -110,18 +110,49 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 const $=id=>document.getElementById(id);
 const KEY='kinoCharacters';
 let chars=[];
+let editingCharacterId=null;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function load(){try{chars=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(chars))chars=[];}catch(e){chars=[];}render();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(chars));}catch(e){alert('Не удалось сохранить: возможно, переполнено хранилище браузера.');}}
 function render(){
- $('library').innerHTML=chars.length?'<div class="grid">'+chars.map(c=>`<div class="character"><img src="${c.image||''}" alt=""><b>${esc(c.name)}</b><p class="small">${esc(c.appearance||'')}</p><label><input type="checkbox" class="chosen" value="${esc(c.id)}" style="width:auto"> Включить в сцену</label><button class="danger" data-del="${esc(c.id)}">Удалить</button></div>`).join('')+'</div>':'Пока библиотека пуста.';
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{chars=chars.filter(c=>String(c.id)!==b.dataset.del);save();render();});
+ $('library').innerHTML=chars.length?'<div class="grid">'+chars.map(c=>`<div class="character"><img src="${c.image||''}" alt=""><b>${esc(c.name)}</b><p class="small">${esc(c.appearance||'')}</p><label><input type="checkbox" class="chosen" value="${esc(c.id)}" style="width:auto"> Включить в сцену</label><div class="actions"><button class="secondary" data-edit="${esc(c.id)}" type="button">Редактировать</button><button class="danger" data-del="${esc(c.id)}" type="button">Удалить</button></div></div>`).join('')+'</div>':'Пока библиотека пуста.';
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+  const c=chars.find(x=>String(x.id)===b.dataset.edit);if(!c)return;
+  editingCharacterId=String(c.id);
+  $('name').value=c.name||'';
+  $('appearance').value=c.appearance||'';
+  $('personality').value=c.personality||'';
+  $('photo').value='';
+  $('add').textContent='Сохранить изменения';
+  $('cancelEdit').style.display='block';
+  $('name').scrollIntoView({behavior:'smooth',block:'center'});
+  $('name').focus();
+ });
+ $('cancelEdit').onclick=()=>{
+  editingCharacterId=null;
+  $('name').value='';$('appearance').value='';$('personality').value='';$('photo').value='';
+  $('add').textContent='Добавить персонажа';$('cancelEdit').style.display='none';
+ };
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+  if(editingCharacterId===b.dataset.del)$('cancelEdit').click();
+  chars=chars.filter(c=>String(c.id)!==b.dataset.del);save();render();
+ });
  ['previewCharacter','voiceCharacter','videoCharacter'].forEach(id=>{let sel=$(id);if(!sel)return;let old=sel.value;sel.innerHTML=chars.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(chars.some(c=>String(c.id)===old))sel.value=old;});
  preview();loadVoiceSettings();renderDirectorCharacters();
 }
 $('add').onclick=()=>{
  const name=$('name').value.trim(),file=$('photo').files[0];
- if(!name||!file){alert('Укажи имя и выбери фотографию персонажа.');return;}
+ if(!name){alert('Укажи имя персонажа.');return;}
+ if(editingCharacterId){
+  const c=chars.find(x=>String(x.id)===editingCharacterId);
+  if(!c){alert('Персонаж не найден. Обнови страницу и попробуй снова.');return;}
+  c.name=name;c.appearance=$('appearance').value;c.personality=$('personality').value;
+  save();editingCharacterId=null;
+  $('name').value='';$('appearance').value='';$('personality').value='';$('photo').value='';
+  $('add').textContent='Добавить персонажа';$('cancelEdit').style.display='none';
+  render();return;
+ }
+ if(!file){alert('Выбери фотографию персонажа.');return;}
  const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas'),scale=Math.min(1,600/Math.max(img.width,img.height));canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);chars.push({id:String(Date.now()),name,appearance:$('appearance').value,personality:$('personality').value,image:canvas.toDataURL('image/jpeg',.82)});save();$('name').value='';$('appearance').value='';$('personality').value='';$('photo').value='';render();};img.src=reader.result;};reader.readAsDataURL(file);
 };
 function preview(){
