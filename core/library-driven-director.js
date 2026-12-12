@@ -345,16 +345,17 @@ function storyCoverageTokens(value) {
 }
 
 function findStoryCoverageGaps(story, interpretation) {
-  const source = cleanStoryBody(story);
-  const sentences = source
-    .split(/(?<=[.!?…])\s+|\r?\n+/)
-    .map(sentence => sentence.trim())
-    .filter(sentence => sentence.length >= 18)
-    .filter(sentence => !/^конец[.!…]*$/i.test(sentence));
+  // Проверяем смысловые абзацы, а не отдельные предложения:
+  // реплики и действия одного события часто разбиты пунктуацией,
+  // поэтому пословная проверка каждого предложения даёт ложные пропуски.
+  const sourceParagraphs = extractStoryParagraphs(story)
+    .filter(paragraph => paragraph.length >= 35);
 
   const screenplayText = (interpretation.scenes || []).flatMap(scene => [
     scene.title,
     scene.description,
+    scene.environment?.location,
+    ...(scene.environment?.visualDetails || []),
     ...(scene.beats || []).flatMap(beat => [
       beat.description,
       beat.action,
@@ -363,12 +364,14 @@ function findStoryCoverageGaps(story, interpretation) {
   ]).filter(Boolean).join(" ");
   const screenplayTokens = new Set(storyCoverageTokens(screenplayText));
 
-  return sentences.filter(sentence => {
-    const tokens = [...new Set(storyCoverageTokens(sentence))];
-    if (tokens.length < 2) return false;
+  return sourceParagraphs.filter(paragraph => {
+    const tokens = [...new Set(storyCoverageTokens(paragraph))];
+    // Короткие фразы и реплики не являются самостоятельными событиями.
+    if (tokens.length < 5) return false;
     const matched = tokens.filter(token => screenplayTokens.has(token)).length;
-    const required = tokens.length >= 4 ? 2 : 1;
-    return matched < required;
+    const coverage = matched / tokens.length;
+    // Разные формулировки одного события не должны считаться пропуском.
+    return matched < 2 && coverage < 0.18;
   });
 }
 
