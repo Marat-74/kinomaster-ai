@@ -357,7 +357,7 @@ function extractStoryEventUnits(story) {
         .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
-      return clauses.filter(clause => storyCoverageTokens(clause).length >= 2);
+      return clauses.filter(clause => storyCoverageTokens(clause).length >= 1);
     });
   });
 }
@@ -382,7 +382,7 @@ function findStoryCoverageGaps(story, interpretation) {
 
   return sourceEvents.filter(event => {
     const tokens = [...new Set(storyCoverageTokens(event))];
-    if (tokens.length < 2) return false;
+    if (tokens.length < 1) return false;
     const matched = tokens.filter(token => screenplayTokens.has(token)).length;
     const coverage = matched / tokens.length;
 
