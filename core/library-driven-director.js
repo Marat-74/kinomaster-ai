@@ -76,142 +76,332 @@ function ensureScreenplayTitle(interpretation, story) {
   return interpretation;
 }
 
+function normalizeText(value) {
+  return String(value ?? "")
+    .toLocaleLowerCase("ru")
+    .replace(/ё/g, "е")
+    .replace(/[«»„“”"']/g, "")
+    .replace(/[^a-zа-я0-9]+/gi, " ")
+    .trim();
+}
+
+function findMentionedCharacters(text, characters) {
+  const normalized = normalizeText(text);
+  return characters.filter(character => {
+    const name = normalizeText(character.name);
+    if (!name) return false;
+    const firstName = name.split(" ")[0];
+    return normalized.includes(name) || (firstName.length >= 4 && normalized.includes(firstName));
+  });
+}
+
+function cleanStoryTitle(story) {
+  const firstLine = String(story ?? "").split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
+  if (/^название\s*:/i.test(firstLine)) {
+    return firstLine.replace(/^название\s*:\s*/i, "").trim() || "Новый мультфильм";
+  }
+  return firstLine.length > 3 && firstLine.length <= 80 ? firstLine : "Новый мультфильм";
+}
+
+function cleanStoryBody(story) {
+  return String(story ?? "").replace(/^\s*название\s*:[^\r\n]*(?:\r?\n)+/i, "").trim();
+}
+
+function extractStoryParagraphs(story) {
+  return cleanStoryBody(story)
+    .split(/\r?\n\s*\r?\n/)
+    .map(part => part.trim())
+    .filter(Boolean)
+    .filter(part => !/^конец[.!…]*$/i.test(part));
+}
+
+function splitParagraphIntoBeats(paragraph) {
+  const lines = paragraph.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const beats = [];
+  for (const line of lines) {
+    if (/^(—|–|-)\s*/.test(line)) {
+      beats.push({ kind: "dialogue", text: line.replace(/^(—|–|-)\s*/, "").trim() });
+    } else {
+      const sentences = line.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [line];
+      for (const sentence of sentences) {
+        if (sentence.trim()) beats.push({ kind: "narration", text: sentence.trim() });
+      }
+    }
+  }
+  return beats;
+}
+
+function inferEmotion(text) {
+  const value = normalizeText(text);
+  if (/(сме|радост|улыба|доволь|ура|весел)/.test(value)) return "happy";
+  if (/(зл|серд|крич|разозл|руг)/.test(value)) return "angry";
+  if (/(испуг|страш|боится|дрож)/.test(value)) return "afraid";
+  if (/(удив|неожидан|вдруг|изумл)/.test(value)) return "surprised";
+  if (/(груст|печал|опускает голову|вздых)/.test(value)) return "sad";
+  if (/(хитр|крад|незамет|подозр|любопыт)/.test(value)) return "curious";
+  return "neutral";
+}
+
+function inferEnvironment(text, previousLocation) {
+  const value = normalizeText(text);
+  let location = previousLocation || "Двор у дома";
+  if (/(кухн|стол|окн|тарел)/.test(value)) location = "Кухня дома";
+  else if (/(сара|амбар)/.test(value)) location = "Возле сарая";
+  else if (/(гряд|бочк|пугал|забор|двор)/.test(value)) location = "Двор и огород";
+  else if (/(комнат|дом|крыльц)/.test(value)) location = "Дом и прилегающий двор";
+
+  const timeOfDay = /(утр|рассвет)/.test(value) ? "Утро"
+    : /(вечер|закат)/.test(value) ? "Вечер"
+    : /(ноч|темнот)/.test(value) ? "Ночь" : "Время не уточнено";
+
+  const visualDetails = [];
+  if (/пирожк/.test(value)) visualDetails.push("Пирожки — важный сюжетный предмет");
+  if (/перья|гусин/.test(value)) visualDetails.push("Гусиные перья");
+  if (/бочк/.test(value)) visualDetails.push("Большая бочка");
+  if (/пугал/.test(value)) visualDetails.push("Садовое пугало");
+  if (/забор/.test(value)) visualDetails.push("Забор участка");
+  if (/окн/.test(value)) visualDetails.push("Открытое окно");
+
+  return {
+    location,
+    timeOfDay,
+    atmosphere: /(серд|зл|крич)/.test(value) ? "Напряжённая, комическая" : "Комическая, живая",
+    visualDetails
+  };
+}
+
+function inferCamera(text, kind) {
+  const value = normalizeText(text);
+  if (kind === "dialogue") return {
+    framing: "close_up", angle: "eye_level", movement: "static",
+    focus: "speaking_character", composition: "single_character"
+  };
+  if (/(беж|убега|петля|преслед|догон|выск|мч)/.test(value)) return {
+    framing: "wide", angle: "eye_level", movement: "tracking",
+    focus: "moving_characters", composition: "directional_movement"
+  };
+  if (/(замеч|видит|смотр|огляды|оборач|замира|кива|улыба)/.test(value)) return {
+    framing: "medium", angle: "eye_level", movement: "slow_push_in",
+    focus: "character_reaction", composition: "reaction_focus"
+  };
+  if (/(ловит|хват|протяг|прячет|берет|приносит)/.test(value)) return {
+    framing: "medium", angle: "eye_level", movement: "dolly_in",
+    focus: "character_interaction", composition: "balanced_two_shot"
+  };
+  return {
+    framing: "medium", angle: "eye_level", movement: "static",
+    focus: "main_action", composition: "balanced_composition"
+  };
+}
+
+function inferDialogueSpeaker(dialogueText, paragraph, previousParagraph, characters, lastSpeakerId) {
+  const context = normalizeText([paragraph, previousParagraph].filter(Boolean).join(" "));
+  const dialogue = normalizeText(dialogueText);
+
+  for (const character of characters) {
+    const name = normalizeText(character.name);
+    const firstName = name.split(" ")[0];
+    if (name && (context.includes(name + " говорит") || context.includes(name + " кричит")
+      || context.includes(name + " спрашивает") || context.includes(name + " отвечает")
+      || context.includes(name + " произносит"))) return character;
+    if (firstName && dialogue.startsWith(firstName)) {
+      const other = characters.find(item => item.id !== character.id);
+      if (other) return other;
+    }
+  }
+
+  if (lastSpeakerId) {
+    const previousSpeaker = characters.find(item => item.id === lastSpeakerId);
+    if (previousSpeaker) return previousSpeaker;
+  }
+
+  const mentioned = findMentionedCharacters(context, characters);
+  if (mentioned.length === 1) return mentioned[0];
+  if (mentioned.length > 1) {
+    for (const character of mentioned) {
+      const name = normalizeText(character.name);
+      if (name && (context.includes(name + " говорит") || context.includes(name + " кричит")
+        || context.includes(name + " спрашивает") || context.includes(name + " отвечает"))) return character;
+    }
+  }
+  return characters[0] || null;
+}
+
 function ensureStoryAnalysis(interpretation, story, characters) {
   if (!isObject(interpretation)) return interpretation;
-
   const sourceStory = String(story ?? "").trim();
-  if (!interpretation.logline || !String(interpretation.logline).trim()) {
-    interpretation.logline = sourceStory.slice(0, 500)
-      || "Краткое описание истории не предоставлено.";
-  }
+  const body = cleanStoryBody(sourceStory);
+  const selected = Array.isArray(characters) ? characters : [];
+  const title = cleanStoryTitle(sourceStory);
 
-  if (!isObject(interpretation.storyAnalysis)) {
-    interpretation.storyAnalysis = {};
+  if (!isText(interpretation.title) || /^название\s*:/i.test(interpretation.title)) {
+    interpretation.title = title;
   }
-
+  if (!isText(interpretation.logline) || normalizeText(interpretation.logline) === normalizeText(sourceStory)) {
+    const firstSentence = (body.match(/[^.!?]+[.!?]?/) || [body])[0].trim();
+    interpretation.logline = firstSentence.slice(0, 300) || "Короткая история о выбранных героях.";
+  }
+  if (!isObject(interpretation.storyAnalysis)) interpretation.storyAnalysis = {};
   const analysis = interpretation.storyAnalysis;
 
-  if (!analysis.premise || !String(analysis.premise).trim()) {
-    analysis.premise = sourceStory
-      || "Основная идея раскрывается через события сценария.";
+  if (!isText(analysis.premise) || normalizeText(analysis.premise) === normalizeText(sourceStory)) {
+    analysis.premise = body || sourceStory || "История о взаимодействии выбранных персонажей.";
+  }
+  if (!isText(analysis.conflict) || normalizeText(analysis.conflict) === normalizeText(sourceStory)) {
+    analysis.conflict = body.match(/(?:исчез|пропал|украл|убега|спор|не хочет|не может)[^.!?]*[.!?]?/i)?.[0]
+      || "Персонажи сталкиваются с проблемой, которая развивается через события истории.";
+  }
+  if (!isText(analysis.ending) || normalizeText(analysis.ending) === normalizeText(sourceStory)) {
+    analysis.ending = extractStoryParagraphs(sourceStory).slice(-2).join(" ")
+      || "История завершается согласно исходному сюжету.";
   }
 
-  if (!analysis.conflict || !String(analysis.conflict).trim()) {
-    analysis.conflict = "Конфликт раскрывается через события исходной истории.";
-  }
-
-  if (!analysis.ending || !String(analysis.ending).trim()) {
-    analysis.ending = sourceStory
-      || "Развязка следует из событий подготовленного сценария.";
-  }
-
-  if (!Array.isArray(analysis.protagonistIds)) {
-    analysis.protagonistIds = [];
-  }
-
-  if (!Array.isArray(analysis.goals)) {
-    analysis.goals = [];
-  }
-
-  const selectedCharacters = Array.isArray(characters) ? characters : [];
-  const fallbackMotivation = character =>
-    `Мотивация определяется обстоятельствами исходной истории и характером персонажа; отдельная причина в сюжете не уточнена.`;
-
-  if (analysis.goals.length === 0) {
-    analysis.goals = selectedCharacters.map(character => ({
-      characterId: character.id,
-      goal: `${character.name || "Персонаж"} участвует в событиях исходной истории и действует в соответствии с описанными обстоятельствами.`,
-      motivation: fallbackMotivation(character)
-    }));
+  const mentioned = findMentionedCharacters(body, selected);
+  const protagonists = mentioned.length ? mentioned : selected;
+  if (!Array.isArray(analysis.protagonistIds) || analysis.protagonistIds.length === 0) {
+    analysis.protagonistIds = protagonists.map(character => character.id);
   } else {
-    analysis.goals = analysis.goals.map(goal => {
-      if (!isObject(goal)) return goal;
-      const character = selectedCharacters.find(item => item.id === goal.characterId);
-      if (!goal.goal || !String(goal.goal).trim()) {
-        goal.goal = `${character?.name || "Персонаж"} действует в рамках событий исходной истории.`;
-      }
-      if (!goal.motivation || !String(goal.motivation).trim()) {
-        goal.motivation = fallbackMotivation(character);
-      }
-      return goal;
-    });
+    analysis.protagonistIds = analysis.protagonistIds.filter(id => selected.some(character => character.id === id));
+    for (const character of protagonists) {
+      if (!analysis.protagonistIds.includes(character.id)) analysis.protagonistIds.push(character.id);
+    }
   }
 
-  if (!Array.isArray(analysis.turningPoints)) {
-    analysis.turningPoints = [];
+  if (!Array.isArray(analysis.goals)) analysis.goals = [];
+  for (const character of protagonists) {
+    let goal = analysis.goals.find(item => item?.characterId === character.id);
+    if (!goal) {
+      goal = { characterId: character.id, goal: "", motivation: "" };
+      analysis.goals.push(goal);
+    }
+    if (!isText(goal.goal)) {
+      goal.goal = getCharacterLabel(character) + " действует в соответствии со своей ролью в исходных событиях.";
+    }
+    if (!isText(goal.motivation)) {
+      goal.motivation = "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";
+    }
   }
+  analysis.goals = analysis.goals.filter(item => item && selected.some(character => character.id === item.characterId));
 
+  if (!Array.isArray(analysis.turningPoints) || analysis.turningPoints.length === 0) {
+    analysis.turningPoints = extractStoryParagraphs(sourceStory)
+      .filter(paragraph => /(вдруг|но |наконец|однако|потом|после этого)/i.test(paragraph))
+      .slice(0, 6);
+  }
   return interpretation;
+}
+
+function getCharacterLabel(character) {
+  return String(character?.name || "Персонаж").trim();
 }
 
 function ensureFallbackScenes(interpretation, story, characters, targetDurationSeconds) {
   if (!isObject(interpretation)) return false;
-  if (Array.isArray(interpretation.scenes) && interpretation.scenes.length > 0) {
-    return false;
-  }
+  if (Array.isArray(interpretation.scenes) && interpretation.scenes.length > 0) return false;
 
-  const source = String(story ?? "").trim();
-  if (!source) return false;
+  const paragraphs = extractStoryParagraphs(story);
+  if (!paragraphs.length) return false;
+  const selected = Array.isArray(characters) ? characters : [];
+  const allIds = selected.map(character => character.id);
+  const drafts = [];
+  let previousLocation = "Двор у дома";
+  let lastSpeakerId = null;
+  let previousParagraph = "";
 
-  const paragraphs = source
-    .split(/\n\s*\n|\r\n\s*\r\n/)
-    .map(part => part.trim())
-    .filter(Boolean);
+  for (const paragraph of paragraphs) {
+    const rawBeats = splitParagraphIntoBeats(paragraph);
+    if (!rawBeats.length) continue;
+    const mentioned = findMentionedCharacters(paragraph, selected);
+    const sceneIds = mentioned.length ? mentioned.map(item => item.id) : allIds;
+    const environment = inferEnvironment(paragraph, previousLocation);
+    previousLocation = environment.location;
+    const beats = [];
 
-  const sourceParts = paragraphs.length > 0 ? paragraphs : [source];
-  const grouped = [];
-  for (let index = 0; index < sourceParts.length; index += 1) {
-    if (grouped.length < 11) {
-      grouped.push(sourceParts[index]);
-    } else {
-      grouped[10] += " " + sourceParts[index];
-    }
-  }
-
-  const selectedIds = (Array.isArray(characters) ? characters : [])
-    .map(character => character.id)
-    .filter(id => typeof id === "string" && id.trim());
-
-  const totalDuration = Number.isFinite(targetDurationSeconds)
-    && targetDurationSeconds > 0
-    ? targetDurationSeconds
-    : grouped.length * 8;
-  const sceneDuration = Math.max(1, totalDuration / grouped.length);
-
-  interpretation.scenes = grouped.map((description, index) => ({
-    title: `Сцена ${index + 1}`,
-    description,
-    characterIds: selectedIds,
-    durationSeconds: sceneDuration,
-    environment: {
-      location: "Место действия исходной истории",
-      timeOfDay: "Как указано в исходной истории",
-      atmosphere: "Соответствует событиям исходной истории",
-      visualDetails: []
-    },
-    beats: [{
-      type: "action",
-      description,
-      action: description,
-      characterIds: selectedIds,
-      emotion: "neutral",
-      durationSeconds: sceneDuration,
-      dialogue: [],
-      camera: {
-        framing: "medium",
-        angle: "eye_level",
-        movement: "static",
-        focus: "main_action",
-        composition: "balanced_composition"
+    for (const rawBeat of rawBeats) {
+      const emotion = inferEmotion(rawBeat.text);
+      if (rawBeat.kind === "dialogue") {
+        const speaker = inferDialogueSpeaker(rawBeat.text, paragraph, previousParagraph, selected, lastSpeakerId);
+        const speakerId = speaker?.id || allIds[0];
+        if (speakerId) lastSpeakerId = speakerId;
+        const cleanDialogue = rawBeat.text.replace(/^["«]|["»]$/g, "").trim();
+        const addressed = selected.find(character => {
+          const firstName = normalizeText(character.name).split(" ")[0];
+          return firstName && normalizeText(cleanDialogue).startsWith(firstName);
+        });
+        const participantIds = [speakerId, addressed?.id].filter(Boolean)
+          .filter((id, index, list) => list.indexOf(id) === index);
+        beats.push({
+          type: "dialogue",
+          description: getCharacterLabel(speaker) + " произносит реплику: «" + cleanDialogue + "»",
+          characterIds: participantIds.length ? participantIds : sceneIds,
+          action: getCharacterLabel(speaker) + " говорит",
+          emotion,
+          durationSeconds: Math.max(2, Math.min(5, cleanDialogue.split(/\s+/).length * 0.32)),
+          dialogue: [{
+            characterId: speakerId,
+            text: cleanDialogue,
+            emotion,
+            delivery: emotion === "angry" ? "Энергично, с возмущением"
+              : emotion === "happy" ? "Радостно, с улыбкой" : "Естественная разговорная речь"
+          }],
+          camera: inferCamera(rawBeat.text, "dialogue")
+        });
+      } else {
+        const beatCharacters = findMentionedCharacters(rawBeat.text, selected);
+        const participantIds = beatCharacters.length ? beatCharacters.map(item => item.id) : sceneIds;
+        const type = /(смотр|замеч|оборач|замира|кива|улыба|вздых)/i.test(rawBeat.text) ? "reaction" : "action";
+        beats.push({
+          type,
+          description: rawBeat.text,
+          characterIds: participantIds,
+          action: rawBeat.text,
+          emotion,
+          durationSeconds: Math.max(2, Math.min(7, rawBeat.text.split(/\s+/).length * 0.22)),
+          dialogue: [],
+          camera: inferCamera(rawBeat.text, type)
+        });
       }
-    }],
-    continuity: [],
-    transition: {
-      type: "cut",
-      description: "Переход по хронологии исходной истории."
     }
-  }));
 
+    const joined = rawBeats.map(item => item.text).join(" ");
+    drafts.push({
+      title: environment.location + " — сцена " + (drafts.length + 1),
+      description: joined,
+      characterIds: sceneIds,
+      environment,
+      beats
+    });
+    previousParagraph = paragraph;
+  }
+
+  if (!drafts.length) return false;
+  const requested = Number(targetDurationSeconds);
+  const totalDuration = Number.isFinite(requested) && requested > 0 ? requested
+    : drafts.reduce((sum, scene) => sum + scene.beats.reduce((beatSum, beat) => beatSum + beat.durationSeconds, 0), 0);
+  const weights = drafts.map(scene => Math.max(1, scene.beats.reduce((sum, beat) => sum + beat.durationSeconds, 0)));
+  const weightTotal = weights.reduce((sum, value) => sum + value, 0);
+
+  interpretation.scenes = drafts.map((scene, index) => {
+    const durationSeconds = Math.max(1, totalDuration * weights[index] / weightTotal);
+    const beatWeight = scene.beats.reduce((sum, beat) => sum + beat.durationSeconds, 0) || 1;
+    return {
+      title: scene.title,
+      description: scene.description,
+      characterIds: scene.characterIds,
+      durationSeconds,
+      environment: scene.environment,
+      beats: scene.beats.map((beat, beatIndex) => ({
+        ...beat,
+        sequence: beatIndex + 1,
+        durationSeconds: Math.max(0.5, durationSeconds * beat.durationSeconds / beatWeight)
+      })),
+      continuity: [],
+      transition: {
+        type: index === drafts.length - 1 ? "fade_out" : "cut",
+        description: index === drafts.length - 1 ? "Завершение истории." : "Переход к следующему событию по хронологии."
+      }
+    };
+  });
   return true;
 }
 
