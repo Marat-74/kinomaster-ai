@@ -1,4 +1,4 @@
-export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.1";
+export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.2";
 
 export class WorkersAIStoryInterpreterError extends Error {
   constructor(message, details = {}) {
@@ -88,11 +88,13 @@ export function createWorkersAIStoryInterpreter(options = {}) {
           { role: "user", content: prompt.user }
         ],
         // The director's responseFormat is an example object, not JSON Schema.
-        // Use the model's supported JSON-object mode instead.
+        // JSON-object mode avoids the structured-schema timeout seen with this model.
         response_format: { type: "json_object" },
-        max_completion_tokens: 8192,
+        // Keep the response bounded so screenplay generation finishes reliably.
+        max_completion_tokens: 4096,
         temperature: 0.7,
-        reasoning_effort: "low"
+        // Medium avoids a known timeout pattern observed with low reasoning effort.
+        reasoning_effort: "medium"
       });
     } catch (error) {
       const cause = getErrorMessage(error);
