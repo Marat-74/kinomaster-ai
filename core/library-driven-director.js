@@ -591,82 +591,112 @@ export async function directLibraryStory(input = {}, interpreter) {
   requireInterpreter(interpreter);
 
   const prompt = buildLibraryDrivenDirectorPrompt(input);
-
-  let interpretation;
-
-  try {
-    interpretation = await interpreter({
-      system: prompt.system,
-      user: prompt.user,
-      responseFormat: prompt.responseFormat
-    });
-  } catch (error) {
-    throw new LibraryDrivenDirectorError(
-      "The language model failed to interpret the library-driven story",
-      {
-        cause: error instanceof Error
-          ? error.message
-          : String(error)
-      }
-    );
-  }
-
-  interpretation = ensureScreenplayTitle(
-    parseInterpretation(interpretation),
-    prompt.bundle.story
-  );
-  interpretation = ensureStoryAnalysis(
-    interpretation,
-    prompt.bundle.story,
-    prompt.bundle.characterContext.characters
-  );
-  const usedFallbackScenes = ensureFallbackScenes(
-    interpretation,
-    prompt.bundle.story,
-    prompt.bundle.characterContext.characters,
-    prompt.bundle.targetDurationSeconds
-  );
-
   const selectedCharacters = prompt.bundle.characterContext.characters;
+  const screenplayInput = {
+    story: prompt.bundle.story,
+    language: prompt.bundle.language,
+    targetDurationSeconds: prompt.bundle.targetDurationSeconds ?? undefined,
+    characters: selectedCharacters
+  };
 
-  try {
-    const screenplay = createStructuredScreenplay(
-      {
-        story: prompt.bundle.story,
-        language: prompt.bundle.language,
-        targetDurationSeconds:
-          prompt.bundle.targetDurationSeconds ?? undefined,
-        characters: selectedCharacters
-      },
-      interpretation
-    );
+  let lastError = null;
+  let lastRawPreview = "";
 
-    return {
-      version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
-      bundleVersion: prompt.bundle.schemaVersion,
-      ...screenplay,
-      directorNotes: [
-        ...screenplay.directorNotes,
-        "Контекст получен из библиотеки выбранных персонажей.",
-        "Полные паспорта персонажей переданы языковой модели.",
-        "Сценарий проверен на неизвестные ID персонажей.",
-        ...(usedFallbackScenes
-          ? ["Модель не вернула сцены; создана базовая раскадровка по исходному сюжету."]
-          : []),
-        "Внешняя генерация изображений, видео и звука не запускалась."
-      ]
-    };
-  } catch (error) {
-    if (error instanceof StoryDirectorError) {
-      throw new LibraryDrivenDirectorError(
-        "The director returned an invalid screenplay",
-        {
-          cause: error.message,
-          originalDetails: error.details ?? {}
-        }
-      );
+  // One initial generation plus two repair attempts.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const repairInstruction = attempt === 0
+      ? ""
+      : [
+          "",
+          "ПОВТОРНАЯ ПОПЫТКА ИСПРАВЛЕНИЯ СЦЕНАРИЯ.",
+          "Предыдущий ответ не прошёл автоматическую проверку.",
+          "Исправь перечисленные ошибки, сохранив исходный сюжет и персонажей.",
+          "Не объясняй исправления текстом. Верни только полный JSON по переданной схеме.",
+          "Ошибки проверки:",
+          lastError || "Предыдущий ответ не удалось разобрать как JSON.",
+          "Не пропускай обязательные поля, сцены, beats, реплики и ID персонажей."
+        ].join("\\n");
+
+    let rawInterpretation;
+    try {
+      rawInterpretation = await interpreter({
+        system: prompt.system + repairInstruction,
+        user: prompt.user,
+        responseFormat: prompt.responseFormat
+      });
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt === 2) {
+        throw new LibraryDrivenDirectorError(
+          "The language model failed after structured-output repair attempts",
+          { cause: lastError, attempts: attempt + 1 }
+        );
+      }
+      continue;
     }
 
-    throw error;
+    let interpretation;
+    try {
+      interpretation = parseInterpretation(rawInterpretation);
+      if (typeof rawInterpretation === "string") {
+        lastRawPreview = rawInterpretation.slice(0, 1200);
+      } else {
+        lastRawPreview = JSON.stringify(rawInterpretation).slice(0, 1200);
+      }
+
+      interpretation = ensureScreenplayTitle(
+        interpretation,
+        prompt.bundle.story
+      );
+      interpretation = ensureStoryAnalysis(
+        interpretation,
+        prompt.bundle.story,
+        selectedCharacters
+      );
+      const usedFallbackScenes = ensureFallbackScenes(
+        interpretation,
+        prompt.bundle.story,
+        selectedCharacters,
+        prompt.bundle.targetDurationSeconds
+      );
+
+      const screenplay = createStructuredScreenplay(
+        screenplayInput,
+        interpretation
+      );
+
+      return {
+        version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
+        bundleVersion: prompt.bundle.schemaVersion,
+        ...screenplay,
+        directorNotes: [
+          ...screenplay.directorNotes,
+          "Контекст получен из библиотеки выбранных персонажей.",
+          "Полные паспорта персонажей переданы языковой модели.",
+          "Сценарий проверен на неизвестные ID персонажей.",
+          ...(usedFallbackScenes
+            ? ["Модель не вернула сцены; создана базовая раскадровка по исходному сюжету."]
+            : []),
+          ...(attempt > 0
+            ? [`Сценарий прошёл повторную генерацию и проверку: попытка ${attempt + 1} из 3.`]
+            : []),
+          "Внешняя генерация изображений, видео и звука не запускалась."
+        ]
+      };
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (error instanceof LibraryDrivenDirectorError && error.details?.rawPreview) {
+        lastRawPreview = error.details.rawPreview;
+      }
+    }
   }
+
+  throw new LibraryDrivenDirectorError(
+    "The director could not produce a valid screenplay after repair attempts",
+    {
+      cause: lastError || "Unknown screenplay validation error",
+      rawPreview: lastRawPreview,
+      attempts: 3
+    }
+  );
 }
