@@ -1,4 +1,4 @@
-export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.3";
+export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.4";
 
 export class WorkersAIStoryInterpreterError extends Error {
   constructor(message, details = {}) {
@@ -19,6 +19,82 @@ function requireText(value, name) {
   }
 }
 
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Converts the director's example object into a real JSON Schema.
+ * The example is the single source of truth for the expected screenplay shape.
+ * Known contract enums are added explicitly so the model cannot invent beat
+ * types, emotion labels, or continuity record types.
+ */
+function buildResponseSchema(example, path = []) {
+  if (Array.isArray(example)) {
+    const sample = example.find(item => item !== undefined && item !== null);
+    return {
+      type: "array",
+      items: sample === undefined ? {} : buildResponseSchema(sample, [...path, "[]"])
+    };
+  }
+
+  if (isObject(example)) {
+    const keys = Object.keys(example);
+    if (!keys.length) return { type: "object" };
+
+    const properties = {};
+    for (const [key, value] of Object.entries(example)) {
+      properties[key] = buildResponseSchema(value, [...path, key]);
+    }
+
+    return {
+      type: "object",
+      properties,
+      required: keys
+    };
+  }
+
+  if (typeof example === "string") {
+    const field = path[path.length - 1];
+    if (field === "emotion") {
+      return {
+        type: "string",
+        enum: [
+          "neutral", "happy", "sad", "angry", "afraid",
+          "surprised", "disgusted", "curious", "embarrassed",
+          "confident", "confused"
+        ]
+      };
+    }
+
+    if (field === "type" && path.includes("beats")) {
+      return {
+        type: "string",
+        enum: ["action", "dialogue", "reaction", "transition", "description"]
+      };
+    }
+
+    if (field === "type" && path.includes("continuity")) {
+      return {
+        type: "string",
+        enum: [
+          "character_position", "character_appearance",
+          "character_emotion", "character_action", "environment",
+          "object_state", "time", "lighting"
+        ]
+      };
+    }
+
+    return { type: "string" };
+  }
+
+  if (typeof example === "number") return { type: "number" };
+  if (typeof example === "boolean") return { type: "boolean" };
+  if (example === null) return { type: ["string", "number", "boolean", "object", "array", "null"] };
+
+  return {};
+}
+
 function extractContent(result) {
   const content =
     result?.choices?.[0]?.message?.content ??
@@ -29,7 +105,6 @@ function extractContent(result) {
     return content.trim();
   }
 
-  // JSON Mode may expose the parsed object directly instead of a text string.
   if (content && typeof content === "object" && !Array.isArray(content)) {
     return JSON.stringify(content);
   }
@@ -39,7 +114,7 @@ function extractContent(result) {
       .filter(item => item?.type === "text")
       .map(item => item.text)
       .filter(value => typeof value === "string")
-      .join("\n")
+      .join("\\n")
       .trim();
 
     if (text) return text;
@@ -52,9 +127,7 @@ function extractContent(result) {
 
 function getErrorMessage(error) {
   if (error instanceof Error && error.message) return error.message;
-
   if (typeof error === "string") return error;
-
   try {
     return JSON.stringify(error);
   } catch {
@@ -62,10 +135,6 @@ function getErrorMessage(error) {
   }
 }
 
-/**
- * Creates a provider adapter for the native Cloudflare Workers AI binding.
- * The binding is supplied by the Worker runtime as env.AI.
- */
 export function createWorkersAIStoryInterpreter(options = {}) {
   const {
     binding,
@@ -84,6 +153,13 @@ export function createWorkersAIStoryInterpreter(options = {}) {
     requireText(prompt.system, "prompt.system");
     requireText(prompt.user, "prompt.user");
 
+    if (!isObject(prompt.responseFormat)) {
+      throw new WorkersAIStoryInterpreterError(
+        "A screenplay response format is required for schema generation"
+      );
+    }
+
+    const jsonSchema = buildResponseSchema(prompt.responseFormat);
     let result;
 
     try {
@@ -92,27 +168,27 @@ export function createWorkersAIStoryInterpreter(options = {}) {
           { role: "system", content: prompt.system },
           { role: "user", content: prompt.user }
         ],
-        // Use JSON Mode with a model listed by Cloudflare as supporting structured JSON output.
-        response_format: { type: "json_object" },
-        // Keep the response bounded so screenplay generation finishes reliably.
+        // Use Cloudflare's JSON Schema mode, not JSON-only mode.
+        // This constrains required fields and data types to the director contract.
+        response_format: {
+          type: "json_schema",
+          json_schema: jsonSchema
+        },
         max_completion_tokens: 4096,
         temperature: 0.2
       });
     } catch (error) {
       const cause = getErrorMessage(error);
       throw new WorkersAIStoryInterpreterError(
-        `Cloudflare Workers AI request failed: ${cause}`,
-        {
-          retryable: true,
-          cause
-        }
+        `Cloudflare Workers AI structured-output request failed: ${cause}`,
+        { retryable: true, cause }
       );
     }
 
     if (result?.success === false) {
       const cause = getErrorMessage(result.error || result);
       throw new WorkersAIStoryInterpreterError(
-        `Cloudflare Workers AI reported an unsuccessful inference: ${cause}`,
+        `Cloudflare Workers AI reported an unsuccessful structured-output inference: ${cause}`,
         { retryable: true, cause }
       );
     }
