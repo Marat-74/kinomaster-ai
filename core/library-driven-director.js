@@ -340,7 +340,7 @@ function storyCoverageTokens(value) {
     "петрович", "кузьма"
   ]);
   return normalizeText(value)
-    .split(/\\s+/)
+    .split(/\s+/)
     .map(token => token.replace(/(иями|ями|ами|ого|ему|ому|ыми|ими|ая|яя|ое|ее|ые|ие|ов|ев|ам|ям|ах|ях|ом|ем|ой|ей|ую|юю|а|я|ы|и|у|ю|е|о)$/i, ""))
     .filter(token => token.length >= 2 && !stop.has(token));
 }
@@ -352,9 +352,9 @@ function extractStoryEventUnits(story) {
       // Split compound sentences at commas and explicit sequence markers so
       // gestures, reactions and secondary actions are checked independently.
       const clauses = sentence
-        .replace(/,\\s*(?:а\\s+)?(?:затем|после этого)\\s+/gi, ". ")
-        .split(/,\\s*(?=(?:а\\s+)?(?:затем|потом|но|и\\s+затем)\\b)/i)
-        .flatMap(part => part.split(/;\\s*/))
+        .replace(/,\s*(?:а\s+)?(?:затем|после этого)\s+/gi, ". ")
+        .split(/,\s*(?=(?:а\s+)?(?:затем|потом|но|и\s+затем)\\b)/i)
+        .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
       return clauses.filter(clause => storyCoverageTokens(clause).length >= 2);
