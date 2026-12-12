@@ -1,0 +1,31 @@
+name: Preview Library Director Tests
+
+on:
+  push:
+    branches:
+      - preview-secret-check
+    paths:
+      - "core/library-driven-director.js"
+      - "core/story-director.js"
+      - "core/character-library-context.js"
+      - "core/engine-contracts.js"
+      - "core/screenplay-contracts.js"
+      - "tests/library-driven-director.test.js"
+      - ".github/workflows/preview-library-director-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  library-driven-director:
+    name: Test Preview Library Driven Director
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run library-driven director tests
+        run: node --test tests/library-driven-director.test.js
