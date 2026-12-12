@@ -67,8 +67,8 @@ function deriveFallbackTitle(story) {
 function ensureScreenplayTitle(interpretation, story) {
   if (!isObject(interpretation)) return interpretation;
 
-  const sourceTitleLine = String(story ?? "").split(/\\r?\\n/).map(line => line.trim()).find(Boolean) || "";
-  if (/^название\\s*:/i.test(sourceTitleLine)) {
+  const sourceTitleLine = String(story ?? "").split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
+  if (/^название\s*:/i.test(sourceTitleLine)) {
     interpretation.title = cleanStoryTitle(story);
     return interpretation;
   }
@@ -339,7 +339,7 @@ function storyCoverageTokens(value) {
     "над", "под", "между", "возле", "около", "туда", "сюда", "затем"
   ]);
   return normalizeText(value)
-    .split(/\\s+/)
+    .split(/\s+/)
     .map(token => token.replace(/(иями|ями|ами|ого|ему|ому|ыми|ими|ая|яя|ое|ее|ые|ие|ов|ев|ам|ям|ах|ях|ом|ем|ой|ей|ую|юю|а|я|ы|и|у|ю|е|о)$/i, ""))
     .filter(token => token.length >= 3 && !stop.has(token));
 }
@@ -347,7 +347,7 @@ function storyCoverageTokens(value) {
 function findStoryCoverageGaps(story, interpretation) {
   const source = cleanStoryBody(story);
   const sentences = source
-    .split(/(?<=[.!?…])\\s+|\\r?\\n+/)
+    .split(/(?<=[.!?…])\s+|\r?\n+/)
     .map(sentence => sentence.trim())
     .filter(sentence => sentence.length >= 18)
     .filter(sentence => !/^конец[.!…]*$/i.test(sentence));
