@@ -144,6 +144,77 @@ function ensureStoryAnalysis(interpretation, story, characters) {
   return interpretation;
 }
 
+function ensureFallbackScenes(interpretation, story, characters, targetDurationSeconds) {
+  if (!isObject(interpretation)) return false;
+  if (Array.isArray(interpretation.scenes) && interpretation.scenes.length > 0) {
+    return false;
+  }
+
+  const source = String(story ?? "").trim();
+  if (!source) return false;
+
+  const paragraphs = source
+    .split(/\n\s*\n|\r\n\s*\r\n/)
+    .map(part => part.trim())
+    .filter(Boolean);
+
+  const sourceParts = paragraphs.length > 0 ? paragraphs : [source];
+  const grouped = [];
+  for (let index = 0; index < sourceParts.length; index += 1) {
+    if (grouped.length < 11) {
+      grouped.push(sourceParts[index]);
+    } else {
+      grouped[10] += " " + sourceParts[index];
+    }
+  }
+
+  const selectedIds = (Array.isArray(characters) ? characters : [])
+    .map(character => character.id)
+    .filter(id => typeof id === "string" && id.trim());
+
+  const totalDuration = Number.isFinite(targetDurationSeconds)
+    && targetDurationSeconds > 0
+    ? targetDurationSeconds
+    : grouped.length * 8;
+  const sceneDuration = Math.max(1, totalDuration / grouped.length);
+
+  interpretation.scenes = grouped.map((description, index) => ({
+    title: `Сцена ${index + 1}`,
+    description,
+    characterIds: selectedIds,
+    durationSeconds: sceneDuration,
+    environment: {
+      location: "Место действия исходной истории",
+      timeOfDay: "Как указано в исходной истории",
+      atmosphere: "Соответствует событиям исходной истории",
+      visualDetails: []
+    },
+    beats: [{
+      type: "action",
+      description,
+      action: description,
+      characterIds: selectedIds,
+      emotion: "neutral",
+      durationSeconds: sceneDuration,
+      dialogue: [],
+      camera: {
+        framing: "medium",
+        angle: "eye_level",
+        movement: "static",
+        focus: "main_action",
+        composition: "balanced_composition"
+      }
+    }],
+    continuity: [],
+    transition: {
+      type: "cut",
+      description: "Переход по хронологии исходной истории."
+    }
+  }));
+
+  return true;
+}
+
 function parseInterpretation(value) {
   if (typeof value !== "string") {
     return value;
@@ -318,6 +389,12 @@ export async function directLibraryStory(input = {}, interpreter) {
     prompt.bundle.story,
     prompt.bundle.characterContext.characters
   );
+  const usedFallbackScenes = ensureFallbackScenes(
+    interpretation,
+    prompt.bundle.story,
+    prompt.bundle.characterContext.characters,
+    prompt.bundle.targetDurationSeconds
+  );
 
   const selectedCharacters = prompt.bundle.characterContext.characters;
 
@@ -342,6 +419,9 @@ export async function directLibraryStory(input = {}, interpreter) {
         "Контекст получен из библиотеки выбранных персонажей.",
         "Полные паспорта персонажей переданы языковой модели.",
         "Сценарий проверен на неизвестные ID персонажей.",
+        ...(usedFallbackScenes
+          ? ["Модель не вернула сцены; создана базовая раскадровка по исходному сюжету."]
+          : []),
         "Внешняя генерация изображений, видео и звука не запускалась."
       ]
     };
