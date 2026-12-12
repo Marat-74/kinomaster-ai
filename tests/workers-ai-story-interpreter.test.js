@@ -29,13 +29,13 @@ test("sends director prompts through the native Workers AI binding", async () =>
   const result = await interpreter({
     system: "Ты ИИ-режиссёр. Верни JSON.",
     user: "Петрович встречает Кузьму.",
-    responseFormat: { title: "Screenplay", type: "object", properties: { title: { type: "string" }, scenes: { type: "array", items: { type: "object", properties: { title: { type: "string" } }, required: ["title"] } } }, required: ["title", "scenes"] }
+    responseFormat: { title: "Screenplay", scenes: [{ title: "Scene" }] }
   });
 
   assert.equal(capturedModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.deepEqual(capturedInput.response_format, {
     type: "json_schema",
-    json_schema: { title: "Screenplay", type: "object", properties: { title: { type: "string" }, scenes: { type: "array", items: { type: "object", properties: { title: { type: "string" } }, required: ["title"] } } }, required: ["title", "scenes"] }
+    json_schema: { type: "object", properties: { title: { type: "string" }, scenes: { type: "array", items: { type: "object", properties: { title: { type: "string" } }, required: ["title"] } } }, required: ["title", "scenes"] }
   });
   assert.deepEqual(capturedInput.messages, [
     {
