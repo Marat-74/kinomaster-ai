@@ -27,6 +27,10 @@ function isObject(value) {
     && !Array.isArray(value);
 }
 
+function isText(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 function requireObject(value, name) {
   if (!isObject(value)) {
     throw new LibraryDrivenDirectorError(
