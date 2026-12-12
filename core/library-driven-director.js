@@ -91,7 +91,10 @@ function findMentionedCharacters(text, characters) {
     const name = normalizeText(character.name);
     if (!name) return false;
     const firstName = name.split(" ")[0];
-    return normalized.includes(name) || (firstName.length >= 4 && normalized.includes(firstName));
+    const stem = firstName.replace(/[аяоеёыиьъ]$/i, "");
+    return normalized.includes(name)
+      || (firstName.length >= 4 && normalized.includes(firstName))
+      || (stem.length >= 4 && normalized.includes(stem));
   });
 }
 
@@ -312,7 +315,7 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
     const rawBeats = splitParagraphIntoBeats(paragraph);
     if (!rawBeats.length) continue;
     const mentioned = findMentionedCharacters(paragraph, selected);
-    const sceneIds = mentioned.length ? mentioned.map(item => item.id) : allIds;
+    let sceneIds = mentioned.length ? mentioned.map(item => item.id) : allIds;
     const environment = inferEnvironment(paragraph, previousLocation);
     previousLocation = environment.location;
     const beats = [];
@@ -363,6 +366,11 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
       }
     }
 
+    for (const beat of beats) {
+      for (const id of beat.characterIds) {
+        if (!sceneIds.includes(id)) sceneIds.push(id);
+      }
+    }
     const joined = rawBeats.map(item => item.text).join(" ");
     drafts.push({
       title: environment.location + " — сцена " + (drafts.length + 1),
@@ -523,7 +531,19 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     "14. Если точная мотивация не указана, не выдавай догадку за установленный факт.",
 
     "15. Верни непустые title и logline, объект storyAnalysis с непустыми premise, conflict и ending, массивы protagonistIds, goals и turningPoints, а также scenes. Не оставляй обязательные поля пустыми.",
-    "16. Для каждого выбранного главного героя заполни goals: characterId должен точно совпадать с ID из библиотеки, goal описывает его цель, motivation — причину этой цели. Если причина прямо не раскрыта в сюжете или паспорте, честно укажи, что она не уточнена, не выдумывай факт."
+    "16. Для каждого выбранного главного героя заполни goals: characterId должен точно совпадать с ID из библиотеки, goal описывает его цель, motivation — причину этой цели. Если причина прямо не раскрыта в сюжете или паспорте, честно укажи, что она не уточнена, не выдумывай факт.",
+    "17. Не включай строку «Название: ...» в описание первой сцены, beats, logline или premise. Это только название произведения.",
+    "18. Разбирай исходный текст по смысловым абзацам и событиям. Объединяй связанные действия в сцену, но разделяй смену места, времени, цели или ключевого события.",
+    "19. Каждую реплику, начинающуюся с тире или оформленную как прямая речь, помещай в dialogue отдельного beat типа dialogue. В dialogue обязательно указывай точный characterId говорящего и только сам текст реплики.",
+    "20. Определяй говорящего по словам автора («сказал Петрович», «ответил Кузьма»), контексту соседних предложений и обращению в реплике. Не путай того, к кому обращаются, с тем, кто говорит.",
+    "21. В characterIds сцены и beat указывай только реально присутствующих или действующих выбранных персонажей. Не назначай автоматически всех персонажей каждому действию. Если исполнитель неясен, используй контекст и не выдумывай нового героя.",
+    "22. Различай действие, реакцию, описание и диалог. Не записывай произнесённую реплику как action вместо dialogue.",
+    "23. Для каждого beat отдельно определяй исполнителя, адресата/партнёра, действие, эмоцию и физическую реакцию. Не приписывай одному персонажу действия другого.",
+    "24. Определяй конкретное место по тексту: кухня, двор, огород, сарай и другие названные места. Сохраняй предметы и их состояние между сценами: пирожок, тарелка, бочка, пугало, окно.",
+    "25. Подбирай длительность каждого beat по объёму и сложности действия, а не дели длительность фильма поровну между сценами. Сумма длительностей должна соответствовать targetDurationSeconds.",
+    "26. Подбирай разные планы и движения камеры по содержанию: общий/широкий для погони, крупный для реплики и эмоции, следящую камеру для бега, двухплановую композицию для взаимодействия. Не копируй одну настройку во все beats.",
+    "27. Визуальные описания должны быть пригодны для генерации: кто где находится, что делает, куда движется, с каким предметом взаимодействует и что меняется в конце действия.",
+    "28. Сохраняй точные ID и имена персонажей из библиотеки. Не сокращай имена и не создавай ID из имени. Если в тексте используется склонённая форма имени, сопоставляй её с полным именем персонажа из библиотеки."
   ].join("\n");
 
   return {
