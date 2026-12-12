@@ -615,7 +615,7 @@ export async function directLibraryStory(input = {}, interpreter) {
           "Ошибки проверки:",
           lastError || "Предыдущий ответ не удалось разобрать как JSON.",
           "Не пропускай обязательные поля, сцены, beats, реплики и ID персонажей."
-        ].join("\\n");
+        ].join("\n");
 
     let rawInterpretation;
     try {
