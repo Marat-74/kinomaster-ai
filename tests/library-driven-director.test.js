@@ -426,3 +426,56 @@ test("preserves character acting, Russian dialogue and camera direction in the s
   assert.equal(beats[1].camera.movement, "tracking");
   assert.equal(beats[1].camera.focus, "kuzma");
 });
+
+
+test("uses the source title, fixes empty dialogue beats, and enforces the requested runtime", async () => {
+  const input = makeInput();
+  input.story = "Название: Гусь-беглец\\n\\nПетрович замечает Кузьму. Кузьма убегает.";
+  input.targetDurationSeconds = 60;
+  const interpretation = makeInterpretation(input);
+  interpretation.title = "Gus'-беглец";
+  interpretation.scenes[0].durationSeconds = 15;
+  interpretation.scenes[0].beats[0].type = "dialogue";
+  interpretation.scenes[0].beats[0].dialogue = [];
+  interpretation.scenes[0].beats[1].camera = {
+    framing: "medium",
+    angle: "eye_level",
+    movement: "static",
+    focus: "main_action",
+    composition: "balanced_composition"
+  };
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  const scene = result.screenplay.scenes[0];
+  const sceneDuration = result.screenplay.scenes.reduce((sum, item) => sum + item.durationSeconds, 0);
+  const beatDuration = scene.beats.reduce((sum, beat) => sum + beat.durationSeconds, 0);
+
+  assert.equal(result.project.title, "Гусь-беглец");
+  assert.equal(result.screenplay.title, "Гусь-беглец");
+  assert.equal(result.screenplay.targetDurationSeconds, 60);
+  assert.equal(sceneDuration, 60);
+  assert.equal(beatDuration, 60);
+  assert.equal(scene.beats[0].type, "action");
+  assert.equal(scene.beats[1].camera.movement, "tracking");
+});
+
+test("asks the model to restore source events omitted from the first screenplay", async () => {
+  const input = makeInput();
+  input.story = "Петрович сидит на лавочке. Кузьма прячется за большой бочкой. Петрович обнаруживает тайник за мешком.";
+  let calls = 0;
+
+  const result = await directLibraryStory(input, async () => {
+    calls++;
+    const interpretation = makeInterpretation(input);
+    if (calls > 1) {
+      interpretation.scenes[0].description += " Кузьма прячется за большой бочкой. Петрович обнаруживает тайник за мешком.";
+      interpretation.scenes[0].beats[0].description += " Кузьма прячется за большой бочкой. Петрович обнаруживает тайник за мешком.";
+      interpretation.scenes[0].beats[0].action += " Кузьма прячется за большой бочкой. Петрович обнаруживает тайник за мешком.";
+    }
+    return interpretation;
+  });
+
+  assert.equal(calls, 2);
+  assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
+  assert.match(result.screenplay.scenes[0].description, /тайник за мешком/);
+});
