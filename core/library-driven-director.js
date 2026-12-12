@@ -352,8 +352,7 @@ function extractStoryEventUnits(story) {
       // Split compound sentences at commas and explicit sequence markers so
       // gestures, reactions and secondary actions are checked independently.
       const clauses = sentence
-        .replace(/,\s*(?:а\s+)?(?:затем|после этого)\s+/gi, ". ")
-        .split(/,\s*(?=(?:а\s+)?(?:затем|потом|но|и\s+затем)\\b)/i)
+        .split(/,\s*/)
         .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
