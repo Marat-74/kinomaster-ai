@@ -28,10 +28,15 @@ test("sends director prompts through the native Workers AI binding", async () =>
 
   const result = await interpreter({
     system: "Ты ИИ-режиссёр. Верни JSON.",
-    user: "Петрович встречает Кузьму."
+    user: "Петрович встречает Кузьму.",
+    responseFormat: { title: "Screenplay", type: "object", properties: { title: { type: "string" }, scenes: { type: "array", items: { type: "object", properties: { title: { type: "string" } }, required: ["title"] } } }, required: ["title", "scenes"] }
   });
 
   assert.equal(capturedModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  assert.deepEqual(capturedInput.response_format, {
+    type: "json_schema",
+    json_schema: { title: "Screenplay", type: "object", properties: { title: { type: "string" }, scenes: { type: "array", items: { type: "object", properties: { title: { type: "string" } }, required: ["title"] } } }, required: ["title", "scenes"] }
+  });
   assert.deepEqual(capturedInput.messages, [
     {
       role: "system",
@@ -61,7 +66,7 @@ test("serializes an object returned by JSON Mode", async () => {
   });
 
   assert.deepEqual(
-    JSON.parse(await interpreter({ system: "system", user: "user" })),
+    JSON.parse(await interpreter({ system: "system", user: "user", responseFormat: { title: "Output", ok: true } })),
     { title: "Сценарий в JSON", scenes: [] }
   );
 });
@@ -90,7 +95,8 @@ test("supports an explicitly selected Workers AI model", async () => {
   assert.equal(
     await interpreter({
       system: "system",
-      user: "user"
+      user: "user",
+      responseFormat: { title: "Output", ok: true }
     }),
     "{\"ok\":true}"
   );
@@ -113,7 +119,7 @@ test("reports an empty model response", async () => {
   });
 
   await assert.rejects(
-    interpreter({ system: "system", user: "user" }),
+    interpreter({ system: "system", user: "user", responseFormat: { title: "Output", ok: true } }),
     WorkersAIStoryInterpreterError
   );
 });
