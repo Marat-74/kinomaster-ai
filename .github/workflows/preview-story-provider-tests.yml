@@ -1,0 +1,31 @@
+name: Preview Story Provider Tests
+
+on:
+  push:
+    branches:
+      - preview-secret-check
+    paths:
+      - "core/story-interpreter-provider.js"
+      - "core/story-interpreter.js"
+      - "core/workers-ai-story-interpreter.js"
+      - "tests/story-interpreter-provider.test.js"
+      - "tests/story-interpreter.test.js"
+      - "tests/workers-ai-story-interpreter.test.js"
+      - ".github/workflows/preview-story-provider-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  story-provider:
+    name: Test story AI provider routing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run provider and interpreter tests
+        run: node --test tests/story-interpreter-provider.test.js tests/story-interpreter.test.js tests/workers-ai-story-interpreter.test.js
