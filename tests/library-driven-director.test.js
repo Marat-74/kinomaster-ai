@@ -363,6 +363,25 @@ test("retries once when screenplay validation fails, then accepts the corrected 
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
+test("does not accept a screenplay that omits a one-word visual reaction", async () => {
+  const input = makeInput();
+  input.story = "Кузьма моргает.";
+  let calls = 0;
+
+  await assert.rejects(
+    () => directLibraryStory(input, async () => {
+      calls++;
+      return makeInterpretation(input);
+    }),
+    error =>
+      error instanceof LibraryDrivenDirectorError
+      && /valid screenplay/.test(error.message)
+      && /моргает/.test(error.details?.cause || "")
+  );
+
+  assert.equal(calls, 3);
+});
+
 test("rejects missing interpreter", async () => {
   await assert.rejects(
     () => directLibraryStory(makeInput()),
