@@ -48,6 +48,24 @@ test("sends director prompts through the native Workers AI binding", async () =>
   });
 });
 
+test("serializes an object returned by JSON Mode", async () => {
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async () => ({
+        response: {
+          title: "Сценарий в JSON",
+          scenes: []
+        }
+      })
+    }
+  });
+
+  assert.deepEqual(
+    JSON.parse(await interpreter({ system: "system", user: "user" })),
+    { title: "Сценарий в JSON", scenes: [] }
+  );
+});
+
 test("supports an explicitly selected Workers AI model", async () => {
   let capturedModel;
 

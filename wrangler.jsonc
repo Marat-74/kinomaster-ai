@@ -9,6 +9,14 @@
   "previews": {
     "ai": {
       "binding": "AI"
+    },
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "STORY_JOBS",
+          "class_name": "StoryJobDurableObject"
+        }
+      ]
     }
   },
   "assets": {
