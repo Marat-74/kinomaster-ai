@@ -8,7 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.2";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.3";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -331,26 +331,42 @@ function getCharacterLabel(character) {
 
 function storyCoverageTokens(value) {
   const stop = new Set([
-    "это", "этот", "эта", "эти", "его", "ее", "ему", "него", "него",
-    "они", "она", "они", "когда", "после", "потом", "перед", "чтобы",
+    "это", "этот", "эта", "эти", "его", "ее", "ему", "него",
+    "они", "она", "когда", "после", "потом", "перед", "чтобы",
     "который", "которая", "которые", "свой", "своя", "свои", "быть",
     "был", "была", "были", "есть", "или", "что", "как", "так", "уже",
-    "весь", "все", "всех", "него", "него", "него", "него", "него",
-    "над", "под", "между", "возле", "около", "туда", "сюда", "затем"
+    "весь", "все", "всех", "над", "под", "между", "возле", "около",
+    "туда", "сюда", "затем", "него", "нему", "нему", "них",
+    "петрович", "кузьма"
   ]);
   return normalizeText(value)
-    .split(/\s+/)
+    .split(/\\s+/)
     .map(token => token.replace(/(иями|ями|ами|ого|ему|ому|ыми|ими|ая|яя|ое|ее|ые|ие|ов|ев|ам|ям|ах|ях|ом|ем|ой|ей|ую|юю|а|я|ы|и|у|ю|е|о)$/i, ""))
-    .filter(token => token.length >= 3 && !stop.has(token));
+    .filter(token => token.length >= 2 && !stop.has(token));
+}
+
+function extractStoryEventUnits(story) {
+  return extractStoryParagraphs(story).flatMap(paragraph => {
+    const sentences = paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph];
+    return sentences.flatMap(sentence => {
+      // Split compound sentences at commas and explicit sequence markers so
+      // gestures, reactions and secondary actions are checked independently.
+      const clauses = sentence
+        .replace(/,\\s*(?:а\\s+)?(?:затем|после этого)\\s+/gi, ". ")
+        .split(/,\\s*(?=(?:а\\s+)?(?:затем|потом|но|и\\s+затем)\\b)/i)
+        .flatMap(part => part.split(/;\\s*/))
+        .map(part => part.trim())
+        .filter(Boolean);
+      return clauses.filter(clause => storyCoverageTokens(clause).length >= 2);
+    });
+  });
 }
 
 function findStoryCoverageGaps(story, interpretation) {
-  // Проверяем смысловые абзацы, а не отдельные предложения:
-  // реплики и действия одного события часто разбиты пунктуацией,
-  // поэтому пословная проверка каждого предложения даёт ложные пропуски.
-  const sourceParagraphs = extractStoryParagraphs(story)
-    .filter(paragraph => paragraph.length >= 35);
-
+  // Проверяем отдельные события и составные действия, а не абзац целиком.
+  // Имена героев исключены из оценки: совпадение только по имени не означает,
+  // что конкретное действие, предмет, жест или реплика попали в сценарий.
+  const sourceEvents = extractStoryEventUnits(story);
   const screenplayText = (interpretation.scenes || []).flatMap(scene => [
     scene.title,
     scene.description,
@@ -364,14 +380,17 @@ function findStoryCoverageGaps(story, interpretation) {
   ]).filter(Boolean).join(" ");
   const screenplayTokens = new Set(storyCoverageTokens(screenplayText));
 
-  return sourceParagraphs.filter(paragraph => {
-    const tokens = [...new Set(storyCoverageTokens(paragraph))];
-    // Короткие фразы и реплики не являются самостоятельными событиями.
-    if (tokens.length < 5) return false;
+  return sourceEvents.filter(event => {
+    const tokens = [...new Set(storyCoverageTokens(event))];
+    if (tokens.length < 2) return false;
     const matched = tokens.filter(token => screenplayTokens.has(token)).length;
     const coverage = matched / tokens.length;
-    // Разные формулировки одного события не должны считаться пропуском.
-    return matched < 2 && coverage < 0.18;
+
+    // Короткое самостоятельное действие (например, «моргает») считается
+    // отсутствующим, если его смысловые слова не отражены совсем.
+    if (tokens.length <= 2) return matched === 0;
+    // Для более длинных событий требуем содержательное, а не случайное совпадение.
+    return matched < 2 || coverage < 0.34;
   });
 }
 
@@ -690,6 +709,10 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     "26. Подбирай разные планы и движения камеры по содержанию: общий/широкий для погони, крупный для реплики и эмоции, следящую камеру для бега, двухплановую композицию для взаимодействия. Не копируй одну настройку во все beats.",
     "27. Визуальные описания должны быть пригодны для генерации: кто где находится, что делает, куда движется, с каким предметом взаимодействует и что меняется в конце действия.",
     "28. Сохраняй точные ID и имена персонажей из библиотеки. Не сокращай имена и не создавай ID из имени. Если в тексте используется склонённая форма имени, сопоставляй её с полным именем персонажа из библиотеки."
+    "29. До написания сцен составь внутренний полный реестр исходных событий в исходном порядке. Включи каждое действие, отдельную реакцию, жест, мимику, предмет, перемещение, раскрытие тайника, изменение состояния предмета, каждую реплику и финальную шутку. Затем перенеси каждое событие в конкретный beat; не объединяй несколько разных действий в одну общую фразу и не пропускай малые детали.",
+    "30. После создания сцен сверь каждый пункт реестра с описанием сцен, beats, actions и dialogue. Если хотя бы одно событие не отражено, добавь отдельный beat в правильную сцену и хронологию. Сохраняй не только результат события, но и его причину и физическое действие: например, поскользнулся на соломе и упал в сено — это два связанных, но разных визуальных действия.",
+    "31. В каждом beat описывай наблюдаемое действие конкретного персонажа, включая направление движения, взаимодействие с предметом, выражение лица и реакцию второго героя, если они есть в исходном тексте. Не заменяй конкретные детали общими словами вроде «происходит погоня» или «герои мирятся».",
+    "32. Финальную сцену разбирай особенно внимательно: сохраняй последовательность всех жестов, взглядов, поворотов к камере, морганий, попыток спрятать предмет и реакций других персонажей. Не завершай историю раньше последнего действия исходного сюжета."
   ].join("\n");
 
   return {
