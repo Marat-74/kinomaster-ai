@@ -337,7 +337,7 @@ function storyCoverageTokens(value) {
     "был", "была", "были", "есть", "или", "что", "как", "так", "уже",
     "весь", "все", "всех", "над", "под", "между", "возле", "около",
     "туда", "сюда", "затем", "него", "нему", "нему", "них",
-    "петрович", "кузьма", "петрович", "кузьм"
+    "петрович", "кузьма", "кузьм"
   ]);
   return normalizeText(value)
     .split(/\s+/)
@@ -353,6 +353,7 @@ function extractStoryEventUnits(story) {
       // gestures, reactions and secondary actions are checked independently.
       const clauses = sentence
         .split(/,\s*/)
+        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?:\s|$))/i))
         .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
