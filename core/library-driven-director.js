@@ -824,6 +824,10 @@ export async function directLibraryStory(input = {}, interpreter) {
       };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
+      if (Array.isArray(error?.details?.missingEvents) && error.details.missingEvents.length) {
+        lastError += "\\nПропущенные события исходного сюжета:\\n- "
+          + error.details.missingEvents.join("\\n- ");
+      }
       if (error instanceof LibraryDrivenDirectorError && error.details?.rawPreview) {
         lastRawPreview = error.details.rawPreview;
       }
