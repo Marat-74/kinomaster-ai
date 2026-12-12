@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.2");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.3");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
@@ -232,6 +232,37 @@ test("includes universal directing requirements", () => {
   assert.match(prompt.system, /причины событий/);
   assert.match(prompt.system, /которых нет среди выбранных ID/);
   assert.match(prompt.system, /костей, суставов/);
+});
+
+test("requires an event-by-event source checklist in the directing prompt", () => {
+  const prompt = buildLibraryDrivenDirectorPrompt(makeInput());
+  assert.match(prompt.system, /полный реестр исходных событий/);
+  assert.match(prompt.system, /каждое событие в конкретный beat/);
+  assert.match(prompt.system, /Финальную сцену разбирай особенно внимательно/);
+});
+
+test("retries when small actions and visual details are missing", async () => {
+  const input = makeInput();
+  input.story = "Петрович сидит на лавочке и ест пирожок. Кузьма прячется за большой бочкой. Петрович обнаруживает тайник за мешком. Кузьма моргает и прячет пирожок за спину.";
+  let calls = 0;
+
+  const result = await directLibraryStory(input, async () => {
+    calls++;
+    const interpretation = makeInterpretation(input);
+    if (calls > 1) {
+      const restored = "Кузьма прячется за большой бочкой. Петрович обнаруживает тайник за мешком. Кузьма моргает и прячет пирожок за спину.";
+      interpretation.scenes[0].description += " " + restored;
+      interpretation.scenes[0].beats[0].description += " " + restored;
+      interpretation.scenes[0].beats[0].action += " " + restored;
+    }
+    return interpretation;
+  });
+
+  assert.equal(calls, 2);
+  assert.match(result.screenplay.scenes[0].description, /большой бочкой/);
+  assert.match(result.screenplay.scenes[0].description, /тайник за мешком/);
+  assert.match(result.screenplay.scenes[0].description, /моргает и прячет пирожок за спину/);
+  assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
 test("directLibraryStory sends the bundle to the interpreter", async () => {
