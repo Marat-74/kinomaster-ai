@@ -113,6 +113,30 @@ function ensureStoryAnalysis(interpretation, story, characters) {
     analysis.goals = [];
   }
 
+  const selectedCharacters = Array.isArray(characters) ? characters : [];
+  const fallbackMotivation = character =>
+    `Мотивация определяется обстоятельствами исходной истории и характером персонажа; отдельная причина в сюжете не уточнена.`;
+
+  if (analysis.goals.length === 0) {
+    analysis.goals = selectedCharacters.map(character => ({
+      characterId: character.id,
+      goal: `${character.name || "Персонаж"} участвует в событиях исходной истории и действует в соответствии с описанными обстоятельствами.`,
+      motivation: fallbackMotivation(character)
+    }));
+  } else {
+    analysis.goals = analysis.goals.map(goal => {
+      if (!isObject(goal)) return goal;
+      const character = selectedCharacters.find(item => item.id === goal.characterId);
+      if (!goal.goal || !String(goal.goal).trim()) {
+        goal.goal = `${character?.name || "Персонаж"} действует в рамках событий исходной истории.`;
+      }
+      if (!goal.motivation || !String(goal.motivation).trim()) {
+        goal.motivation = fallbackMotivation(character);
+      }
+      return goal;
+    });
+  }
+
   if (!Array.isArray(analysis.turningPoints)) {
     analysis.turningPoints = [];
   }
@@ -204,7 +228,8 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
     "14. Если точная мотивация не указана, не выдавай догадку за установленный факт.",
 
-    "15. Верни непустые title и logline, объект storyAnalysis с непустыми premise, conflict и ending, массивы protagonistIds, goals и turningPoints, а также scenes. Не оставляй обязательные поля пустыми."
+    "15. Верни непустые title и logline, объект storyAnalysis с непустыми premise, conflict и ending, массивы protagonistIds, goals и turningPoints, а также scenes. Не оставляй обязательные поля пустыми.",
+    "16. Для каждого выбранного главного героя заполни goals: characterId должен точно совпадать с ID из библиотеки, goal описывает его цель, motivation — причину этой цели. Если причина прямо не раскрыта в сюжете или паспорте, честно укажи, что она не уточнена, не выдумывай факт."
   ].join("\n");
 
   return {
