@@ -169,6 +169,11 @@ export default {
         story_generation: isStoryProviderConfigured(env),
         story_provider: getStoryProvider(env),
         story_model: getStoryModel(env),
+        story_fallback_available: Boolean(env.GEMINI_API_KEY),
+        story_fallback_provider: env.GEMINI_API_KEY ? "google-gemini" : null,
+        story_fallback_model: env.GEMINI_API_KEY
+          ? (env.GEMINI_STORY_MODEL || "gemini-3.5-flash-lite")
+          : null,
         video_generation: Boolean(env.AGNES_API_KEY),
         access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
         agnes_model: AGNES_MODEL,
@@ -310,8 +315,10 @@ export default {
 
         return json({
           ok: true,
-          provider: storyInterpreter.provider,
-          model: storyInterpreter.model,
+          provider: storyInterpreter.lastUsedProvider || storyInterpreter.provider,
+          model: storyInterpreter.lastUsedModel || storyInterpreter.model,
+          primary_provider: storyInterpreter.provider,
+          fallback_available: Boolean(storyInterpreter.fallbackProvider),
           project: result.project,
           screenplay: result.screenplay,
           directorNotes: result.directorNotes
