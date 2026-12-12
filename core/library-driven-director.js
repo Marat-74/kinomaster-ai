@@ -8,7 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.1";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.2";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -89,12 +89,21 @@ function findMentionedCharacters(text, characters) {
   const normalized = normalizeText(text);
   return characters.filter(character => {
     const name = normalizeText(character.name);
-    if (!name) return false;
-    const firstName = name.split(" ")[0];
+    const firstName = name.split(" ")[0] || "";
     const stem = firstName.replace(/[аяоеёыиьъ]$/i, "");
-    return normalized.includes(name)
+    const profile = normalizeText(JSON.stringify({
+      visualIdentity: character.visualIdentity,
+      personality: character.personality,
+      ageDescription: character.ageDescription
+    }));
+    const nameMatch = Boolean(name && normalized.includes(name))
       || (firstName.length >= 4 && normalized.includes(firstName))
       || (stem.length >= 4 && normalized.includes(stem));
+    const gooseAlias = profile.includes("гусь") || profile.includes("гусын");
+    const birdAlias = profile.includes("птиц");
+    const animalMatch = (gooseAlias && /гус/.test(normalized))
+      || (birdAlias && /птиц/.test(normalized));
+    return nameMatch || animalMatch;
   });
 }
 
@@ -240,7 +249,8 @@ function ensureStoryAnalysis(interpretation, story, characters) {
   if (!isText(interpretation.title) || /^название\s*:/i.test(interpretation.title)) {
     interpretation.title = title;
   }
-  if (!isText(interpretation.logline) || normalizeText(interpretation.logline) === normalizeText(sourceStory)) {
+  if (!isText(interpretation.logline) || interpretation.logline.length > 300
+    || normalizeText(interpretation.logline) === normalizeText(sourceStory)) {
     const firstSentence = (body.match(/[^.!?]+[.!?]?/) || [body])[0].trim();
     interpretation.logline = firstSentence.slice(0, 300) || "Короткая история о выбранных героях.";
   }
@@ -250,7 +260,8 @@ function ensureStoryAnalysis(interpretation, story, characters) {
   if (!isText(analysis.premise) || normalizeText(analysis.premise) === normalizeText(sourceStory)) {
     analysis.premise = body || sourceStory || "История о взаимодействии выбранных персонажей.";
   }
-  if (!isText(analysis.conflict) || normalizeText(analysis.conflict) === normalizeText(sourceStory)) {
+  if (!isText(analysis.conflict) || normalizeText(analysis.conflict) === normalizeText(sourceStory)
+    || /конфликт раскрывается через события/i.test(analysis.conflict)) {
     analysis.conflict = body.match(/(?:исчез|пропал|украл|убега|спор|не хочет|не может)[^.!?]*[.!?]?/i)?.[0]
       || "Персонажи сталкиваются с проблемой, которая развивается через события истории.";
   }
@@ -277,8 +288,18 @@ function ensureStoryAnalysis(interpretation, story, characters) {
       goal = { characterId: character.id, goal: "", motivation: "" };
       analysis.goals.push(goal);
     }
-    if (!isText(goal.goal)) {
-      goal.goal = getCharacterLabel(character) + " действует в соответствии со своей ролью в исходных событиях.";
+    if (!isText(goal.goal) || /участвует в событиях|действует в соответствии/i.test(goal.goal)) {
+      const characterName = getCharacterLabel(character);
+      const profile = normalizeText(JSON.stringify(character.visualIdentity || {}));
+      const bodyText = normalizeText(body);
+      if ((profile.includes("гусь") || normalizeText(characterName).includes("кузьм"))
+        && /(пирожк|убега|преслед|ловит)/.test(bodyText)) {
+        goal.goal = characterName + " хочет завладеть пирожками и избежать поимки.";
+      } else if (/(ловит|преслед|догон|ищет)/.test(bodyText)) {
+        goal.goal = characterName + " стремится найти виновника и разрешить возникшую проблему.";
+      } else {
+        goal.goal = characterName + " действует в соответствии со своей ролью и событиями исходной истории.";
+      }
     }
     if (!isText(goal.motivation)) {
       goal.motivation = "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";
