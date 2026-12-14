@@ -41,7 +41,7 @@ test("keeps unknown action wording as a candidate instead of inventing a meaning
 });
 
 test("marks an unexplained non-action phrase as unresolved", () => {
-  const result = auditStoryInterpretation("Наступило тихое утро.", { action: "unknown" });
+  const result = auditStoryInterpretation("Синее небо над тихим двором.", { action: "unknown" });
   assert.ok(result.checks.some(check =>
     check.code === "action_requires_contextual_interpretation" &&
     check.status === "unresolved"
