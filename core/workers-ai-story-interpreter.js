@@ -23,6 +23,16 @@ function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const MAX_INPUT_ESTIMATED_TOKENS = 17500;
+const MAX_COMPLETION_TOKENS = 3072;
+
+function estimateInputTokens(system, user, schema) {
+  // Russian text can tokenize more densely than English. Two characters per
+  // token is intentionally conservative and leaves room for provider overhead.
+  const characterCount = system.length + user.length + JSON.stringify(schema).length;
+  return Math.ceil(characterCount / 2);
+}
+
 /**
  * Converts the director's example object into a real JSON Schema.
  * The example is the single source of truth for the expected screenplay shape.
@@ -160,6 +170,24 @@ export function createWorkersAIStoryInterpreter(options = {}) {
     }
 
     const jsonSchema = buildResponseSchema(prompt.responseFormat);
+    const estimatedInputTokens = estimateInputTokens(
+      prompt.system,
+      prompt.user,
+      jsonSchema
+    );
+
+    if (estimatedInputTokens > MAX_INPUT_ESTIMATED_TOKENS) {
+      throw new WorkersAIStoryInterpreterError(
+        "The screenplay prompt is too large for the configured model context window",
+        {
+          retryable: false,
+          estimatedInputTokens,
+          maxInputEstimatedTokens: MAX_INPUT_ESTIMATED_TOKENS,
+          maxCompletionTokens: MAX_COMPLETION_TOKENS
+        }
+      );
+    }
+
     let result;
 
     try {
@@ -174,7 +202,7 @@ export function createWorkersAIStoryInterpreter(options = {}) {
           type: "json_schema",
           json_schema: jsonSchema
         },
-        max_completion_tokens: 4096,
+        max_completion_tokens: MAX_COMPLETION_TOKENS,
         temperature: 0.2
       });
     } catch (error) {
