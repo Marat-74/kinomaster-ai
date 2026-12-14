@@ -895,7 +895,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
       "Исходный сюжет может быть на другом языке: передавай смысл каждого sourceEventChecklist пункта по-русски.",
       "В каждом beat указывай sourceEventIds только для реально показанных событий. Каждый ID из sourceEventChecklist должен быть покрыт; не ставь ID формально."
     ] : [])
-  ].join("\\n");
+  ].join("\n");
 
   const sameLanguageProductionConstraints = extractStoryParagraphs(bundle.story)
     .flatMap(paragraph => paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph])
