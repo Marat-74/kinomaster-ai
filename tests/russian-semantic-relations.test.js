@@ -10,7 +10,7 @@ test("recognizes context-scoped paraphrases for departure", () => {
   const result = analyzeRussianSemanticRelations("Кузьма дал дёру со двора.");
   const match = result.matches.find(item => item.id === "movement.depart");
   assert.ok(match);
-  assert.ok(match.matchedSynonyms.includes("дать деру"));
+  assert.ok(match.matchedSynonyms.includes("дал деру"));
 });
 
 test("distinguishes approach from departure", () => {
