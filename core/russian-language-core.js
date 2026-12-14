@@ -1,3 +1,5 @@
+import { analyzeRussianMorphologySync } from "./russian-morphology.js";
+
 import {
   RUSSIAN_CONVERSATIONAL_LEXICON,
   RUSSIAN_CONVERSATIONAL_LEXICON_VERSION
@@ -102,7 +104,8 @@ export function analyzeRussianText(value) {
     tokens,
     signals: detectSignals(text, tokens),
     register,
-    matchedEntries
+    matchedEntries,
+    morphology: analyzeRussianMorphologySync(text)
   };
 }
 
@@ -121,6 +124,7 @@ export function buildRussianLanguageContext(value, options = {}) {
     register: analysis.register,
     detectedSignals: analysis.signals,
     contextualExpressions: entries,
+    morphology: analysis.morphology,
     interpretationRules: [
       "Treat the source as natural human language, not as a list of literal keywords.",
       "Resolve polysemy, pronouns, omitted subjects, grammatical cases, tense, aspect, and agreement from the surrounding context.",
