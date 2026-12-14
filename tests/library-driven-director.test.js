@@ -360,6 +360,7 @@ test("retries once when screenplay validation fails, then accepts the corrected 
   });
 
   assert.equal(calls, 2);
+  assert.match(repairPrompt, /SRC-002: Another pie is lying beside him/);
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
@@ -591,9 +592,11 @@ test("retries an English-to-Russian screenplay when a source event ID is missing
   const input = makeInput();
   input.story = "Petrovich sits on a wooden bench and eats a pie. Another pie is lying beside him. Kuzma sneaks toward the bench and tries to steal the second pie.";
   let calls = 0;
+  let repairPrompt = "";
 
-  const result = await directLibraryStory(input, async () => {
+  const result = await directLibraryStory(input, async prompt => {
     calls++;
+    if (calls > 1) repairPrompt = prompt.system;
     const interpretation = makeInterpretation(input);
     interpretation.scenes[0].beats[0].description += " Рядом на лавочке лежит второй пирожок.";
     interpretation.scenes[0].beats[0].sourceEventIds = calls === 1
