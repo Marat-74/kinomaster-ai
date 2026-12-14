@@ -29,6 +29,8 @@ test("recognizes idiomatic departure without literal interpretation", () => {
   assert.ok(entry);
   assert.ok(result.signals.includes("emphatic_or_emotional_delivery"));
   assert.equal(result.languageHint, "ru");
+  assert.ok(result.morphology);
+  assert.equal(result.morphology.provider, "builtin-heuristic");
 });
 
 test("recognizes colloquial theft and stealth vocabulary", () => {
@@ -72,4 +74,12 @@ test("reports reviewed resource size and category coverage", () => {
   assert.ok(stats.expressionCount >= 35);
   assert.ok(stats.categories.speech_act >= 1);
   assert.ok(stats.categories.action_idiom >= 1);
+});
+
+
+test("exposes morphology hypotheses to the director language context", () => {
+  const context = buildRussianLanguageContext("Петровичу дали пирожок, а Кузьма убежал.");
+  assert.ok(context.morphology);
+  assert.ok(context.morphology.tokens.length > 0);
+  assert.equal(context.morphology.isComplete, false);
 });
