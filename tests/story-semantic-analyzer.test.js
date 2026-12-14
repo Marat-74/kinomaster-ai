@@ -12,7 +12,7 @@ test("builds an ordered event sequence from compound story sentences", () => {
   assert.ok(result.events.length >= 3);
   assert.deepEqual(result.events.map(event => event.sequence), result.events.map((_, index) => index + 1));
   assert.ok(result.events.some(event => event.actions.some(action => action.id === "transfer.take")));
-  assert.ok(result.events.some(event => event.actions.some(action => action.id === "motion.run")));
+  assert.ok(result.events.some(event => event.actions.some(action => action.id === "movement.depart")));
 });
 
 test("recognizes paraphrases as the same action concept", () => {
