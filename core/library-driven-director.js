@@ -362,6 +362,48 @@ function extractStoryEventUnits(story) {
   });
 }
 
+function isEnglishSourceForRussianOutput(story, language) {
+  const target = String(language || "ru").toLowerCase();
+  if (!target.startsWith("ru")) return false;
+  const text = cleanStoryBody(story);
+  const latinCount = (text.match(/[a-z]/gi) || []).length;
+  const cyrillicCount = (text.match(/[а-яё]/gi) || []).length;
+  return latinCount >= 20 && latinCount > cyrillicCount * 1.5;
+}
+
+function extractCrossLanguageSourceEvents(story) {
+  return extractStoryParagraphs(story)
+    .flatMap(paragraph => paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph])
+    .map(sentence => sentence.trim())
+    .filter(Boolean)
+    .map((text, index) => ({
+      id: `SRC-${String(index + 1).padStart(3, "0")}`,
+      text
+    }));
+}
+
+function findCrossLanguageCoverageGaps(sourceEvents, interpretation) {
+  const expectedIds = new Set(sourceEvents.map(event => event.id));
+  const foundIds = new Set();
+  const unknownIds = new Set();
+
+  for (const scene of interpretation.scenes || []) {
+    for (const beat of scene.beats || []) {
+      const ids = Array.isArray(beat.sourceEventIds) ? beat.sourceEventIds : [];
+      for (const id of ids) {
+        if (expectedIds.has(id)) foundIds.add(id);
+        else unknownIds.add(String(id));
+      }
+    }
+  }
+
+  const missingEvents = sourceEvents.filter(event => !foundIds.has(event.id));
+  return {
+    missingEvents,
+    unknownIds: [...unknownIds]
+  };
+}
+
 function findStoryCoverageGaps(story, interpretation) {
   // Проверяем отдельные события и составные действия, а не абзац целиком.
   // Имена героев исключены из оценки: совпадение только по имени не означает,
@@ -662,6 +704,17 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     characters: promptCharacters
   });
 
+  const crossLanguageSourceEvents = isEnglishSourceForRussianOutput(
+    bundle.story,
+    bundle.language
+  ) ? extractCrossLanguageSourceEvents(bundle.story) : [];
+
+  const responseFormat = structuredClone(basePrompt.responseFormat);
+  if (crossLanguageSourceEvents.length) {
+    const firstBeat = responseFormat.scenes?.[0]?.beats?.[0];
+    if (firstBeat) firstBeat.sourceEventIds = ["SRC-001"];
+  }
+
   const system = [
     basePrompt.system,
 
@@ -712,15 +765,35 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     "29. До написания сцен составь внутренний полный реестр исходных событий в исходном порядке. Включи каждое действие, отдельную реакцию, жест, мимику, предмет, перемещение, раскрытие тайника, изменение состояния предмета, каждую реплику и финальную шутку. Затем перенеси каждое событие в конкретный beat; не объединяй несколько разных действий в одну общую фразу и не пропускай малые детали.",
     "30. После создания сцен сверь каждый пункт реестра с описанием сцен, beats, actions и dialogue. Если хотя бы одно событие не отражено, добавь отдельный beat в правильную сцену и хронологию. Сохраняй не только результат события, но и его причину и физическое действие: например, поскользнулся на соломе и упал в сено — это два связанных, но разных визуальных действия.",
     "31. В каждом beat описывай наблюдаемое действие конкретного персонажа, включая направление движения, взаимодействие с предметом, выражение лица и реакцию второго героя, если они есть в исходном тексте. Не заменяй конкретные детали общими словами вроде «происходит погоня» или «герои мирятся».",
-    "32. Финальную сцену разбирай особенно внимательно: сохраняй последовательность всех жестов, взглядов, поворотов к камере, морганий, попыток спрятать предмет и реакций других персонажей. Не завершай историю раньше последнего действия исходного сюжета."
+    "32. Финальную сцену разбирай особенно внимательно: сохраняй последовательность всех жестов, взглядов, поворотов к камере, морганий, попыток спрятать предмет и реакций других персонажей. Не завершай историю раньше последнего действия исходного сюжета.",
+    ...(crossLanguageSourceEvents.length ? [
+      "33. Исходный сюжет написан на английском, а сценарий требуется на русском. Передавай содержание каждого события по смыслу, не пытайся сохранять английские слова дословно.",
+      "34. В каждом beat обязательно указывай sourceEventIds — массив ID исходных событий, которые этот beat действительно показывает. Используй только ID из sourceEventChecklist.",
+      "35. Каждый ID из sourceEventChecklist должен встретиться хотя бы в одном beat. Если одно исходное предложение содержит несколько действий, сохрани все действия; при необходимости используй несколько beats с одним и тем же sourceEventId.",
+      "36. Не ставь ID формально: описание beat должно по-русски явно передавать все действия и важные детали соответствующего исходного события."
+    ] : [])
   ].join("\n");
+
+  const userPayload = crossLanguageSourceEvents.length
+    ? {
+        ...bundle,
+        sourceEventChecklist: crossLanguageSourceEvents
+      }
+    : bundle;
+
+  const responseFormat = structuredClone(basePrompt.responseFormat);
+  if (crossLanguageSourceEvents.length) {
+    const firstBeat = responseFormat.scenes?.[0]?.beats?.[0];
+    if (firstBeat) firstBeat.sourceEventIds = ["SRC-001"];
+  }
 
   return {
     version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
     system,
-    user: JSON.stringify(bundle, null, 2),
-    responseFormat: basePrompt.responseFormat,
-    bundle
+    user: JSON.stringify(userPayload, null, 2),
+    responseFormat,
+    bundle,
+    crossLanguageSourceEvents
   };
 }
 
@@ -809,12 +882,29 @@ export async function directLibraryStory(input = {}, interpreter) {
         prompt.bundle.targetDurationSeconds
       );
 
-      const coverageGaps = findStoryCoverageGaps(prompt.bundle.story, interpretation);
-      if (coverageGaps.length) {
-        throw new LibraryDrivenDirectorError(
-          "Story coverage check found missing source events",
-          { missingEvents: coverageGaps.slice(0, 12) }
+      if (prompt.crossLanguageSourceEvents.length) {
+        const coverage = findCrossLanguageCoverageGaps(
+          prompt.crossLanguageSourceEvents,
+          interpretation
         );
+        if (coverage.missingEvents.length || coverage.unknownIds.length) {
+          throw new LibraryDrivenDirectorError(
+            "Cross-language story coverage check found unmapped source events",
+            {
+              missingEventIds: coverage.missingEvents.map(event => event.id),
+              missingEvents: coverage.missingEvents.map(event => event.text).slice(0, 12),
+              unknownEventIds: coverage.unknownIds
+            }
+          );
+        }
+      } else {
+        const coverageGaps = findStoryCoverageGaps(prompt.bundle.story, interpretation);
+        if (coverageGaps.length) {
+          throw new LibraryDrivenDirectorError(
+            "Story coverage check found missing source events",
+            { missingEvents: coverageGaps.slice(0, 12) }
+          );
+        }
       }
 
       normalizeScreenplayForProduction(
@@ -853,6 +943,14 @@ export async function directLibraryStory(input = {}, interpreter) {
       if (Array.isArray(error?.details?.missingEvents) && error.details.missingEvents.length) {
         lastError += "\nПропущенные события исходного сюжета:\n- "
           + error.details.missingEvents.join("\n- ");
+      }
+      if (Array.isArray(error?.details?.missingEventIds) && error.details.missingEventIds.length) {
+        lastError += "\nНе сопоставлены ID исходных событий: "
+          + error.details.missingEventIds.join(", ");
+      }
+      if (Array.isArray(error?.details?.unknownEventIds) && error.details.unknownEventIds.length) {
+        lastError += "\nНеизвестные ID исходных событий: "
+          + error.details.unknownEventIds.join(", ");
       }
       if (error instanceof LibraryDrivenDirectorError && error.details?.rawPreview) {
         lastRawPreview = error.details.rawPreview;
