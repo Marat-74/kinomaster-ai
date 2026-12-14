@@ -46,7 +46,7 @@ test("makes youth slang available in the director context", () => {
   assert.ok(ids.includes("slang_cringe"));
   assert.ok(ids.includes("slang_vibe"));
   assert.ok(ids.includes("slang_zhiza"));
-  assert.ok(context.interpretationRules.some(rule => rule.includes("new slang")));
+  assert.ok(context.interpretationRules.some(rule => rule.includes("youth slang")));
 });
 
 test("keeps slang versioned and reviewable as data", () => {
