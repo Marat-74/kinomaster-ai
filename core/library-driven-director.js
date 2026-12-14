@@ -384,10 +384,17 @@ function splitStorySentences(text) {
 function extractStoryEventUnits(story) {
   return extractStoryParagraphs(story).flatMap(paragraph => {
     const sentences = splitStorySentences(paragraph);
-    return sentences
-      .map(sentence => sentence.trim())
-      .filter(sentence => sentence && !isProductionConstraint(sentence))
-      .filter(sentence => semanticCoverageTokens(sentence).length >= 1);
+    return sentences.flatMap(sentence => {
+      const clauses = sentence
+        .split(/,\\s*/)
+        .flatMap(part => part.split(/\\s+и\\s+(?=(?:\\S+\\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?:\\s|$))/i))
+        .flatMap(part => part.split(/;\\s*/))
+        .map(part => part.trim())
+        .filter(Boolean);
+      return clauses
+        .filter(clause => clause && !isProductionConstraint(clause))
+        .filter(clause => semanticCoverageTokens(clause).length >= 1);
+    });
   });
 }
 
