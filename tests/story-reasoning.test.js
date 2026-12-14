@@ -25,7 +25,7 @@ function makeInput() {
 }
 
 test("экспортирует API анализатора", () => {
-  assert.equal(STORY_REASONING_VERSION, "1.0");
+  assert.equal(STORY_REASONING_VERSION, "1.1");
   assert.equal(typeof reasonAboutStory, "function");
   assert.equal(typeof StoryReasoningError, "function");
 });
