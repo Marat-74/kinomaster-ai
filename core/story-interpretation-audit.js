@@ -3,10 +3,10 @@ import { analyzeRussianSemanticRelations } from "./russian-semantic-relations.js
 
 export const STORY_INTERPRETATION_AUDIT_VERSION = "0.1.0";
 
-const INTENT_MARKERS = /\\b(хочет|хотел|хотела|хотели|пытается|пытался|пыталась|собирается|собрался|собралась|решил|решила|решили|намерен|намерена)\\b/iu;
-const NEGATION = /\\b(не|ни)\\b/iu;
-const CONTRAST = /\\b(а|но|однако|зато)\\b/iu;
-const ACTION_VERB_HINT = /\\b[а-яё]+(?:ть|ти|чь|ет|ит|ут|ют|ат|ят|ешь|ишь|лся|лась|лись)\\b/iu;
+const INTENT_MARKERS = /\b(хочет|хотел|хотела|хотели|пытается|пытался|пыталась|собирается|собрался|собралась|решил|решила|решили|намерен|намерена)\b/iu;
+const NEGATION = /\b(не|ни)\b/iu;
+const CONTRAST = /\b(а|но|однако|зато)\b/iu;
+const ACTION_VERB_HINT = /\b[а-яё]+(?:ть|ти|чь|ет|ит|ут|ют|ат|ят|ешь|ишь|лся|лась|лись)\b/iu;
 
 function unique(values) {
   return [...new Set(values)];
@@ -66,7 +66,7 @@ export function auditStoryInterpretation(value, options = {}) {
     checks.push({
       code: "negation_must_be_preserved",
       status: "required",
-      evidence: ["не", "ни"].filter(marker => new RegExp(`\\\\b${marker}\\\\b`, "iu").test(normalized))
+      evidence: ["не", "ни"].filter(marker => new RegExp(`\\\b${marker}\\\b`, "iu").test(normalized))
     });
   }
   if (hasIntent) {
