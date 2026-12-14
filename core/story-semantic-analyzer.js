@@ -123,7 +123,15 @@ export function analyzeStoryMeaning(story) {
 export function compareStoryEventMeaning(sourceEventText, candidateText) {
   const sourceActions = findActionRelations(sourceEventText);
   const candidateSegments = splitSentences(candidateText).flatMap(splitClauses);
+  const sourceNegated = detectNegation(sourceEventText);
+  const sourceModality = detectModality(sourceEventText);
   const matchingSegment = candidateSegments.find(segment => {
+    const ids = findActionRelations(segment).map(action => action.id);
+    return sourceActions.length > 0
+      && sourceActions.every(action => ids.includes(action.id))
+      && detectNegation(segment) === sourceNegated
+      && detectModality(segment) === sourceModality;
+  }) || candidateSegments.find(segment => {
     const ids = findActionRelations(segment).map(action => action.id);
     return sourceActions.length > 0 && sourceActions.every(action => ids.includes(action.id));
   });
