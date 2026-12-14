@@ -1,0 +1,21 @@
+name: 3D engine contract tests
+on:
+  push:
+    branches:
+      - preview-secret-check
+  pull_request:
+    branches:
+      - preview-secret-check
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test provider-independent 3D contracts
+        run: node --test tests/three-d-engine-contracts.test.js
