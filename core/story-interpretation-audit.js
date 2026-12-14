@@ -87,7 +87,7 @@ export function auditStoryInterpretation(value, options = {}) {
   if (options.action === "unknown" || options.action == null) {
     checks.push({
       code: "action_requires_contextual_interpretation",
-      status: hasActionHint || verbCandidates.length ? "candidate_found" : "unresolved",
+      status: hasActionHint ? "candidate_found" : "unresolved",
       evidence: hasActionHint ? relations.matches : verbCandidates
     });
   }
