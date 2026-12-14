@@ -365,7 +365,7 @@ test("retries once when screenplay validation fails, then accepts the corrected 
 
 test("does not accept a screenplay that omits a one-word visual reaction", async () => {
   const input = makeInput();
-  input.story = "Кузьма моргает.";
+  input.story = "Кузьма чихает."
   let calls = 0;
 
   await assert.rejects(
@@ -376,7 +376,7 @@ test("does not accept a screenplay that omits a one-word visual reaction", async
     error =>
       error instanceof LibraryDrivenDirectorError
       && /valid screenplay/.test(error.message)
-      && /моргает/.test(error.details?.cause || "")
+      && /чихает/.test(error.details?.cause || "")
   );
 
   assert.equal(calls, 3);
@@ -624,7 +624,7 @@ test("accepts a Russian screenplay that preserves events through close semantic 
     "Все реплики должны быть на русском языке."
   ].join(" ");
   const interpretation = makeInterpretation(input);
-  interpretation.scenes[0].description = "Петрович устроился на скамейке и кушает пирожок. Второе угощение лежит рядом. Белый гусь Кузьма осторожно крадётся к скамье и пытается украсть пирожок. Петрович замечает его, сердито оборачивается и громко окликает: «Кузьма, ты опять за своё?!». Испуганный Кузьма хватает угощение и бросается прочь. Петрович провожает его взглядом и удивлённо мотает головой.";
+  interpretation.scenes[0].description = "Петрович устроился на скамейке и кушает пирожок. Второе угощение лежит рядом. Белый гусь Кузьма осторожно крадётся к скамье, замечает второе угощение и пытается его украсть. Петрович замечает его, сердито оборачивается и громко окликает: «Кузьма, ты опять за своё?!». Испуганный Кузьма хватает угощение и бросается прочь. Петрович провожает его взглядом и удивлённо мотает головой.";
   interpretation.scenes[0].beats = [{
     type: "action",
     description: interpretation.scenes[0].description,
