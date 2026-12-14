@@ -104,10 +104,9 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
     !candidateActions.some(candidateAction => candidateAction.id === sourceAction.id)
   );
   const oppositeActions = sourceActions.filter(sourceAction =>
-    candidateActions.some(candidateAction =>
-      sourceAction.oppositeForms.some(form =>
-        candidateText.toLocaleLowerCase("ru").includes(String(form).toLocaleLowerCase("ru"))
-      )
+    !candidateActions.some(candidateAction => candidateAction.id === sourceAction.id)
+    && sourceAction.oppositeForms.some(form =>
+      candidateText.toLocaleLowerCase("ru").includes(String(form).toLocaleLowerCase("ru"))
     )
   );
 
