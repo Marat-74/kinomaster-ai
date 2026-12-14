@@ -348,7 +348,7 @@ function storyCoverageTokens(value) {
 function isProductionConstraint(sentence) {
   const text = String(sentence || "").trim();
   return isCrossLanguageProductionConstraint(text)
-    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн\w* движен\w* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/i.test(text);
+    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн[а-яё]* движен[а-яё]* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/i.test(text);
 }
 
 function semanticCoverageTokens(value) {
@@ -364,6 +364,7 @@ function semanticCoverageTokens(value) {
     [/убега|убежать|сбега|бросается (?:бежать|прочь)|уносится|мчится прочь/, "concept_run_away"],
     [/качает головой|покачал головой|мотает головой|покачивает головой/, "concept_head_shake"],
     [/недоум|удив|изум|растерян/, "concept_confusion_surprise"],
+    [/смотр.{0,30}вслед|провожает.{0,30}взгляд|наблюдает/, "concept_watch_following"],
     [/морга|мига/, "concept_blink"],
     [/пряч|скрыва/, "concept_hide_item"],
     [/подкрад|пытается.{0,30}(?:стащ|украсть|забрать|взять)|крадет|ворует/, "concept_theft_attempt"],
@@ -372,6 +373,9 @@ function semanticCoverageTokens(value) {
   ];
   for (const [pattern, concept] of concepts) {
     if (pattern.test(text)) tokens.push(concept);
+  }
+  if (tokens.includes("concept_watch_following")) {
+    return ["concept_watch_following"];
   }
   return [...new Set(tokens)];
 }
@@ -389,7 +393,7 @@ function extractStoryEventUnits(story) {
     return sentences.flatMap(sentence => {
       const clauses = sentence
         .split(/,\s*/)
-        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?=[\s,.:;!?»”"']|$))/i))
+        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}(?:ест|[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют))(?=[\s,.:;!?»”"']|$))/i))
         .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
