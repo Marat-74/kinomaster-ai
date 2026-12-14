@@ -10,6 +10,7 @@ import {
 
 // Russian Language Core enriches story interpretation with contextual, open-vocabulary language guidance.
 import { buildRussianLanguageContext } from "./russian-language-core.js";
+import { analyzeStoryMeaning, compareStoryEventMeaning } from "./story-semantic-analyzer.js";
 
 export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.7";
 
@@ -498,6 +499,12 @@ function findStoryCoverageGaps(story, interpretation) {
       const matched = tokens.filter(token => beatTokens.has(token)).length;
       const coverage = matched / tokens.length;
 
+      // Sense-scoped action relations catch paraphrases and reject reversed actions.
+      const semanticCheck = compareStoryEventMeaning(event, beatText);
+      if (requiredActions.length && semanticCheck.sourceActions.length) {
+        return semanticCheck.equivalent;
+      }
+
       // Все значимые действия одного исходного события должны быть видны
       // в одном beat, а не собираться из несвязанных сцен.
       if (requiredActions.length) {
@@ -852,6 +859,10 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
     "РУССКИЙ ЯЗЫКОВОЙ ИНТЕЛЛЕКТ:",
     "Используй приложенный languageContext как вспомогательный лингвистический справочник, а не как закрытый список допустимых слов.",
+    "Перед постановкой построй внутреннюю смысловую карту истории из sourceSemanticAnalysis: выдели упорядоченные события, действия, участников, объекты, направление, отрицание и степень осуществлённости.",
+    "Если формулировка незнакома, не отбрасывай её: разложи на морфемы и грамматические роли, сопоставь с контекстом, синонимическими и антонимическими отношениями; при неоднозначности сохрани варианты до разрешения контекстом.",
+    "После создания раскадровки самостоятельно сверь каждый исходный смысловой event с конкретными beats. Проверяй не только наличие похожих слов, но и того же исполнителя, объекта, полярности, направления, намерения/попытки/завершённости и порядка событий.",
+    "Считай смысловой ошибкой подмену действия антонимом, изменение отрицания, превращение намерения или попытки в свершившийся факт, смену исполнителя или объекта, а также перестановку причин и последствий.");
     "Понимай разговорные, просторечные, региональные, эмоциональные, иронические и переносные выражения по контексту всего сюжета.",
     "Учитывай падежные формы, согласование, времена, вид глагола, частицы, местоимения, пропущенное подлежащее и разговорный порядок слов.",
     "Не считай отсутствие выражения в словаре доказательством того, что оно неизвестно или лишено смысла. Разбирай незнакомые слова композиционно и контекстно.",
@@ -933,6 +944,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
   const userPayload = {
     ...bundle,
     ...(russianLanguageContext ? { languageContext: russianLanguageContext } : {}),
+    sourceSemanticAnalysis: analyzeStoryMeaning(bundle.story),
     ...(crossLanguageSourceEvents.length
       ? { sourceEventChecklist: crossLanguageSourceEvents }
       : { sourceEventChecklist: extractStoryEventUnits(bundle.story).map((text, index) => ({
