@@ -707,7 +707,7 @@ test("corrects a disgusted emotion on a playful theft attempt", async () => {
 
 test("adds explicit pie continuity states to scenes that show the pie", async () => {
   const input = makeInput();
-  input.story = "Петрович ест первый пирожок. Рядом на лавочке лежит второй пирожок. Кузьма пытается стащить второй пирожок.";
+  input.story = "Петрович ест первый пирожок. Рядом на лавочке лежит второй пирожок.";
   const interpretation = makeInterpretation(input);
   interpretation.scenes[0].description = "Петрович ест первый пирожок, второй лежит рядом на лавочке.";
   interpretation.scenes[0].beats[0].description = "Петрович ест первый пирожок, второй лежит рядом на лавочке.";
