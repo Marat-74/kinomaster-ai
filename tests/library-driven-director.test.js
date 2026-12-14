@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.4");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.5");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
