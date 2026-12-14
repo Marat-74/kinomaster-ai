@@ -7,7 +7,9 @@ on:
     paths:
       - "core/russian-youth-slang.js"
       - "core/russian-lexicon-registry.js"
+      - "core/russian-semantic-relations.js"
       - "tests/russian-lexicon-registry.test.js"
+      - "tests/russian-semantic-relations.test.js"
       - "tests/russian-youth-slang.test.js"
       - "core/russian-morphology.js"
       - "tests/russian-morphology.test.js"
@@ -31,4 +33,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run Russian language core tests
-        run: node --test tests/russian-morphology.test.js tests/russian-language-core.test.js tests/russian-youth-slang.test.js tests/russian-lexicon-registry.test.js tests/library-driven-director.test.js
+        run: node --test tests/russian-morphology.test.js tests/russian-language-core.test.js tests/russian-youth-slang.test.js tests/russian-lexicon-registry.test.js tests/russian-semantic-relations.test.js tests/library-driven-director.test.js
