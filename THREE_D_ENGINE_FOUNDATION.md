@@ -1,6 +1,6 @@
 # KinoMaster AI 2.0 — Independent 3D Engine Foundation
 
-Status: first implementation slice + local Blender render worker prototype
+Status: first implementation slice + local Blender render worker prototype + local model/license registry
 Target branch: `preview-secret-check`
 Schema: `1.0.0`
 
@@ -20,7 +20,7 @@ The user supplies a story and character identities. KinoMaster is responsible fo
 - A character marked as rigged must carry a skeleton profile and named joints with valid parent references.
 - Motion requests describe an action, body family, duration, frame rate and semantic constraints. They are not bound to a named model.
 - Scene actions and character dialogue are separate records. Dialogue requires a character speaker. Narration/voiceover is not silently introduced.
-- Render jobs are explicitly local. Blender is the initial renderer target; cloud video generation is not accepted by this contract.
+- Render jobs are explicitly local. Blender is the initial renderer target; hosted video generation is not accepted by this contract.
 
 ### 2. Local Blender render worker prototype
 
@@ -30,12 +30,19 @@ The user supplies a story and character identities. KinoMaster is responsible fo
 - It can render animation already embedded in an imported GLB. It does **not yet** generate motion from text, auto-rig an unrigged mesh, create facial performance, or synthesize dialogue.
 - CI checks Python syntax. A real Blender integration render still needs to be run on a machine with Blender and a sample animated GLB.
 
-### 3. Tests
+### 3. Local model registry and license gates
+
+- `core/local-motion-model-registry.js` records motion-model body-family capabilities, execution mode, external services and separate code/weight license decisions.
+- The production selector returns only models explicitly approved for local offline commercial use with reviewed licenses and no required external services.
+- Current built-in candidates are evaluation/research only. The production selector intentionally returns no model until one passes all gates.
+- This prevents a non-commercial checkpoint or an API-dependent pipeline from silently becoming a commercial KinoMaster dependency.
+
+### 4. Tests
 
 - `tests/three-d-engine-contracts.test.js` checks body families, 3D-only assets, rig/skeleton validation, motion requests, motion clips, dialogue/action separation and local render jobs.
-- `.github/workflows/three-d-engine-contracts.yml` runs the contract tests.
-- `.github/workflows/local-blender-worker-checks.yml` checks worker Python syntax.
-- The contract workflow completed successfully on this branch. This does not claim that a real Blender render has already been executed.
+- `tests/local-motion-model-registry.test.js` checks body-family matching and rejects unreviewed, non-commercial or externally dependent models from production selection.
+- `.github/workflows/three-d-engine-contracts.yml`, `.github/workflows/local-motion-model-registry.yml` and `.github/workflows/local-blender-worker-checks.yml` run the checks.
+- Contract tests and worker syntax checks have passed on this branch. This does not claim that a real Blender render has already been executed.
 
 ## Open model and tool audit
 
@@ -64,7 +71,7 @@ Official code: https://github.com/briannlongzhao/kirin
 
 - Generates text/image-conditioned quadruped motion and includes an animal-motion dataset spanning 23 species.
 - The official setup requires CUDA 12.4 and substantial research dependencies; the full AiM3D dataset is 876 GB, though species archives can be selected.
-- The README's mesh-animation path explicitly asks for a RODIN API key. That path is not acceptable as KinoMaster's autonomous core. The local motion-generation portion would need to be isolated and tested separately on existing meshes before any decision.
+- The README's documented mesh-animation route explicitly asks for a third-party API key. That route is not acceptable as KinoMaster's autonomous core. The local motion-generation portion would need to be isolated and tested separately on existing meshes before any decision.
 - The Hugging Face model card lists MIT, but every bundled dependency, checkpoint, gated encoder and dataset license still needs its own review.
 - Research candidate for quadruped motion only; not a goose/avian solution and not integrated.
 
