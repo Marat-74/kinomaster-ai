@@ -369,6 +369,9 @@ function semanticCoverageTokens(value) {
     [/пряч|скрыва/, "concept_hide_item"],
     [/подкрад|пытается.{0,30}(?:стащ|украсть|забрать|взять)|крадет|ворует/, "concept_theft_attempt"],
     [/пирож|булоч|угощен/, "concept_food_item"],
+    [/сидит.{0,35}(?:лавоч|скаме)|устроил.{0,30}(?:лавоч|скаме)|расположилс.{0,30}(?:лавоч|скаме)/, "concept_sitting_at_bench"],
+    [/(?:ест|куша|поеда|уплет|жует)/, "concept_eating"],
+    [/лежит.{0,30}(?:рядом|лавоч|скаме)|(?:лавоч|скаме).{0,30}лежит/, "concept_object_resting"],
     [/лавоч|скаме|скамейк/, "concept_bench"],
   ];
   for (const [pattern, concept] of concepts) {
@@ -493,7 +496,9 @@ function findStoryCoverageGaps(story, interpretation) {
 
       // Все значимые действия одного исходного события должны быть видны
       // в одном beat, а не собираться из несвязанных сцен.
-      if (requiredActions.some(token => !beatTokens.has(token))) return false;
+      if (requiredActions.length) {
+        return requiredActions.every(token => beatTokens.has(token));
+      }
       if (tokens.length <= 2) return matched > 0;
       return matched >= 2 && coverage >= 0.34;
     });
