@@ -529,3 +529,49 @@ test("asks the model to restore source events omitted from the first screenplay"
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
   assert.match(result.screenplay.scenes[0].description, /тайник за мешком/);
 });
+
+
+test("maps English source events to a Russian screenplay without comparing translated words", async () => {
+  const input = makeInput();
+  input.story = "Petrovich sits on a wooden bench and eats a pie. Another pie is lying beside him. Kuzma sneaks toward the bench and tries to steal the second pie.";
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+
+  assert.deepEqual(
+    payload.sourceEventChecklist.map(event => event.id),
+    ["SRC-001", "SRC-002", "SRC-003"]
+  );
+  assert.match(prompt.system, /Исходный сюжет написан на английском/);
+  assert.ok(prompt.responseFormat.scenes[0].beats[0].sourceEventIds);
+
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].beats[0].description += " Рядом на лавочке лежит второй пирожок.";
+  interpretation.scenes[0].beats[0].sourceEventIds = [
+    "SRC-001",
+    "SRC-002",
+    "SRC-003"
+  ];
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.scenes.length, 1);
+  assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
+});
+
+test("retries an English-to-Russian screenplay when a source event ID is missing", async () => {
+  const input = makeInput();
+  input.story = "Petrovich sits on a wooden bench and eats a pie. Another pie is lying beside him. Kuzma sneaks toward the bench and tries to steal the second pie.";
+  let calls = 0;
+
+  const result = await directLibraryStory(input, async () => {
+    calls++;
+    const interpretation = makeInterpretation(input);
+    interpretation.scenes[0].beats[0].description += " Рядом на лавочке лежит второй пирожок.";
+    interpretation.scenes[0].beats[0].sourceEventIds = calls === 1
+      ? ["SRC-001", "SRC-003"]
+      : ["SRC-001", "SRC-002", "SRC-003"];
+    return interpretation;
+  });
+
+  assert.equal(calls, 2);
+  assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
+});
