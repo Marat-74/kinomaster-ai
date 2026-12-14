@@ -472,11 +472,17 @@ function findStoryCoverageGaps(story, interpretation) {
     if (tokens.length < 1) return false;
     const matched = tokens.filter(token => screenplayTokens.has(token)).length;
     const coverage = matched / tokens.length;
+    const requiredActions = tokens.filter(token => token.startsWith("concept_"));
+    const missingActions = requiredActions.filter(token => !screenplayTokens.has(token));
 
-    // Короткое самостоятельное действие (например, «моргает») считается
-    // отсутствующим, если его смысловые слова не отражены совсем.
+    // Если исходное событие содержит несколько различимых действий, каждое
+    // из них должно сохраниться. Нельзя засчитать «испугался и убежал» вместо
+    // «испугался, схватил пирожок и убежал».
+    if (missingActions.length) return true;
+
+    // Короткое самостоятельное событие проверяется по смысловому признаку.
     if (tokens.length <= 2) return matched === 0;
-    // Для более длинных событий требуем содержательное, а не случайное совпадение.
+    // Для остального текста требуется содержательное, а не случайное совпадение.
     return matched < 2 || coverage < 0.34;
   });
 }
