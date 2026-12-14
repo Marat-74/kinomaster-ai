@@ -765,3 +765,26 @@ test("adds explicit pie continuity states to scenes that show the pie", async ()
     item.type === "object_state" && /второй пирожок лежит рядом/.test(item.value)
   ));
 });
+
+test("keeps title headings and comma-linked Russian clauses out of false missing-event fragments", () => {
+  const input = makeInput();
+  input.story = [
+    "Тестовый сюжет для KinoMaster AI - который всех перехитрил»",
+    "Однажды утром Петрович вышел во двор и заметил, что возле лавочки стоит Кузьма — белый гусь в коричневой клетчатой кепке и заплатанном коричневом жилете.",
+    "Возле лавочки стояла корзина, которую Петрович оставил возле лавочки.",
+    "Петрович заметил гуся, нахмурился и сердито крикнул: «Кузьма, ты опять за своё?!»",
+    "Кузьма сделал невинный вид и отвернулся, словно вообще не имел никакого отношения к корзине.",
+    "Петрович подошёл поближе — возмутился Петрович.",
+    "Однако Кузьма не убежал прочь."
+  ].join("\\n");
+
+  const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
+  const events = payload.sourceEventChecklist.map(event => event.text);
+
+  assert.ok(!events.some(event => /Тестовый сюжет для KinoMaster AI/u.test(event)));
+  assert.ok(events.some(event => /корзина, которую Петрович оставил возле лавочки/u.test(event)));
+  assert.ok(!events.some(event => /^которую Петрович оставил/u.test(event)));
+  assert.ok(events.some(event => /Петрович заметил гуся/u.test(event)));
+  assert.ok(events.some(event => /сердито крикнул/u.test(event)));
+  assert.ok(events.some(event => /Кузьма не убежал прочь/u.test(event)));
+});
