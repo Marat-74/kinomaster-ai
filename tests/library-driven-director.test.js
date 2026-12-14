@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.3");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.4");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
@@ -607,4 +607,47 @@ test("retries an English-to-Russian screenplay when a source event ID is missing
   assert.equal(calls, 2);
   assert.match(repairPrompt, /SRC-002: Another pie is lying beside him/);
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
+});
+
+test("accepts a Russian screenplay that preserves events through close semantic equivalents", async () => {
+  const input = makeInput();
+  input.story = [
+    "Петрович сидит на деревянной лавочке во дворе деревни и ест пирожок.",
+    "Рядом с ним на лавочке лежит второй пирожок.",
+    "Кузьма — белый гусь в коричневой клетчатой кепке и заплатанном коричневом жилете — тихонько подкрадывается к лавочке.",
+    "Он замечает второй пирожок и пытается незаметно стащить его.",
+    "Петрович замечает Кузьму, сердито поворачивается к нему и кричит: «Кузьма, ты опять за своё?!»",
+    "Кузьма пугается, хватает пирожок и убегает.",
+    "Петрович смотрит ему вслед и недоумённо качает головой.",
+    "Сцена должна быть смешной и выразительной.",
+    "Покажи эмоции персонажей, естественные движения всего тела и сохраняй их внешность неизменной во всех сценах.",
+    "Все реплики должны быть на русском языке."
+  ].join(" ");
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].description = "Петрович устроился на скамейке и кушает пирожок. Второе угощение лежит рядом. Белый гусь Кузьма осторожно крадётся к скамье и пытается украсть пирожок. Петрович замечает его, сердито оборачивается и громко окликает: «Кузьма, ты опять за своё?!». Испуганный Кузьма хватает угощение и бросается прочь. Петрович провожает его взглядом и удивлённо мотает головой.";
+  interpretation.scenes[0].beats = [{
+    type: "action",
+    description: interpretation.scenes[0].description,
+    action: interpretation.scenes[0].description,
+    characterIds: input.selectedCharacterIds,
+    emotion: "surprised",
+    durationSeconds: 30,
+    dialogue: []
+  }];
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.scenes.length, 1);
+  assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
+});
+
+test("still rejects a Russian screenplay that drops the essential object interaction", async () => {
+  const input = makeInput();
+  input.story = "Кузьма пугается, хватает пирожок и убегает.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].description = "Кузьма пугается и убегает.";
+  interpretation.scenes[0].beats[0].description = "Кузьма пугается и убегает.";
+  interpretation.scenes[0].beats[0].action = "Кузьма пугается и убегает.";
+  await assert.rejects(
+    () => directLibraryStory(input, async () => interpretation),
+    error => error instanceof LibraryDrivenDirectorError && /valid screenplay/.test(error.message)
+  );
 });
