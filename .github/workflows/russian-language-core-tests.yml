@@ -5,6 +5,8 @@ on:
     branches:
       - preview-secret-check
     paths:
+      - "core/russian-morphology.js"
+      - "tests/russian-morphology.test.js"
       - "core/russian-language-core.js"
       - "core/russian-language-lexicon.js"
       - "core/library-driven-director.js"
@@ -25,4 +27,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run Russian language core tests
-        run: node --test tests/russian-language-core.test.js tests/library-driven-director.test.js
+        run: node --test tests/russian-morphology.test.js tests/russian-language-core.test.js tests/library-driven-director.test.js
