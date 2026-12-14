@@ -552,7 +552,12 @@ test("maps English source events to a Russian screenplay without comparing trans
     "SRC-003"
   ];
 
-  const result = await directLibraryStory(input, async () => interpretation);
+  let result;
+  try {
+    result = await directLibraryStory(input, async () => interpretation);
+  } catch (error) {
+    assert.fail(error?.details?.cause || error.message);
+  }
   assert.equal(result.screenplay.scenes.length, 1);
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
