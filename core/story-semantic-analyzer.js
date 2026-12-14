@@ -122,11 +122,24 @@ export function analyzeStoryMeaning(story) {
 
 export function compareStoryEventMeaning(sourceEventText, candidateText) {
   const sourceActions = findActionRelations(sourceEventText);
-  const candidateActions = findActionRelations(candidateText);
+  const candidateSegments = splitSentences(candidateText).flatMap(splitClauses);
+  const matchingSegment = candidateSegments.find(segment => {
+    const ids = findActionRelations(segment).map(action => action.id);
+    return sourceActions.length > 0 && sourceActions.every(action => ids.includes(action.id));
+  });
+  const oppositeSegment = candidateSegments.find(segment => {
+    const ids = findActionRelations(segment).map(action => action.id);
+    return sourceActions.some(action => !ids.includes(action.id)
+      && action.oppositeForms.some(form =>
+        segment.toLocaleLowerCase("ru").includes(String(form).toLocaleLowerCase("ru"))
+      ));
+  });
+  const candidateSegment = matchingSegment || oppositeSegment || candidateText;
+  const candidateActions = findActionRelations(candidateSegment);
   const sourceNegated = detectNegation(sourceEventText);
-  const candidateNegated = detectNegation(candidateText);
+  const candidateNegated = detectNegation(candidateSegment);
   const sourceModality = detectModality(sourceEventText);
-  const candidateModality = detectModality(candidateText);
+  const candidateModality = detectModality(candidateSegment);
 
   const missingActions = sourceActions.filter(sourceAction =>
     !candidateActions.some(candidateAction => candidateAction.id === sourceAction.id)
@@ -134,7 +147,7 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
   const oppositeActions = sourceActions.filter(sourceAction =>
     !candidateActions.some(candidateAction => candidateAction.id === sourceAction.id)
     && sourceAction.oppositeForms.some(form =>
-      candidateText.toLocaleLowerCase("ru").includes(String(form).toLocaleLowerCase("ru"))
+      candidateSegment.toLocaleLowerCase("ru").includes(String(form).toLocaleLowerCase("ru"))
     )
   );
 
