@@ -661,3 +661,60 @@ test("still rejects a Russian screenplay that drops the essential object interac
     error => error instanceof LibraryDrivenDirectorError && /valid screenplay/.test(error.message)
   );
 });
+
+
+test("does not let scene description hide an action missing from every beat", async () => {
+  const input = makeInput();
+  input.story = "Кузьма пугается, хватает пирожок и убегает.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].description = "Кузьма пугается, хватает пирожок и убегает.";
+  interpretation.scenes[0].beats = [{
+    type: "action",
+    description: "Кузьма пугается и убегает.",
+    action: "Кузьма пугается и убегает.",
+    characterIds: [input.characters[1].id],
+    emotion: "afraid",
+    durationSeconds: 10,
+    dialogue: []
+  }];
+
+  await assert.rejects(
+    () => directLibraryStory(input, async () => interpretation),
+    error => error instanceof LibraryDrivenDirectorError
+      && /valid screenplay/.test(error.message)
+      && /хватает пирожок/.test(error.details?.cause || "")
+  );
+});
+
+test("corrects a disgusted emotion on a playful theft attempt", async () => {
+  const input = makeInput();
+  input.story = "Кузьма пытается стащить пирожок.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].description = "Кузьма пытается стащить пирожок.";
+  interpretation.scenes[0].beats = [{
+    type: "action",
+    description: "Кузьма пытается незаметно стащить пирожок.",
+    action: "пытается стащить пирожок",
+    characterIds: [input.characters[1].id],
+    emotion: "disgusted",
+    durationSeconds: 10,
+    dialogue: []
+  }];
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.scenes[0].beats[0].emotion, "curious");
+});
+
+test("adds explicit pie continuity states to scenes that show the pie", async () => {
+  const input = makeInput();
+  input.story = "Петрович ест первый пирожок. Рядом на лавочке лежит второй пирожок. Кузьма пытается стащить второй пирожок.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].description = "Петрович ест первый пирожок, второй лежит рядом на лавочке.";
+  interpretation.scenes[0].beats[0].description = "Петрович ест первый пирожок, второй лежит рядом на лавочке.";
+  interpretation.scenes[0].beats[0].action = "Петрович ест первый пирожок, второй лежит рядом на лавочке.";
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.ok(result.screenplay.scenes[0].continuity.some(item =>
+    item.type === "object_state" && /второй пирожок лежит рядом/.test(item.value)
+  ));
+});
