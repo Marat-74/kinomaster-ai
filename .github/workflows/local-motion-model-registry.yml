@@ -1,0 +1,19 @@
+name: Local motion model registry tests
+on:
+  push:
+    branches:
+      - preview-secret-check
+  pull_request:
+    branches:
+      - preview-secret-check
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test local model eligibility and license gates
+        run: node --test tests/local-motion-model-registry.test.js
