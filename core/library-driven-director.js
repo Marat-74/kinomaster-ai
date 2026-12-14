@@ -709,12 +709,6 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     bundle.language
   ) ? extractCrossLanguageSourceEvents(bundle.story) : [];
 
-  const responseFormat = structuredClone(basePrompt.responseFormat);
-  if (crossLanguageSourceEvents.length) {
-    const firstBeat = responseFormat.scenes?.[0]?.beats?.[0];
-    if (firstBeat) firstBeat.sourceEventIds = ["SRC-001"];
-  }
-
   const system = [
     basePrompt.system,
 
