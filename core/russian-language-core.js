@@ -1,5 +1,7 @@
 import { analyzeRussianMorphologySync } from "./russian-morphology.js";
 
+import { RUSSIAN_YOUTH_SLANG } from "./russian-youth-slang.js";
+
 import {
   RUSSIAN_CONVERSATIONAL_LEXICON,
   RUSSIAN_CONVERSATIONAL_LEXICON_VERSION
@@ -70,7 +72,7 @@ export function analyzeRussianText(value) {
   const tokens = tokenizeRussianText(text);
   const matchedEntries = [];
 
-  for (const entry of RUSSIAN_CONVERSATIONAL_LEXICON) {
+  for (const entry of [...RUSSIAN_CONVERSATIONAL_LEXICON, ...RUSSIAN_YOUTH_SLANG]) {
     const matchedTriggers = entry.triggers.filter(trigger =>
       phraseOccurs(normalizedText, trigger)
     );
@@ -80,7 +82,11 @@ export function analyzeRussianText(value) {
         category: entry.category,
         matchedTriggers,
         meaning: entry.meaning,
-        pragmatic: entry.pragmatic
+        pragmatic: entry.pragmatic,
+        meanings: entry.meanings || undefined,
+        register: entry.register || undefined,
+        status: entry.status || undefined,
+        notes: entry.notes || undefined
       });
     }
   }
@@ -134,7 +140,10 @@ export function buildRussianLanguageContext(value, options = {}) {
       "For every event, identify the actor, action, affected entity, direction, manner, intention when supported, emotion, result, and temporal relation.",
       "Preserve the exact dialogue wording supplied by the user. Interpret its meaning without replacing the line with a canned phrase.",
       "When a phrase has several possible meanings, use the whole story and character relationships; if ambiguity remains material, do not invent a fact.",
-      "The expression list is a reviewed starter resource, not a closed vocabulary. Unlisted words and new phrases must still be interpreted compositionally and contextually."
+      "The expression list is a reviewed starter resource, not a closed vocabulary. Unlisted words and new phrases must still be interpreted compositionally and contextually.",
+      "Recognize contemporary youth slang and internet language, but treat each slang sense as a contextual hypothesis; preserve multiple meanings when a word is ambiguous.",
+      "Slang changes by age group, region, platform, and time. Do not assume every young speaker uses the same vocabulary or force slang into neutral dialogue.",
+      "Keep a character’s chosen register and voice consistent. Do not insert youth slang into a character’s speech unless the source dialogue, character profile, or scene context supports it."
     ]
   };
 }
