@@ -49,7 +49,8 @@ export function auditStoryInterpretation(value, options = {}) {
     }));
 
   const verbCandidates = collectVerbCandidates(language.morphology);
-  const hasActionHint = relations.matches.some(match => match.matchedSynonyms.length > 0)\n    || verbCandidates.some(candidate => ACTION_VERB_HINT.test(candidate.surface));
+  const hasActionHint = relations.matches.some(match => match.matchedSynonyms.length > 0)
+    || verbCandidates.some(candidate => ACTION_VERB_HINT.test(candidate.surface));
   const hasIntent = INTENT_MARKERS.test(normalized);
   const hasNegation = NEGATION.test(normalized);
   const hasContrast = CONTRAST.test(normalized);
