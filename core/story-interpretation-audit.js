@@ -3,10 +3,10 @@ import { analyzeRussianSemanticRelations } from "./russian-semantic-relations.js
 
 export const STORY_INTERPRETATION_AUDIT_VERSION = "0.1.0";
 
-const INTENT_MARKERS = /\b(хочет|хотел|хотела|хотели|пытается|пытался|пыталась|собирается|собрался|собралась|решил|решила|решили|намерен|намерена)\b/iu;
-const NEGATION = /\b(не|ни)\b/iu;
-const CONTRAST = /\b(а|но|однако|зато)\b/iu;
-const ACTION_VERB_HINT = /\b[а-яё]+(?:ть|ти|чь|ет|ит|ут|ют|ат|ят|ешь|ишь|лся|лась|лись)\b/iu;
+const INTENT_MARKERS = /\\b(хочет|хотел|хотела|хотели|пытается|пытался|пыталась|собирается|собрался|собралась|решил|решила|решили|намерен|намерена)\\b/iu;
+const NEGATION = /\\b(не|ни)\\b/iu;
+const CONTRAST = /\\b(а|но|однако|зато)\\b/iu;
+const ACTION_VERB_HINT = /\\b[а-яё]+(?:ть|ти|чь|ет|ит|ут|ют|ат|ят|ешь|ишь|лся|лась|лись)\\b/iu;
 
 function unique(values) {
   return [...new Set(values)];
@@ -14,24 +14,20 @@ function unique(values) {
 
 function collectVerbCandidates(morphology) {
   return (morphology?.tokens || [])
-    .filter(token => token.candidates?.some(candidate =>
-      candidate.partOfSpeech === "verb"
-    ))
+    .filter(token => token.candidates?.some(candidate => candidate.partOfSpeech === "verb"))
     .map(token => ({
       surface: token.surface,
       normalized: token.normalized,
-      confidence: Math.max(
-        ...token.candidates
-          .filter(candidate => candidate.partOfSpeech === "verb")
-          .map(candidate => candidate.confidence || 0)
-      ),
+      confidence: Math.max(...token.candidates
+        .filter(candidate => candidate.partOfSpeech === "verb")
+        .map(candidate => candidate.confidence || 0)),
       source: "morphology_candidate"
     }));
 }
 
 /**
  * Produces a transparent second-pass audit for one source unit.
- * It does not invent an action: uncertain readings remain explicit candidates.
+ * Uncertain readings remain candidates; this module never invents an action.
  */
 export function auditStoryInterpretation(value, options = {}) {
   const sourceText = String(value ?? "").normalize("NFC").trim();
@@ -53,20 +49,16 @@ export function auditStoryInterpretation(value, options = {}) {
   const hasIntent = INTENT_MARKERS.test(normalized);
   const hasNegation = NEGATION.test(normalized);
   const hasContrast = CONTRAST.test(normalized);
-
   const checks = [];
+
   if (relationConflicts.length) {
-    checks.push({
-      code: "opposite_meanings_in_same_unit",
-      status: "review",
-      evidence: relationConflicts
-    });
+    checks.push({ code: "opposite_meanings_in_same_unit", status: "review", evidence: relationConflicts });
   }
   if (hasNegation) {
     checks.push({
       code: "negation_must_be_preserved",
       status: "required",
-      evidence: [normalized.match(NEGATION)?.[0]].filter(Boolean)\\\b${marker}\\\b`, "iu").test(normalized))
+      evidence: [normalized.match(NEGATION)?.[0]].filter(Boolean)
     });
   }
   if (hasIntent) {
