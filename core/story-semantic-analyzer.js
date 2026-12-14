@@ -1,0 +1,133 @@
+import { analyzeRussianSemanticRelations } from "./russian-semantic-relations.js";
+
+export const STORY_SEMANTIC_ANALYZER_VERSION = "0.1.0";
+
+const PRODUCTION_LINE = /^(?:сцена должна|покажи эмоции|сохраняй|сохранять|все реплики должны)/iu;
+const CLAUSE_SPLIT = /[,;]+|\s+и\s+(?=(?:он|она|они|персонаж|гусь|герой|петрович|кузьма|[А-ЯЁ][а-яё]+)\s+(?:не\s+)?[а-яё-]+(?:ет|ит|ат|ят|ут|ют|ет|лся|лась|лись|лся|ется|ится)\b)/iu;
+
+function clean(value) {
+  return String(value ?? "").replace(/\s+/gu, " ").trim();
+}
+
+function splitSentences(text) {
+  return String(text ?? "").match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/gu)
+    ?.map(clean).filter(Boolean) ?? [];
+}
+
+function splitClauses(sentence) {
+  return sentence.split(CLAUSE_SPLIT).map(clean).filter(Boolean);
+}
+
+function detectNegation(text) {
+  return /\b(?:не|ни|никогда не|ни разу не)\b/iu.test(text);
+}
+
+function detectModality(text) {
+  if (/(?:пытает(?:ся|ься)|попытал(?:ся|ась|ись)|старает(?:ся|ься)|пробует|попытка|attempts? to|tries? to)\b/iu.test(text)) return "attempt";
+  if (/(?:собирает(?:ся|ься)|намерен|намеревал(?:ся|ась|ись)|хочет|планирует|решил(?:а|и)?| собирался|собиралась|intends? to|plans? to|wants? to)\b/iu.test(text)) return "intention";
+  if (/(?:может|возможно|вероятно|might|may|could)\b/iu.test(text)) return "possibility";
+  return "asserted";
+}
+
+function findActionRelations(text) {
+  return analyzeRussianSemanticRelations(text).matches
+    .filter(match => match.matchedSynonyms.length > 0)
+    .map(match => ({
+      id: match.id,
+      concept: match.concept,
+      matchedForm: match.matchedSynonyms[0],
+      oppositeForms: match.oppositeTerms ?? []
+    }));
+}
+
+function inferActorPhrase(text, relation) {
+  const normalized = String(text ?? "");
+  const form = relation?.matchedForm;
+  if (!form) return null;
+  const index = normalized.toLocaleLowerCase("ru").indexOf(form.toLocaleLowerCase("ru"));
+  if (index <= 0) return null;
+  const prefix = clean(normalized.slice(0, index))
+    .replace(/^(?:и|а|но|затем|потом|после этого)\s+/iu, "");
+  return prefix || null;
+}
+
+export function analyzeStoryMeaning(story) {
+  const sentences = splitSentences(story);
+  const events = [];
+  for (const sentence of sentences) {
+    if (PRODUCTION_LINE.test(sentence)) continue;
+    for (const clause of splitClauses(sentence)) {
+      if (!clause) continue;
+      const actions = findActionRelations(clause);
+      const event = {
+        id: `EVT-${String(events.length + 1).padStart(3, "0")}`,
+        sequence: events.length + 1,
+        sourceText: clause,
+        actions: actions.map(action => ({
+          ...action,
+          actorPhrase: inferActorPhrase(clause, action)
+        })),
+        negated: detectNegation(clause),
+        modality: detectModality(clause),
+        interpretationGuidance: [
+          "Preserve the event's actor and affected participant/object.",
+          "Preserve action direction, manner, result, negation, and modality.",
+          "Do not replace an action with its antonym or turn an attempt/intention into a completed event.",
+          "Resolve pronouns and omitted subjects using the surrounding story, not by guessing."
+        ]
+      };
+      events.push(event);
+    }
+  }
+  return {
+    version: STORY_SEMANTIC_ANALYZER_VERSION,
+    eventCount: events.length,
+    events,
+    globalRules: [
+      "Events are ordered by their appearance in the source story.",
+      "A sentence may contain multiple independent actions; preserve each action.",
+      "Production instructions are not plot events.",
+      "Unknown wording must be interpreted compositionally from context; do not silently discard it."
+    ]
+  };
+}
+
+export function compareStoryEventMeaning(sourceEventText, candidateText) {
+  const sourceActions = findActionRelations(sourceEventText);
+  const candidateActions = findActionRelations(candidateText);
+  const sourceNegated = detectNegation(sourceEventText);
+  const candidateNegated = detectNegation(candidateText);
+  const sourceModality = detectModality(sourceEventText);
+  const candidateModality = detectModality(candidateText);
+
+  const missingActions = sourceActions.filter(sourceAction =>
+    !candidateActions.some(candidateAction => candidateAction.id === sourceAction.id)
+  );
+  const oppositeActions = sourceActions.filter(sourceAction =>
+    candidateActions.some(candidateAction =>
+      sourceAction.oppositeForms.some(form =>
+        candidateText.toLocaleLowerCase("ru").includes(String(form).toLocaleLowerCase("ru"))
+      )
+    )
+  );
+
+  const mismatches = [];
+  if (missingActions.length) mismatches.push("action_concept_mismatch");
+  if (oppositeActions.length) mismatches.push("opposite_action_detected");
+  if (sourceNegated !== candidateNegated) mismatches.push("negation_mismatch");
+  if (sourceModality !== candidateModality
+    && sourceModality !== "asserted") mismatches.push("modality_mismatch");
+
+  return {
+    equivalent: mismatches.length === 0,
+    sourceActions: sourceActions.map(item => item.id),
+    candidateActions: candidateActions.map(item => item.id),
+    missingActions: missingActions.map(item => item.id),
+    oppositeActions: oppositeActions.map(item => item.id),
+    sourceNegated,
+    candidateNegated,
+    sourceModality,
+    candidateModality,
+    mismatches
+  };
+}
