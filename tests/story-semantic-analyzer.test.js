@@ -13,6 +13,10 @@ test("builds an ordered event sequence from compound story sentences", () => {
   assert.deepEqual(result.events.map(event => event.sequence), result.events.map((_, index) => index + 1));
   assert.ok(result.events.some(event => event.actions.some(action => action.id === "transfer.take")));
   assert.ok(result.events.some(event => event.actions.some(action => action.id === "movement.depart")));
+  const takeIndex = result.events.findIndex(event => event.actions.some(action => action.id === "transfer.take"));
+  const runIndex = result.events.findIndex(event => event.actions.some(action => action.id === "movement.depart"));
+  assert.ok(takeIndex < runIndex, "taking the pie must precede running away");
+  assert.ok(result.events[takeIndex].actions[0].actorPhrase);
 });
 
 test("recognizes paraphrases as the same action concept", () => {
