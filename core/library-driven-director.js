@@ -364,6 +364,8 @@ function semanticCoverageTokens(value) {
     [/убега|убежать|сбега|бросается (?:бежать|прочь)|уносится|мчится прочь/, "concept_run_away"],
     [/качает головой|покачал головой|мотает головой|покачивает головой/, "concept_head_shake"],
     [/недоум|удив|изум|растерян/, "concept_confusion_surprise"],
+    [/морга|мига/, "concept_blink"],
+    [/пряч|скрыва/, "concept_hide_item"],
     [/подкрад|пытается.{0,30}(?:стащ|украсть)|крадет|ворует/, "concept_theft_attempt"],
     [/пирож|булоч|угощен/, "concept_food_item"],
     [/лавоч|скаме|скамейк/, "concept_bench"],
