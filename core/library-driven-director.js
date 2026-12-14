@@ -150,7 +150,19 @@ function cleanStoryTitle(story) {
 }
 
 function cleanStoryBody(story) {
-  return String(story ?? "").replace(/^\s*название\s*:[^\r\n]*(?:\r?\n)+/i, "").trim();
+  const value = String(story ?? "").trim();
+  const explicitTitle = value.match(/^\s*название\s*:[^\r\n]*(?:\r?\n)+/i);
+  if (explicitTitle) return value.slice(explicitTitle[0].length).trim();
+
+  // cleanStoryTitle already treats a short first line as the project title.
+  // Remove a clearly title-formatted heading (dash + closing quotation mark)
+  // from the plot body so it is never audited as a story event.
+  const lines = value.split(/\r?\n/);
+  const firstLine = (lines[0] || "").trim();
+  if (lines.length > 1 && /[—–-]/u.test(firstLine) && /[»”"]$/u.test(firstLine)) {
+    return lines.slice(1).join("\n").trim();
+  }
+  return value;
 }
 
 function extractStoryParagraphs(story) {
@@ -419,10 +431,13 @@ function extractStoryEventUnits(story) {
   return extractStoryParagraphs(story).flatMap(paragraph => {
     const sentences = splitStorySentences(paragraph);
     return sentences.flatMap(sentence => {
+      // A comma does not create a new event: it often introduces an
+      // object-relative clause ("корзина, которую ...") or a participial
+      // clarification. Keep that context attached to its governing action.
+      // Split only at semicolons and coordinated finite actions.
       const clauses = sentence
-        .split(/,\s*/)
+        .split(/;\s*/)
         .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}(?:ест|[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют))(?=[\s,.:;!?»”"']|$))/i))
-        .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
       return clauses
