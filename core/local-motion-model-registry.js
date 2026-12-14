@@ -73,7 +73,7 @@ export function validateLocalMotionModel(manifest) {
   if (manifest.status === "production_approved") {
     if (manifest.execution !== "local") errors.push("production model must run locally");
     if (manifest.runtimeNetworkRequired !== false) errors.push("production model must not require network at runtime");
-    if (manifest.externalServices.length !== 0) errors.push("production model must not require external services");
+    if (!Array.isArray(manifest.externalServices) || manifest.externalServices.length !== 0) errors.push("production model must not require external services");
     if (manifest.license?.commercialUse !== "allowed") errors.push("production model requires commercial-use approval");
     if (manifest.license?.redistribution !== "allowed") errors.push("production model requires redistribution approval");
     if (manifest.license?.reviewed !== true) errors.push("production model requires a completed license review");
