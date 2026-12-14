@@ -1,9 +1,9 @@
 import { analyzeRussianSemanticRelations } from "./russian-semantic-relations.js";
 
-export const STORY_SEMANTIC_ANALYZER_VERSION = "0.1.0";
+export const STORY_SEMANTIC_ANALYZER_VERSION = "0.1.1";
 
 const PRODUCTION_LINE = /^(?:сцена должна|покажи эмоции|сохраняй|сохранять|все реплики должны)/iu;
-const CLAUSE_SPLIT = /[,;]+|\s+и\s+(?=(?:он|она|они|персонаж|гусь|герой|петрович|кузьма|[А-ЯЁ][а-яё]+)\s+(?:не\s+)?[а-яё-]+(?:ет|ит|ат|ят|ут|ют|ет|лся|лась|лись|лся|ется|ится)\b)/iu;
+const CLAUSE_SPLIT = /[,;]+|\s+и\s+(?=(?:(?:он|она|они|персонаж|гусь|герой|петрович|кузьма|[А-ЯЁ][а-яё]+)\s+)?(?:не\s+)?(?:ест|съел|съела|съели|[а-яё-]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют|ался|алась|ались|ил|ила|или))(?=[\s,;:.!?)]|$))/iu;
 
 function clean(value) {
   return String(value ?? "").replace(/\s+/gu, " ").trim();
@@ -50,21 +50,29 @@ function findActionRelations(text) {
 }
 
 function inferActorPhrase(text, relation) {
-  const normalized = String(text ?? "");
   const form = relation?.matchedForm;
   if (!form) return null;
-  const index = normalized.toLocaleLowerCase("ru").indexOf(form.toLocaleLowerCase("ru"));
+  const index = String(text ?? "").toLocaleLowerCase("ru").indexOf(form.toLocaleLowerCase("ru"));
   if (index <= 0) return null;
-  const prefix = clean(normalized.slice(0, index))
+  const prefix = clean(String(text).slice(0, index))
     .replace(/^(?:и|а|но|затем|потом|после этого)\s+/iu, "");
   return prefix || null;
 }
 
+function inferTargetPhrase(text, relation) {
+  if (!relation || relation.position < 0) return null;
+  const start = relation.position + String(relation.matchedForm || "").length;
+  return clean(String(text ?? "").slice(start))
+    .replace(/^(?:к|ко|на|в|во|из|от|с|со|у|для|над|под|за)\s+/iu, "") || null;
+}
+
 export function analyzeStoryMeaning(story) {
-  const sentences = splitSentences(story);
   const events = [];
-  for (const sentence of sentences) {
+  let lastExplicitActor = null;
+
+  for (const sentence of splitSentences(story)) {
     if (PRODUCTION_LINE.test(sentence)) continue;
+
     for (const clause of splitClauses(sentence)) {
       if (!clause) continue;
       const actions = findActionRelations(clause);
@@ -74,14 +82,16 @@ export function analyzeStoryMeaning(story) {
         if (inferredActor && !/^(?:он|она|они|оно)$/iu.test(inferredActor)) {
           lastExplicitActor = inferredActor;
         }
-        const start = action.position >= 0
-          ? action.position + String(action.matchedForm || "").length : -1;
-        const targetPhrase = start >= 0 ? clean(clause.slice(start))
-          .replace(/^(?:к|ко|на|в|во|из|от|с|со|у|для|над|под|за)\\s+/iu, "") || null : null;
-        return { ...action, order: actionIndex + 1, actorPhrase, targetPhrase };
+        return {
+          ...action,
+          order: actionIndex + 1,
+          actorPhrase,
+          targetPhrase: inferTargetPhrase(clause, action)
+        };
       });
-      const event = {
-        id: `EVT-${String(events.length + 1).padStart(3, "0")}`,
+
+      events.push({
+        id: "EVT-" + String(events.length + 1).padStart(3, "0"),
         sequence: events.length + 1,
         sourceText: clause,
         actions: orderedActions,
@@ -93,10 +103,10 @@ export function analyzeStoryMeaning(story) {
           "Do not replace an action with its antonym or turn an attempt/intention into a completed event.",
           "Resolve pronouns and omitted subjects using the surrounding story, not by guessing."
         ]
-      };
-      events.push(event);
+      });
     }
   }
+
   return {
     version: STORY_SEMANTIC_ANALYZER_VERSION,
     eventCount: events.length,
@@ -132,8 +142,7 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
   if (missingActions.length) mismatches.push("action_concept_mismatch");
   if (oppositeActions.length) mismatches.push("opposite_action_detected");
   if (sourceNegated !== candidateNegated) mismatches.push("negation_mismatch");
-  if (sourceModality !== candidateModality
-    && sourceModality !== "asserted") mismatches.push("modality_mismatch");
+  if (sourceModality !== candidateModality) mismatches.push("modality_mismatch");
 
   return {
     equivalent: mismatches.length === 0,
