@@ -30,14 +30,23 @@ function detectModality(text) {
 }
 
 function findActionRelations(text) {
+  const lower = String(text ?? "").toLocaleLowerCase("ru").replace(/ё/gu, "е");
   return analyzeRussianSemanticRelations(text).matches
     .filter(match => match.matchedSynonyms.length > 0)
-    .map(match => ({
-      id: match.id,
-      concept: match.concept,
-      matchedForm: match.matchedSynonyms[0],
-      oppositeForms: match.oppositeTerms ?? []
-    }));
+    .map(match => {
+      const matchedForm = match.matchedSynonyms
+        .map(form => ({ form, position: lower.indexOf(String(form).toLocaleLowerCase("ru").replace(/ё/gu, "е")) }))
+        .filter(item => item.position >= 0)
+        .sort((a, b) => a.position - b.position)[0];
+      return {
+        id: match.id,
+        concept: match.concept,
+        matchedForm: matchedForm?.form ?? match.matchedSynonyms[0],
+        position: matchedForm?.position ?? -1,
+        oppositeForms: match.oppositeTerms ?? []
+      };
+    })
+    .sort((a, b) => a.position - b.position);
 }
 
 function inferActorPhrase(text, relation) {
@@ -59,14 +68,23 @@ export function analyzeStoryMeaning(story) {
     for (const clause of splitClauses(sentence)) {
       if (!clause) continue;
       const actions = findActionRelations(clause);
+      const orderedActions = actions.map((action, actionIndex) => {
+        const inferredActor = inferActorPhrase(clause, action);
+        const actorPhrase = inferredActor || lastExplicitActor;
+        if (inferredActor && !/^(?:он|она|они|оно)$/iu.test(inferredActor)) {
+          lastExplicitActor = inferredActor;
+        }
+        const start = action.position >= 0
+          ? action.position + String(action.matchedForm || "").length : -1;
+        const targetPhrase = start >= 0 ? clean(clause.slice(start))
+          .replace(/^(?:к|ко|на|в|во|из|от|с|со|у|для|над|под|за)\\s+/iu, "") || null : null;
+        return { ...action, order: actionIndex + 1, actorPhrase, targetPhrase };
+      });
       const event = {
         id: `EVT-${String(events.length + 1).padStart(3, "0")}`,
         sequence: events.length + 1,
         sourceText: clause,
-        actions: actions.map(action => ({
-          ...action,
-          actorPhrase: inferActorPhrase(clause, action)
-        })),
+        actions: orderedActions,
         negated: detectNegation(clause),
         modality: detectModality(clause),
         interpretationGuidance: [
