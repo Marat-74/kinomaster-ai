@@ -56,9 +56,14 @@ def read_job(path):
     characters = scene_data.get("characters")
     if not isinstance(characters, list) or not characters:
         fail("scene.characters must contain at least one 3D character")
+    allowed_body_types = {"humanoid", "bird", "quadruped", "aquatic", "serpentine", "insectoid", "fantasy_creature", "object", "custom"}
     for index, character in enumerate(characters):
         if not isinstance(character, dict):
             fail(f"scene.characters[{index}] must be an object")
+        if not isinstance(character.get("characterId"), str) or not character["characterId"].strip():
+            fail(f"scene.characters[{index}].characterId is required")
+        if character.get("bodyType") not in allowed_body_types:
+            fail(f"scene.characters[{index}].bodyType must be a supported 3D body family")
         asset = local_path(character.get("assetPath"), f"scene.characters[{index}].assetPath")
         if asset.suffix.lower() not in (".glb", ".gltf"):
             fail(f"scene.characters[{index}] must be a GLB or glTF 3D asset")
@@ -116,6 +121,14 @@ def import_character(bpy, scene, character):
     imported = set(bpy.data.objects) - before
     if not imported:
         fail(f"Blender imported no objects from {character['_resolvedAssetPath']}")
+    mesh_objects = [obj for obj in imported if obj.type == "MESH"]
+    if not mesh_objects:
+        fail(f"3D character asset contains no mesh geometry: {character['_resolvedAssetPath']}")
+    from mathutils import Vector
+    corners = [obj.matrix_world @ Vector(corner) for obj in mesh_objects for corner in obj.bound_box]
+    extents = [max(point[axis] for point in corners) - min(point[axis] for point in corners) for axis in range(3)]
+    if any(extent <= 0.001 for extent in extents):
+        fail(f"character asset appears flat or degenerate; expected volumetric 3D geometry, measured extents={extents}")
     root = bpy.data.objects.new(character.get("name", "KinoCharacterRoot"), None)
     scene.collection.objects.link(root)
     for obj in imported:
