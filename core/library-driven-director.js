@@ -35,6 +35,26 @@ function isText(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+const PROMPT_OMIT_KEYS = /base64|dataurl|imagedata|referenceassets|additionalreferences|asseturl|assetdata|blob|fileurl|filedata|rawdata/i;
+
+function compactPromptValue(value, depth = 0) {
+  if (value === null || value === undefined) return value;
+  if (typeof value === "string") return value.length > 700 ? value.slice(0, 700) : value;
+  if (typeof value !== "object") return value;
+  if (depth >= 5) return Array.isArray(value) ? [] : {};
+
+  if (Array.isArray(value)) {
+    return value.slice(0, 16).map(item => compactPromptValue(item, depth + 1));
+  }
+
+  const result = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (PROMPT_OMIT_KEYS.test(key)) continue;
+    result[key] = compactPromptValue(item, depth + 1);
+  }
+  return result;
+}
+
 function requireObject(value, name) {
   if (!isObject(value)) {
     throw new LibraryDrivenDirectorError(
@@ -822,7 +842,9 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
   const characters = bundle.characterContext.characters;
 
-  const promptCharacters = characters.map(character => ({
+  // The language model needs descriptive character identity, not image payloads,
+  // file references or binary assets. Those remain in the production bundle.
+  const promptCharacters = characters.map(character => compactPromptValue({
     id: character.id,
     name: character.name,
     visualIdentity: character.visualIdentity,
@@ -831,8 +853,6 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     preferredVoice: character.preferredVoice,
     preferredLanguage: character.preferredLanguage,
     negativeVisualConstraints: character.negativeVisualConstraints,
-    additionalReferences: character.additionalReferences,
-    referenceAssets: character.referenceAssets,
     promptProfile: character.promptProfile
   }));
 
@@ -844,7 +864,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
   });
 
   const russianLanguageContext = String(bundle.language || "ru").toLowerCase().startsWith("ru")
-    ? buildRussianLanguageContext(bundle.story)
+    ? buildRussianLanguageContext(bundle.story, { maxEntries: 12 })
     : null;
 
   const isCrossLanguage = isEnglishSourceForRussianOutput(
@@ -945,8 +965,8 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
   const userPayload = {
     ...bundle,
-    ...(russianLanguageContext ? { languageContext: russianLanguageContext } : {}),
-    sourceSemanticAnalysis: analyzeStoryMeaning(bundle.story),
+    ...(russianLanguageContext ? { languageContext: compactPromptValue(russianLanguageContext) } : {}),
+    sourceSemanticAnalysis: compactPromptValue(analyzeStoryMeaning(bundle.story)),
     ...(crossLanguageSourceEvents.length
       ? { sourceEventChecklist: crossLanguageSourceEvents }
       : { sourceEventChecklist: extractStoryEventUnits(bundle.story).map((text, index) => ({
@@ -966,7 +986,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
   return {
     version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
     system,
-    user: JSON.stringify(userPayload, null, 2),
+    user: JSON.stringify(userPayload),
     responseFormat,
     bundle,
     languageContext: russianLanguageContext,
@@ -1026,6 +1046,13 @@ export async function directLibraryStory(input = {}, interpreter) {
       });
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
+      // Deterministic provider limits cannot be fixed by repeating the same prompt.
+      if (error?.retryable === false) {
+        throw new LibraryDrivenDirectorError(
+          "The director prompt exceeds the language model context budget",
+          { cause: lastError, attempts: attempt + 1 }
+        );
+      }
       if (attempt === 2) {
         throw new LibraryDrivenDirectorError(
           "The language model failed after structured-output repair attempts",
