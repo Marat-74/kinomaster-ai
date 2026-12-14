@@ -7,7 +7,7 @@ export const RUSSIAN_SEMANTIC_RELATIONS_VERSION = "0.1.0";
 
 const groups = [
   { id:"movement.depart", concept:"move_away_from_current_place", category:"movement",
-    synonyms:["уйти","уходить","отойти","отходить","удалиться","отдалиться","свалить","сваливать","сбежать","сбегать","убежать","убегать","умчаться","умчаться прочь","умчался прочь","умчалась прочь","дал деру","дала деру","дали деру","дать деру","дать дёру","смыться","ретироваться"],
+    synonyms:["уйти","уходить","отойти","отходить","удалиться","отдалиться","свалить","сваливать","сбежать","сбегать","убежать","убегать","убегает","убегал","убегала","убегают","умчаться","умчаться прочь","умчался прочь","умчалась прочь","дал деру","дала деру","дали деру","дать деру","дать дёру","смыться","ретироваться"],
     opposites:["подойти","подходить","приблизиться","приближаться","прийти","приходить","вернуться","возвращаться"],
     direction:"away", frames:["agent moves away from a place or person"] },
   { id:"movement.approach", concept:"move_toward", category:"movement",
@@ -15,7 +15,7 @@ const groups = [
     opposites:["уйти","уходить","отойти","отходить","удалиться","убежать","сбежать"],
     direction:"toward", frames:["agent moves toward a target"] },
   { id:"transfer.take", concept:"acquire_or_remove_object", category:"transfer",
-    synonyms:["взять","брать","забрать","забирать","поднять","подбирать","схватить","хватать","утащить","таскать","стащить","красть","украсть","воровать","похитить"],
+    synonyms:["взять","брать","забрать","забирать","поднять","подбирать","схватить","хватать","хватает","схватил","схватила","хватал","хватала","утащить","таскать","стащить","красть","украсть","воровать","похитить"],
     opposites:["отдать","отдавать","вернуть","возвращать","положить","класть","оставить"],
     direction:"to_agent", frames:["agent obtains or removes an object; manner and ownership depend on context"] },
   { id:"transfer.give", concept:"transfer_object_away", category:"transfer",
@@ -43,7 +43,7 @@ const groups = [
     opposites:["не заметить","проглядеть","пропустить","не увидеть"],
     frames:["experiencer becomes aware of a person, object, or event"] },
   { id:"emotion.fear", concept:"experience_fear", category:"emotion",
-    synonyms:["испугаться","испугался","испугалась","испугались","пугаться","пугается","пугался","пугалась","струсить","перепугаться","оробеть","устрашиться"],
+    synonyms:["испугаться","испугался","испугалась","испугались","пугаться","пугается","пугаются","пугался","пугалась","струсить","перепугаться","оробеть","устрашиться"],
     opposites:["осмелеть","осмелиться","ободриться"],
     frames:["experiencer feels fear; do not infer a visible action unless stated"] },
   { id:"emotion.anger", concept:"experience_anger", category:"emotion",
