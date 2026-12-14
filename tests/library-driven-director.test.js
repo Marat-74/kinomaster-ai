@@ -278,6 +278,21 @@ test("retries when small actions and visual details are missing", async () => {
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
+test("provides an ordered semantic source map to the director", () => {
+  const input = makeInput();
+  input.story = "Кузьма пугается, хватает пирожок и убегает.";
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+  const events = payload.sourceSemanticAnalysis.events;
+
+  assert.ok(events.length >= 3);
+  assert.ok(events.some(event => event.actions.some(action => action.id === "emotion.fear")));
+  assert.ok(events.some(event => event.actions.some(action => action.id === "transfer.take")));
+  assert.ok(events.some(event => event.actions.some(action => action.id === "movement.depart")));
+  assert.match(prompt.system, /антонимом/);
+  assert.match(prompt.system, /отрицания/);
+});
+
 test("directLibraryStory sends the bundle to the interpreter", async () => {
   const input = makeInput();
   let received;
