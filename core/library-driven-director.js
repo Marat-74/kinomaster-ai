@@ -8,7 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.5";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.6";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -360,13 +360,13 @@ function semanticCoverageTokens(value) {
     [/поворач|оборач|разворач|повернул|обернул/, "concept_turn"],
     [/крич|крикнул|громко говорит|громко произнос|восклица|оклика/, "concept_shout"],
     [/пуга|испуга|страш|испуган|в страхе|перепуг/, "concept_fear"],
-    [/хвата|схвати|берет|взял|забира|поднимает|поднял/, "concept_grab_take"],
+    [/хвата|схвати|берет|взял|забира|забрать|поднимает|поднял/, "concept_grab_take"],
     [/убега|убежать|сбега|бросается (?:бежать|прочь)|уносится|мчится прочь/, "concept_run_away"],
     [/качает головой|покачал головой|мотает головой|покачивает головой/, "concept_head_shake"],
     [/недоум|удив|изум|растерян/, "concept_confusion_surprise"],
     [/морга|мига/, "concept_blink"],
     [/пряч|скрыва/, "concept_hide_item"],
-    [/подкрад|пытается.{0,30}(?:стащ|украсть)|крадет|ворует/, "concept_theft_attempt"],
+    [/подкрад|пытается.{0,30}(?:стащ|украсть|забрать|взять)|крадет|ворует/, "concept_theft_attempt"],
     [/пирож|булоч|угощен/, "concept_food_item"],
     [/лавоч|скаме|скамейк/, "concept_bench"],
   ];
@@ -389,8 +389,8 @@ function extractStoryEventUnits(story) {
     return sentences.flatMap(sentence => {
       const clauses = sentence
         .split(/,\s*/)
-        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?:\s|$))/i))
-        .flatMap(part => part.split(/;\\s*/))
+        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?=[\s,.:;!?»”"']|$))/i))
+        .flatMap(part => part.split(/;\s*/))
         .map(part => part.trim())
         .filter(Boolean);
       return clauses
