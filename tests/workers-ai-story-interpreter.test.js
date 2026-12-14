@@ -47,6 +47,7 @@ test("sends director prompts through the native Workers AI binding", async () =>
       content: "Петрович встречает Кузьму."
     }
   ]);
+  assert.equal(capturedInput.max_completion_tokens, 3072);
   assert.deepEqual(JSON.parse(result), {
     title: "Проверка режиссёра",
     scenes: []
@@ -122,4 +123,30 @@ test("reports an empty model response", async () => {
     interpreter({ system: "system", user: "user", responseFormat: { title: "Output", ok: true } }),
     WorkersAIStoryInterpreterError
   );
+});
+
+
+test("rejects oversized prompts before calling Workers AI", async () => {
+  let called = false;
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async () => {
+        called = true;
+        return { response: "{}" };
+      }
+    }
+  });
+
+  await assert.rejects(
+    interpreter({
+      system: "с".repeat(36000),
+      user: "сюжет",
+      responseFormat: { title: "Output" }
+    }),
+    error => error instanceof WorkersAIStoryInterpreterError
+      && error.retryable === false
+      && /context window/.test(error.message)
+  );
+
+  assert.equal(called, false);
 });
