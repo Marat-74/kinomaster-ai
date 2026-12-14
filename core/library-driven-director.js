@@ -8,6 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
+// Russian Language Core enriches story interpretation with contextual, open-vocabulary language guidance.
 import { buildRussianLanguageContext } from "./russian-language-core.js";
 
 export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.7";
