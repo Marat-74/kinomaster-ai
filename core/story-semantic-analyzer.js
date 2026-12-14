@@ -19,13 +19,13 @@ function splitClauses(sentence) {
 }
 
 function detectNegation(text) {
-  return /\b(?:не|ни|никогда не|ни разу не)\b/iu.test(text);
+  return /(?:^|[\\s,;:([{«])(?:не|ни|никогда не|ни разу не)(?=[\\s,;:!?)}\\]»]|$)/iu.test(text);
 }
 
 function detectModality(text) {
-  if (/(?:пытает(?:ся|ься)|попытал(?:ся|ась|ись)|старает(?:ся|ься)|пробует|попытка|attempts? to|tries? to)\b/iu.test(text)) return "attempt";
-  if (/(?:собирает(?:ся|ься)|намерен|намеревал(?:ся|ась|ись)|хочет|планирует|решил(?:а|и)?| собирался|собиралась|intends? to|plans? to|wants? to)\b/iu.test(text)) return "intention";
-  if (/(?:может|возможно|вероятно|might|may|could)\b/iu.test(text)) return "possibility";
+  if (/(?:пытает(?:ся|ься)|попытал(?:ся|ась|ись)|старает(?:ся|ься)|пробует|попытка|attempts? to|tries? to)(?=[\\s,;:!?)]|$)/iu.test(text)) return "attempt";
+  if (/(?:собирает(?:ся|ься)|намерен|намеревал(?:ся|ась|ись)|хочет|планирует|решил(?:а|и)?|собирался|собиралась|intends? to|plans? to|wants? to)(?=[\\s,;:!?)]|$)/iu.test(text)) return "intention";
+  if (/(?:может|возможно|вероятно|might|may|could)(?=[\\s,;:!?)]|$)/iu.test(text)) return "possibility";
   return "asserted";
 }
 
