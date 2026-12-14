@@ -94,7 +94,7 @@ export function analyzeRussianSemanticRelations(value) {
     if (matchedSynonyms.length || matchedOpposites.length) {
       matches.push({
         id:group.id, concept:group.concept, category:group.category,
-        matchedSynonyms, matchedOpposites, direction:group.direction || null,
+        matchedSynonyms, matchedOpposites, oppositeTerms:[...group.opposites], direction:group.direction || null,
         manner:group.manner || null, frames:[...group.frames]
       });
     }
