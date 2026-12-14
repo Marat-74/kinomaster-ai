@@ -360,7 +360,6 @@ test("retries once when screenplay validation fails, then accepts the corrected 
   });
 
   assert.equal(calls, 2);
-  assert.match(repairPrompt, /SRC-002: Another pie is lying beside him/);
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
@@ -606,5 +605,6 @@ test("retries an English-to-Russian screenplay when a source event ID is missing
   });
 
   assert.equal(calls, 2);
+  assert.match(repairPrompt, /SRC-002: Another pie is lying beside him/);
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
