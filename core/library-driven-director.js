@@ -501,7 +501,8 @@ function findStoryCoverageGaps(story, interpretation) {
 
       // Sense-scoped action relations catch paraphrases and reject reversed actions.
       const semanticCheck = compareStoryEventMeaning(event, beatText);
-      if (requiredActions.length && semanticCheck.sourceActions.length) {
+      if (requiredActions.length && semanticCheck.sourceActions.length
+        && (semanticCheck.candidateActions.length || semanticCheck.oppositeActions.length)) {
         return semanticCheck.equivalent;
       }
 
