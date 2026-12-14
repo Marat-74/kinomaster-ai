@@ -144,9 +144,7 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
   });
   const candidateSegment = matchingSegment || oppositeSegment || candidateText;
   const candidateActions = findActionRelations(candidateSegment);
-  const sourceNegated = detectNegation(sourceEventText);
   const candidateNegated = detectNegation(candidateSegment);
-  const sourceModality = detectModality(sourceEventText);
   const candidateModality = detectModality(candidateSegment);
 
   const missingActions = sourceActions.filter(sourceAction =>
