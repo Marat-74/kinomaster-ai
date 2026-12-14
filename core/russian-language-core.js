@@ -1,6 +1,7 @@
 import { analyzeRussianMorphologySync } from "./russian-morphology.js";
 
 import { RUSSIAN_YOUTH_SLANG } from "./russian-youth-slang.js";
+import { analyzeRussianSemanticRelations } from "./russian-semantic-relations.js";
 
 import {
   RUSSIAN_CONVERSATIONAL_LEXICON,
@@ -111,7 +112,8 @@ export function analyzeRussianText(value) {
     signals: detectSignals(text, tokens),
     register,
     matchedEntries,
-    morphology: analyzeRussianMorphologySync(text)
+    morphology: analyzeRussianMorphologySync(text),
+    semanticRelations: analyzeRussianSemanticRelations(text)
   };
 }
 
@@ -143,7 +145,11 @@ export function buildRussianLanguageContext(value, options = {}) {
       "The expression list is a reviewed starter resource, not a closed vocabulary. Unlisted words and new phrases must still be interpreted compositionally and contextually.",
       "Recognize contemporary youth slang and internet language, but treat each slang sense as a contextual hypothesis; preserve multiple meanings when a word is ambiguous.",
       "Slang changes by age group, region, platform, and time. Do not assume every young speaker uses the same vocabulary or force slang into neutral dialogue.",
-      "Keep a character’s chosen register and voice consistent. Do not insert youth slang into a character’s speech unless the source dialogue, character profile, or scene context supports it."
+      "Keep a character’s chosen register and voice consistent. Do not insert youth slang into a character’s speech unless the source dialogue, character profile, or scene context supports it.",
+      "Use sense-scoped synonym relations to recognize paraphrases and colloquial equivalents without requiring literal word matches.",
+      "Use explicit antonym relations to distinguish opposite actions, directions, states, and speech manners; never count an opposite action as coverage of the source event.",
+      "Interpret action verbs compositionally: identify agent, patient or theme, recipient, source, destination, direction, manner, instrument, result, and temporal/aspectual information when expressed.",
+      "Treat the semantic relation inventory as a starter resource, not a complete list of Russian words or actions. Interpret unseen verbs and phrases from morphology, syntax, context, and world knowledge."
     ]
   };
 }
