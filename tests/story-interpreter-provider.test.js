@@ -22,7 +22,7 @@ test("Cloudflare remains the default story AI provider", async () => {
   assert.equal(provider.provider, "cloudflare-workers-ai");
   assert.equal(provider.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.equal(
-    await provider.interpret({ system: "system", user: "user" }),
+    await provider.interpret({ system: "system", user: "user", responseFormat: { title: "Test screenplay" } }),
     '{"ok":true}'
   );
   assert.equal(requestedModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
@@ -65,7 +65,7 @@ test("environment can select an OpenAI-compatible self-hosted model", async () =
   assert.equal(provider.provider, "openai-compatible");
   assert.equal(provider.model, "qwen3:8b");
   assert.equal(
-    await provider.interpret({ system: "system", user: "user" }),
+    await provider.interpret({ system: "system", user: "user", responseFormat: { title: "Test screenplay" } }),
     '{"title":"Локальная модель"}'
   );
   assert.equal(capturedUrl, "http://127.0.0.1:11434/v1/chat/completions");
@@ -114,7 +114,7 @@ test("uses Gemini only when Cloudflare reports its daily neuron allocation is ex
     }
   });
 
-  const prompt = { system: "Return JSON", user: "Write a scene" };
+  const prompt = { system: "Return JSON", user: "Write a scene", responseFormat: { title: "Test screenplay" } };
   assert.equal(await provider.interpret(prompt), '{"title":"Резервный сценарий"}');
   assert.equal(await provider.interpret(prompt), '{"title":"Резервный сценарий"}');
 
@@ -143,7 +143,7 @@ test("does not switch to Gemini for unrelated Cloudflare errors", async () => {
   });
 
   await assert.rejects(
-    provider.interpret({ system: "system", user: "user" }),
+    provider.interpret({ system: "system", user: "user", responseFormat: { title: "Test screenplay" } }),
     /Cloudflare Workers AI structured-output request failed/
   );
   assert.equal(geminiCalls, 0);
@@ -160,7 +160,7 @@ test("keeps Cloudflare as the only provider when no Gemini key is configured", a
 
   assert.equal(provider.fallbackProvider, null);
   await assert.rejects(
-    provider.interpret({ system: "system", user: "user" }),
+    provider.interpret({ system: "system", user: "user", responseFormat: { title: "Test screenplay" } }),
     /4006/
   );
 });
@@ -181,7 +181,7 @@ test("reports both provider errors without exposing credentials when Gemini fall
   });
 
   await assert.rejects(
-    provider.interpret({ system: "system", user: "user" }),
+    provider.interpret({ system: "system", user: "user", responseFormat: { title: "Test screenplay" } }),
     error => {
       assert.ok(error instanceof StoryInterpreterProviderError);
       assert.match(error.message, /Gemini fallback also failed/);
