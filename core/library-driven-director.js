@@ -371,13 +371,35 @@ function isEnglishSourceForRussianOutput(story, language) {
   return latinCount >= 20 && latinCount > cyrillicCount * 1.5;
 }
 
-function extractCrossLanguageSourceEvents(story) {
+function isCrossLanguageProductionConstraint(sentence) {
+  const text = String(sentence || "").trim();
+  return /^(?:the scene should|the scene must|keep all spoken dialogue|all spoken dialogue|dialogue should|make the scene|ensure that|maintain consistent|use consistent)/i.test(text)
+    || /\bwith clear character emotions\b/i.test(text)
+    || /\bnatural whole[- ]body movements\b/i.test(text)
+    || /\bconsistent character appearance\b/i.test(text);
+}
+
+function extractCrossLanguageSentences(story) {
   return extractStoryParagraphs(story)
     .flatMap(paragraph => paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph])
     .map(sentence => sentence.trim())
-    .filter(Boolean)
+    .filter(Boolean);
+}
+
+function extractCrossLanguageSourceEvents(story) {
+  return extractCrossLanguageSentences(story)
+    .filter(sentence => !isCrossLanguageProductionConstraint(sentence))
     .map((text, index) => ({
       id: `SRC-${String(index + 1).padStart(3, "0")}`,
+      text
+    }));
+}
+
+function extractCrossLanguageProductionConstraints(story) {
+  return extractCrossLanguageSentences(story)
+    .filter(isCrossLanguageProductionConstraint)
+    .map((text, index) => ({
+      id: `REQ-${String(index + 1).padStart(3, "0")}`,
       text
     }));
 }
@@ -704,10 +726,14 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     characters: promptCharacters
   });
 
-  const crossLanguageSourceEvents = isEnglishSourceForRussianOutput(
+  const isCrossLanguage = isEnglishSourceForRussianOutput(
     bundle.story,
     bundle.language
-  ) ? extractCrossLanguageSourceEvents(bundle.story) : [];
+  );
+  const crossLanguageSourceEvents = isCrossLanguage
+    ? extractCrossLanguageSourceEvents(bundle.story) : [];
+  const crossLanguageProductionConstraints = isCrossLanguage
+    ? extractCrossLanguageProductionConstraints(bundle.story) : [];
 
   const system = [
     basePrompt.system,
@@ -764,14 +790,18 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
       "33. Исходный сюжет написан на английском, а сценарий требуется на русском. Передавай содержание каждого события по смыслу, не пытайся сохранять английские слова дословно.",
       "34. В каждом beat обязательно указывай sourceEventIds — массив ID исходных событий, которые этот beat действительно показывает. Используй только ID из sourceEventChecklist.",
       "35. Каждый ID из sourceEventChecklist должен встретиться хотя бы в одном beat. Если одно исходное предложение содержит несколько действий, сохрани все действия; при необходимости используй несколько beats с одним и тем же sourceEventId.",
-      "36. Не ставь ID формально: описание beat должно по-русски явно передавать все действия и важные детали соответствующего исходного события."
+      "36. Не ставь ID формально: описание beat должно по-русски явно передавать все действия и важные детали соответствующего исходного события.",
+      "37. Не включай требования к стилю, эмоциям, движениям, визуальной непрерывности и языку диалогов в реестр сюжетных событий: это отдельные производственные требования из productionConstraintChecklist.",
+      "38. Выполни каждое требование из productionConstraintChecklist во всём сценарии. В частности, соблюдай язык диалогов, заданный пользователем, выразительность эмоций, естественные движения всего тела и постоянство внешности персонажей.",
+      "39. Не пропускай короткие, но самостоятельные сюжетные события из sourceEventChecklist. Каждое такое событие должно быть явно показано в описании или действии конкретного beat и иметь свой sourceEventId."
     ] : [])
   ].join("\n");
 
   const userPayload = crossLanguageSourceEvents.length
     ? {
         ...bundle,
-        sourceEventChecklist: crossLanguageSourceEvents
+        sourceEventChecklist: crossLanguageSourceEvents,
+        productionConstraintChecklist: crossLanguageProductionConstraints
       }
     : bundle;
 
