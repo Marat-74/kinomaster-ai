@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.6");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.7");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
@@ -223,6 +223,19 @@ test("passes only explicitly selected characters", () => {
     prompt.user,
     /густыми усами/
   );
+});
+
+test("adds contextual Russian language intelligence without closing the vocabulary", () => {
+  const input = makeInput();
+  input.story = "Кузьма решил дать дёру, но Петрович заметил его. «Ну ты даёшь!» — крикнул Петрович.";
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+
+  assert.ok(prompt.languageContext);
+  assert.equal(prompt.languageContext.language, "ru");
+  assert.ok(prompt.languageContext.contextualExpressions.some(item => item.id === "departure_run_01"));
+  assert.ok(prompt.languageContext.contextualExpressions.some(item => item.id === "reaction_surprise_01"));
+  assert.match(prompt.system, /незнакомые слова композиционно и контекстно/);
+  assert.match(prompt.user, /languageContext/);
 });
 
 test("includes universal directing requirements", () => {
