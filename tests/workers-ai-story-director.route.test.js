@@ -59,7 +59,7 @@ function makeModelAnswer(character) {
         beats: [
           {
             type: "dialogue",
-            description: "Петрович обращается к Кузьме.",
+            description: "Петрович сидит во дворе и предлагает Кузьме пирожок.",
             characterIds: [character.id],
             action: "Петрович протягивает пирожок.",
             emotion: "happy",
