@@ -465,6 +465,7 @@ function findCrossLanguageCoverageGaps(sourceEvents, interpretation) {
 }
 
 function findStoryCoverageGaps(story, interpretation) {
+  // v1.5: проверяем исполняемые beats, а не только редакционное описание сцены.
   // Событие должно быть отражено в конкретном beat: общее описание сцены
   // не является исполняемой раскадровкой и не может закрыть пропуск действия.
   const sourceEvents = extractStoryEventUnits(story);
