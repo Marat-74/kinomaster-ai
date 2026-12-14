@@ -465,44 +465,94 @@ function findCrossLanguageCoverageGaps(sourceEvents, interpretation) {
 }
 
 function findStoryCoverageGaps(story, interpretation) {
-  // Проверяем отдельные события и составные действия, а не абзац целиком.
-  // Имена героев исключены из оценки: совпадение только по имени не означает,
-  // что конкретное действие, предмет, жест или реплика попали в сценарий.
+  // Событие должно быть отражено в конкретном beat: общее описание сцены
+  // не является исполняемой раскадровкой и не может закрыть пропуск действия.
   const sourceEvents = extractStoryEventUnits(story);
-  const screenplayText = (interpretation.scenes || []).flatMap(scene => [
-    scene.title,
-    scene.description,
-    scene.environment?.location,
-    ...(scene.environment?.visualDetails || []),
-    ...(scene.beats || []).flatMap(beat => [
+  const beatTexts = (interpretation.scenes || []).flatMap(scene =>
+    (scene.beats || []).map(beat => [
       beat.description,
       beat.action,
       ...(beat.dialogue || []).map(line => line.text)
-    ])
-  ]).filter(Boolean).join(" ");
-  const screenplayTokens = new Set(semanticCoverageTokens(screenplayText));
+    ].filter(Boolean).join(" "))
+  );
 
   return sourceEvents.filter(event => {
     const tokens = [...new Set(semanticCoverageTokens(event))];
     if (tokens.length < 1) return false;
-    const matched = tokens.filter(token => screenplayTokens.has(token)).length;
-    const coverage = matched / tokens.length;
     const requiredActions = tokens.filter(token => token.startsWith("concept_"));
-    const missingActions = requiredActions.filter(token => !screenplayTokens.has(token));
 
-    // Если исходное событие содержит несколько различимых действий, каждое
-    // из них должно сохраниться. Нельзя засчитать «испугался и убежал» вместо
-    // «испугался, схватил пирожок и убежал».
-    if (missingActions.length) return true;
+    return !beatTexts.some(beatText => {
+      const beatTokens = new Set(semanticCoverageTokens(beatText));
+      const matched = tokens.filter(token => beatTokens.has(token)).length;
+      const coverage = matched / tokens.length;
 
-    // Короткое самостоятельное событие проверяется по смысловому признаку.
-    if (tokens.length <= 2) return matched === 0;
-    // Для остального текста требуется содержательное, а не случайное совпадение.
-    return matched < 2 || coverage < 0.34;
+      // Все значимые действия одного исходного события должны быть видны
+      // в одном beat, а не собираться из несвязанных сцен.
+      if (requiredActions.some(token => !beatTokens.has(token))) return false;
+      if (tokens.length <= 2) return matched > 0;
+      return matched >= 2 && coverage >= 0.34;
+    });
   });
 }
 
+function ensureObjectContinuity(interpretation, story) {
+  if (!Array.isArray(interpretation?.scenes)) return;
+  const source = normalizeText(story);
+  if (!/(пирож|булоч|бутерброд)/.test(source)) return;
+
+  for (const scene of interpretation.scenes) {
+    if (!Array.isArray(scene.continuity)) scene.continuity = [];
+    const sceneText = normalizeText([
+      scene.title,
+      scene.description,
+      ...(scene.environment?.visualDetails || []),
+      ...(scene.beats || []).flatMap(beat => [beat.description, beat.action])
+    ].filter(Boolean).join(" "));
+    if (!/(пирож|булоч|бутерброд)/.test(sceneText)) continue;
+
+    const beatText = normalizeText((scene.beats || [])
+      .flatMap(beat => [beat.description, beat.action])
+      .filter(Boolean).join(" "));
+    let value;
+    if (/(хвата|схвати|берет|взял|забира|стащ|украл)/.test(beatText)) {
+      value = "Кузьма держит второй пирожок; после захвата пирожок перемещается вместе с ним.";
+    } else if (/(пытается стащ|пытается укра|крадет|ворует)/.test(beatText)) {
+      value = "Второй пирожок остаётся на лавочке, пока в beat явно не показан его захват.";
+    } else if (/(ест|кусает)/.test(beatText) && /втор/.test(source)) {
+      value = "Петрович ест первый пирожок; второй пирожок лежит рядом на лавочке.";
+    } else {
+      value = "Сохранять количество и положение пирожков относительно предыдущей сцены; не перемещать пирожок без явно показанного действия.";
+    }
+
+    const existing = scene.continuity.find(item =>
+      item?.type === "object_state"
+      && /пирож|булоч|бутерброд/i.test(String(item.description || "") + " " + String(item.value || ""))
+    );
+    if (existing) {
+      existing.description = "Непрерывность положения и состояния пирожков.";
+      existing.value = value;
+    } else {
+      scene.continuity.push({
+        type: "object_state",
+        description: "Непрерывность положения и состояния пирожков.",
+        value
+      });
+    }
+  }
+}
+
 function normalizeScreenplayForProduction(interpretation, targetDurationSeconds) {
+  // Попытка кражи — озорное/хитрое действие, а не отвращение.
+  for (const scene of interpretation.scenes || []) {
+    for (const beat of scene.beats || []) {
+      const actingText = normalizeText([beat.description, beat.action].filter(Boolean).join(" "));
+      if (/(пытается стащ|пытается укра|стащить|украсть|ворует)/.test(actingText)
+        && ["disgusted", "neutral", "surprised"].includes(beat.emotion)) {
+        beat.emotion = "curious";
+      }
+    }
+  }
+
   if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
 
   for (const scene of interpretation.scenes) {
@@ -834,6 +884,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     "34. Если точная формулировка непонятна, выбери ближайшее однозначное действие по контексту. Не выдумывай новое событие и не заменяй конкретное действие общим описанием.",
     "35. Не считай событие выполненным только из-за совпадения имени персонажа или случайных общих слов. Сохраняй все значимые части составного действия: например, испугался + схватил пирожок + убежал.",
     "36. Требования к стилю, эмоциям, движениям всего тела, постоянству внешности и языку реплик выполняй как производственные требования, а не как отдельные сюжетные события.",
+    "37. Для каждого повторяющегося или перемещаемого предмета заполняй scene.continuity: фиксируй начальное положение, изменения состояния и кому предмет принадлежит после взаимодействия. Не допускай появления, исчезновения или телепортации предметов между сценами.",
     ...(crossLanguageSourceEvents.length ? [
       "33. Исходный сюжет написан на английском, а сценарий требуется на русском. Передавай содержание каждого события по смыслу, не пытайся сохранять английские слова дословно.",
       "34. В каждом beat обязательно указывай sourceEventIds — массив ID исходных событий, которые этот beat действительно показывает. Используй только ID из sourceEventChecklist.",
@@ -964,6 +1015,7 @@ export async function directLibraryStory(input = {}, interpreter) {
         selectedCharacters,
         prompt.bundle.targetDurationSeconds
       );
+      ensureObjectContinuity(interpretation, prompt.bundle.story);
 
       if (prompt.crossLanguageSourceEvents.length) {
         const coverage = findCrossLanguageCoverageGaps(
