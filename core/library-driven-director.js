@@ -378,7 +378,7 @@ function semanticCoverageTokens(value) {
 
 function splitStorySentences(text) {
   return String(text || "")
-    .match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\\s|$)|[^.!?…]+$/g)
+    .match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/g)
     ?.map(sentence => sentence.trim())
     .filter(Boolean) || [];
 }
@@ -388,8 +388,8 @@ function extractStoryEventUnits(story) {
     const sentences = splitStorySentences(paragraph);
     return sentences.flatMap(sentence => {
       const clauses = sentence
-        .split(/,\\s*/)
-        .flatMap(part => part.split(/\\s+и\\s+(?=(?:\\S+\\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?:\\s|$))/i))
+        .split(/,\s*/)
+        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?:\s|$))/i))
         .flatMap(part => part.split(/;\\s*/))
         .map(part => part.trim())
         .filter(Boolean);
