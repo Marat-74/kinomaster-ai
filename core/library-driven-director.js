@@ -8,7 +8,9 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.6";
+import { buildRussianLanguageContext } from "./russian-language-core.js";
+
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.7";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -831,6 +833,10 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     characters: promptCharacters
   });
 
+  const russianLanguageContext = String(bundle.language || "ru").toLowerCase().startsWith("ru")
+    ? buildRussianLanguageContext(bundle.story)
+    : null;
+
   const isCrossLanguage = isEnglishSourceForRussianOutput(
     bundle.story,
     bundle.language
@@ -842,6 +848,16 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
   const system = [
     basePrompt.system,
+
+    "РУССКИЙ ЯЗЫКОВОЙ ИНТЕЛЛЕКТ:",
+    "Используй приложенный languageContext как вспомогательный лингвистический справочник, а не как закрытый список допустимых слов.",
+    "Понимай разговорные, просторечные, региональные, эмоциональные, иронические и переносные выражения по контексту всего сюжета.",
+    "Учитывай падежные формы, согласование, времена, вид глагола, частицы, местоимения, пропущенное подлежащее и разговорный порядок слов.",
+    "Не считай отсутствие выражения в словаре доказательством того, что оно неизвестно или лишено смысла. Разбирай незнакомые слова композиционно и контекстно.",
+    "Не визуализируй идиомы буквально, если сюжет явно не задаёт буквальный смысл.",
+    "Отделяй речевой акт (просьба, приказ, угроза, обещание, шутка, отказ) от реально совершённого физического действия.",
+    "Сохраняй точные пользовательские реплики; понимание смысла не даёт права переписывать их текст.",
+    "Если выражение многозначно, выбирай значение по контексту, отношениям персонажей и причинно-следственной связи; не выдумывай недоказанные события.",
 
     "ДОПОЛНИТЕЛЬНЫЕ ПРАВИЛА РАБОТЫ С БИБЛИОТЕКОЙ:",
 
@@ -915,6 +931,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
   const userPayload = {
     ...bundle,
+    ...(russianLanguageContext ? { languageContext: russianLanguageContext } : {}),
     ...(crossLanguageSourceEvents.length
       ? { sourceEventChecklist: crossLanguageSourceEvents }
       : { sourceEventChecklist: extractStoryEventUnits(bundle.story).map((text, index) => ({
@@ -937,6 +954,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     user: JSON.stringify(userPayload, null, 2),
     responseFormat,
     bundle,
+    languageContext: russianLanguageContext,
     crossLanguageSourceEvents
   };
 }
