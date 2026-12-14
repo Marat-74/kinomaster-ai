@@ -905,6 +905,14 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
   const userPayload = {
     ...bundle,
+    // Keep the full library bundle for downstream production, but send only
+    // selected text identity to the language model. Binary/reference assets
+    // and duplicate full passports stay out of the inference prompt.
+    characterContext: {
+      ...bundle.characterContext,
+      characters: promptCharacters
+    },
+    productionPreferences: compactPromptValue(bundle.productionPreferences),
     ...(russianLanguageContext ? {
       languageContext: {
         language: russianLanguageContext.language,
