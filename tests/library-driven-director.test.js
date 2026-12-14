@@ -557,6 +557,36 @@ test("maps English source events to a Russian screenplay without comparing trans
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
 
+test("separates English production constraints from cross-language story events", () => {
+  const input = makeInput();
+  input.story = [
+    "Petrovich is sitting on a wooden bench in the village yard, eating a pie.",
+    "Another pie is lying beside him.",
+    "Kuzma, a mischievous white goose wearing a brown checkered cap and a patched brown vest, quietly sneaks toward the bench.",
+    "He notices the second pie and tries to steal it without being seen.",
+    "Petrovich suddenly notices Kuzma and turns toward him with an angry expression.",
+    "He shouts at the goose.",
+    "Kuzma gets frightened, grabs the pie, and runs away.",
+    "Petrovich watches him disappear, shaking his head in disbelief.",
+    "The scene should be funny and expressive, with clear character emotions, natural whole-body movements, and consistent character appearance throughout.",
+    "Keep all spoken dialogue in Russian."
+  ].join(" ");
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+
+  assert.deepEqual(
+    payload.sourceEventChecklist.map(event => event.id),
+    ["SRC-001", "SRC-002", "SRC-003", "SRC-004", "SRC-005", "SRC-006", "SRC-007", "SRC-008"]
+  );
+  assert.deepEqual(
+    payload.productionConstraintChecklist.map(item => item.id),
+    ["REQ-001", "REQ-002"]
+  );
+  assert.match(payload.productionConstraintChecklist[0].text, /funny and expressive/);
+  assert.match(payload.productionConstraintChecklist[1].text, /dialogue in Russian/);
+  assert.match(prompt.system, /productionConstraintChecklist/);
+});
+
 test("retries an English-to-Russian screenplay when a source event ID is missing", async () => {
   const input = makeInput();
   input.story = "Petrovich sits on a wooden bench and eats a pie. Another pie is lying beside him. Kuzma sneaks toward the bench and tries to steal the second pie.";
