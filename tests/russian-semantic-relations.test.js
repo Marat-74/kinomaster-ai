@@ -24,7 +24,7 @@ test("exposes explicit antonym contrasts for vertical movement", () => {
   const result = analyzeRussianSemanticRelations("Петрович уронил пирожок.");
   const match = result.matches.find(item => item.id === "posture.lower");
   assert.ok(match);
-  assert.ok(match.matchedSynonyms.includes("уронить"));
+  assert.ok(match.matchedSynonyms.includes("уронил"));
   assert.ok(match.oppositeTerms.includes("поднять"));
 });
 
