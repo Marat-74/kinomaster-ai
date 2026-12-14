@@ -6,7 +6,7 @@ import {
 } from "../core/story-interpretation-audit.js";
 
 test("exports a stable interpretation audit version", () => {
-  assert.equal(STORY_INTERPRETATION_AUDIT_VERSION, "0.1.0");
+  assert.equal(STORY_INTERPRETATION_AUDIT_VERSION, "0.1.1");
 });
 
 test("preserves negation as a mandatory interpretation check", () => {
