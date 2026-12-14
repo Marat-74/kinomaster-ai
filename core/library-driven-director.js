@@ -372,13 +372,14 @@ function semanticCoverageTokens(value) {
     [/сидит.{0,35}(?:лавоч|скаме)|устроил.{0,30}(?:лавоч|скаме)|расположилс.{0,30}(?:лавоч|скаме)/, "concept_sitting_at_bench"],
     [/(?:ест|куша|поеда|уплет|жует)/, "concept_eating"],
     [/лежит.{0,30}(?:рядом|лавоч|скаме)|(?:лавоч|скаме).{0,30}лежит/, "concept_object_resting"],
-    [/лавоч|скаме|скамейк/, "concept_bench"],
+    [/лавоч|скам|скамейк/, "concept_bench"],
   ];
   for (const [pattern, concept] of concepts) {
     if (pattern.test(text)) tokens.push(concept);
   }
   if (tokens.includes("concept_watch_following")) {
-    return ["concept_watch_following"];
+    const watchWords = new Set(["смотр", "смотрит", "вслед", "провожа", "взгляд", "наблюда"]);
+    return [...new Set(tokens.filter(token => !watchWords.has(token)).concat("concept_watch_following"))];
   }
   return [...new Set(tokens)];
 }
