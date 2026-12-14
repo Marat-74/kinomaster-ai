@@ -364,10 +364,9 @@ function semanticCoverageTokens(value) {
     [/убега|убежать|сбега|бросается бежать|уносится|мчится прочь/, "concept_run_away"],
     [/качает головой|покачал головой|мотает головой|покачивает головой/, "concept_head_shake"],
     [/недоум|удив|изум|растерян/, "concept_confusion_surprise"],
-    [/подкрад|пытается стащ|пытается украсть|крадет|ворует/, "concept_theft_attempt"],
+    [/подкрад|пытается.{0,30}(?:стащ|украсть)|крадет|ворует/, "concept_theft_attempt"],
     [/пирож|булоч|угощен/, "concept_food_item"],
     [/лавоч|скаме|скамейк/, "concept_bench"],
-    [/гус|кузьм/, "concept_goose_character"]
   ];
   for (const [pattern, concept] of concepts) {
     if (pattern.test(text)) tokens.push(concept);
