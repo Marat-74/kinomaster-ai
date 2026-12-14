@@ -788,3 +788,44 @@ test("keeps title headings and comma-linked Russian clauses out of false missing
   assert.ok(events.some(event => /сердито крикнул/u.test(event)));
   assert.ok(events.some(event => /Кузьма не убежал прочь/u.test(event)));
 });
+
+
+test("keeps relative clauses together and excludes standalone dialogue attribution fragments", () => {
+  const input = makeInput();
+  input.story = "Рядом стояла корзина с пирожками, которую Петрович оставил возле лавочки. Петрович крикнул: «Кузьма, стой!» — возмутился Петрович.";
+  const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
+  const events = payload.sourceEventChecklist.map(event => event.text);
+
+  assert.ok(events.some(event => /корзина с пирожками, которую Петрович оставил возле лавочки/u.test(event)));
+  assert.ok(!events.some(event => /^—?\\s*возмутился Петрович/u.test(event)));
+});
+
+test("accepts a source fact represented across separate beats in the same scene", async () => {
+  const input = makeInput();
+  input.story = "Рядом стояла корзина с пирожками, которую Петрович оставил возле лавочки.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].beats = [
+    {
+      type: "action",
+      description: "Возле лавочки стоит корзина с пирожками.",
+      action: "Показать корзину с пирожками рядом с лавочкой.",
+      characterIds: input.selectedCharacterIds,
+      emotion: "neutral",
+      durationSeconds: 5,
+      dialogue: []
+    },
+    {
+      type: "action",
+      description: "Петрович ранее оставил эту корзину возле лавочки.",
+      action: "Показать, что корзину оставил Петрович.",
+      characterIds: input.selectedCharacterIds,
+      emotion: "neutral",
+      durationSeconds: 5,
+      dialogue: []
+    }
+  ];
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.scenes.length, 1);
+  assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
+});
