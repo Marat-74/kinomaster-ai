@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  analyzeStoryMeaning,
+  compareStoryEventMeaning,
+  STORY_SEMANTIC_ANALYZER_VERSION
+} from "../core/story-semantic-analyzer.js";
+
+test("builds an ordered event sequence from compound story sentences", () => {
+  const result = analyzeStoryMeaning("Кузьма пугается, хватает пирожок и убегает. Петрович смотрит ему вслед.");
+  assert.equal(result.version, STORY_SEMANTIC_ANALYZER_VERSION);
+  assert.ok(result.events.length >= 3);
+  assert.deepEqual(result.events.map(event => event.sequence), result.events.map((_, index) => index + 1));
+  assert.ok(result.events.some(event => event.actions.some(action => action.id === "transfer.take")));
+  assert.ok(result.events.some(event => event.actions.some(action => action.id === "motion.run")));
+});
+
+test("recognizes paraphrases as the same action concept", () => {
+  const result = compareStoryEventMeaning("Кузьма убегает.", "Кузьма даёт дёру.");
+  assert.ok(result.sourceActions.includes("movement.depart") || result.sourceActions.includes("motion.run"));
+  assert.equal(result.equivalent, true);
+});
+
+test("detects an antonym that reverses the action", () => {
+  const result = compareStoryEventMeaning("Петрович поднимает пирожок.", "Петрович роняет пирожок.");
+  assert.equal(result.equivalent, false);
+  assert.ok(result.mismatches.includes("opposite_action_detected") || result.mismatches.includes("action_concept_mismatch"));
+});
+
+test("does not confuse an attempt with a completed theft", () => {
+  const result = compareStoryEventMeaning("Кузьма пытается украсть пирожок.", "Кузьма крадёт пирожок.");
+  assert.equal(result.equivalent, false);
+  assert.ok(result.mismatches.includes("modality_mismatch"));
+});
+
+test("detects negation changes", () => {
+  const result = compareStoryEventMeaning("Петрович не замечает Кузьму.", "Петрович замечает Кузьму.");
+  assert.equal(result.equivalent, false);
+  assert.ok(result.mismatches.includes("negation_mismatch"));
+});
+
+test("does not treat production requirements as plot events", () => {
+  const result = analyzeStoryMeaning("Кузьма убегает. Все реплики должны быть на русском языке.");
+  assert.ok(result.events.some(event => /убегает/.test(event.sourceText)));
+  assert.equal(result.events.some(event => /реплики должны/.test(event.sourceText)), false);
+});
