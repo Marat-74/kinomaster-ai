@@ -7,7 +7,7 @@ export const RUSSIAN_SEMANTIC_RELATIONS_VERSION = "0.1.0";
 
 const groups = [
   { id:"movement.depart", concept:"move_away_from_current_place", category:"movement",
-    synonyms:["уйти","уходить","отойти","отходить","удалиться","отдалиться","свалить","сваливать","сбежать","сбегать","убежать","убегать","умчаться","умчаться прочь","дать деру","дать дёру","смыться","ретироваться"],
+    synonyms:["уйти","уходить","отойти","отходить","удалиться","отдалиться","свалить","сваливать","сбежать","сбегать","убежать","убегать","умчаться","умчаться прочь","умчался прочь","умчалась прочь","дал деру","дала деру","дали деру","дать деру","дать дёру","смыться","ретироваться"],
     opposites:["подойти","подходить","приблизиться","приближаться","прийти","приходить","вернуться","возвращаться"],
     direction:"away", frames:["agent moves away from a place or person"] },
   { id:"movement.approach", concept:"move_toward", category:"movement",
@@ -35,7 +35,7 @@ const groups = [
     opposites:["опустить","опускать","уронить","ронять","бросить вниз"],
     direction:"up", frames:["agent or object changes vertical position upward"] },
   { id:"posture.lower", concept:"move_object_or_body_down", category:"spatial_change",
-    synonyms:["опустить","опускать","уронить","ронять","сбросить","бросить вниз"],
+    synonyms:["опустить","опускать","уронить","уронил","уронила","уронили","ронять","сбросить","бросить вниз"],
     opposites:["поднять","поднимать","приподнять","вознести"],
     direction:"down", frames:["agent or object changes vertical position downward"] },
   { id:"visibility.notice", concept:"become_aware_of", category:"perception",
