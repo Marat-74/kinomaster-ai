@@ -1,5 +1,7 @@
 
-export const STORY_REASONING_VERSION = "1.0";
+import { auditStoryInterpretation } from "./story-interpretation-audit.js";
+
+export const STORY_REASONING_VERSION = "1.1";
 
 const ACTION_RULES = [
   ["running", /бежит|бежать|убега(?:ет|ют|л)|побежал|побежала|мчится|несётся/i],
@@ -161,6 +163,7 @@ function extractEvent(unit, index, characters, total) {
   const action = findRule(unit, ACTION_RULES, "unknown");
   const emotion = findRule(unit, EMOTION_RULES);
   const intent = detectIntent(unit);
+  const interpretationAudit = auditStoryInterpretation(unit, { action });
 
   return {
     id: `event_${index + 1}`,
@@ -171,6 +174,7 @@ function extractEvent(unit, index, characters, total) {
     eventType: inferEventType(action, unit),
     emotion,
     intent,
+    interpretationAudit,
     narrativeRole: classifyNarrativeRole(unit, index, total),
     temporalMarkers: detectTemporalMarkers(unit),
     causalMarkers: detectCausalMarkers(unit),
@@ -366,7 +370,11 @@ export function reasonAboutStory(input = {}) {
           eventId: event.id,
           emotion: event.emotion
         })),
-      needsDeeperInterpretation: true
+      needsDeeperInterpretation: events.some(event => event.interpretationAudit.needsReview || event.importance === "needs_interpretation"),
+      interpretationAuditCount: events.filter(event => event.interpretationAudit.needsReview).length,
+      unresolvedInterpretationChecks: events.flatMap(event => event.interpretationAudit.checks
+        .filter(check => check.status === "unresolved" || check.status === "review")
+        .map(check => ({ eventId: event.id, code: check.code })))
     }
   };
 }
