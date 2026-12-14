@@ -614,6 +614,25 @@ test("retries an English-to-Russian screenplay when a source event ID is missing
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
+test("splits Russian story sentences and clauses into independent coverage events", () => {
+  const input = makeInput();
+  input.story = [
+    "Петрович сидит на деревянной лавочке во дворе деревни и ест пирожок.",
+    "Рядом с ним на лавочке лежит второй пирожок.",
+    "Петрович замечает Кузьму, сердито поворачивается к нему и кричит: «Кузьма, ты опять за своё?!»",
+    "Петрович смотрит ему вслед и недоумённо качает головой."
+  ].join(" ");
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+  const events = payload.sourceEventChecklist.map(event => event.text);
+
+  assert.ok(events.some(event => /второй пирожок/.test(event)));
+  assert.ok(events.some(event => /сердито поворачивается/.test(event)));
+  assert.ok(events.some(event => /кричит/.test(event)));
+  assert.ok(events.some(event => /недоумённо качает головой/.test(event)));
+  assert.ok(events.length >= 7);
+});
+
 test("accepts a Russian screenplay that preserves events through close semantic equivalents", async () => {
   const input = makeInput();
   input.story = [
