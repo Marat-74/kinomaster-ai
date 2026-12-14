@@ -776,7 +776,7 @@ test("keeps title headings and comma-linked Russian clauses out of false missing
     "Кузьма сделал невинный вид и отвернулся, словно вообще не имел никакого отношения к корзине.",
     "Петрович подошёл поближе — возмутился Петрович.",
     "Однако Кузьма не убежал прочь."
-  ].join("\\n");
+  ].join("\n");
 
   const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
   const events = payload.sourceEventChecklist.map(event => event.text);
