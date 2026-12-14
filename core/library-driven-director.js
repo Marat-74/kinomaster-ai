@@ -8,7 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.4";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.5";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
