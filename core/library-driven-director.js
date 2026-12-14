@@ -971,6 +971,12 @@ export async function directLibraryStory(input = {}, interpreter) {
       if (Array.isArray(error?.details?.missingEventIds) && error.details.missingEventIds.length) {
         lastError += "\nНе сопоставлены ID исходных событий: "
           + error.details.missingEventIds.join(", ");
+        const missingEventMap = error.details.missingEventIds.map(id => {
+          const event = prompt.crossLanguageSourceEvents.find(item => item.id === id);
+          return event ? `${id}: ${event.text}` : `${id}: текст события не найден`;
+        });
+        lastError += "\nОбязательные события для восстановления по ID:\n- "
+          + missingEventMap.join("\n- ");
       }
       if (Array.isArray(error?.details?.unknownEventIds) && error.details.unknownEventIds.length) {
         lastError += "\nНеизвестные ID исходных событий: "
