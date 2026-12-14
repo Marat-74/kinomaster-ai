@@ -66,7 +66,7 @@ export function auditStoryInterpretation(value, options = {}) {
     checks.push({
       code: "negation_must_be_preserved",
       status: "required",
-      evidence: ["не", "ни"].filter(marker => new RegExp(`\\\b${marker}\\\b`, "iu").test(normalized))
+      evidence: [normalized.match(NEGATION)?.[0]].filter(Boolean)\\\b${marker}\\\b`, "iu").test(normalized))
     });
   }
   if (hasIntent) {
