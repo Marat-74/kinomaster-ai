@@ -25,7 +25,7 @@ test("exposes explicit antonym contrasts for vertical movement", () => {
   const match = result.matches.find(item => item.id === "posture.lower");
   assert.ok(match);
   assert.ok(match.matchedSynonyms.includes("уронить"));
-  assert.ok(match.matchedOpposites.includes("поднять"));
+  assert.ok(match.oppositeTerms.includes("поднять"));
 });
 
 test("keeps emotional state separate from visible action", () => {
