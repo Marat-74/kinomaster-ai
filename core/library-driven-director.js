@@ -358,10 +358,10 @@ function semanticCoverageTokens(value) {
     [/подкрад|крад|незаметно приближ|осторожно приближ|тихонечко приближ|тихонько приближ/, "concept_sneak_approach"],
     [/сердит|зл\w*|разозл|раздражен/, "concept_anger"],
     [/поворач|оборач|разворач|повернул|обернул/, "concept_turn"],
-    [/крич|крикнул|громко говорит|громко произнос|восклица/, "concept_shout"],
+    [/крич|крикнул|громко говорит|громко произнос|восклица|оклика/, "concept_shout"],
     [/пуга|испуга|страш|испуган|в страхе|перепуг/, "concept_fear"],
     [/хвата|схвати|берет|взял|забира|поднимает|поднял/, "concept_grab_take"],
-    [/убега|убежать|сбега|бросается бежать|уносится|мчится прочь/, "concept_run_away"],
+    [/убега|убежать|сбега|бросается (?:бежать|прочь)|уносится|мчится прочь/, "concept_run_away"],
     [/качает головой|покачал головой|мотает головой|покачивает головой/, "concept_head_shake"],
     [/недоум|удив|изум|растерян/, "concept_confusion_surprise"],
     [/подкрад|пытается.{0,30}(?:стащ|украсть)|крадет|ворует/, "concept_theft_attempt"],
@@ -374,9 +374,16 @@ function semanticCoverageTokens(value) {
   return [...new Set(tokens)];
 }
 
+function splitStorySentences(text) {
+  return String(text || "")
+    .match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\\s|$)|[^.!?…]+$/g)
+    ?.map(sentence => sentence.trim())
+    .filter(Boolean) || [];
+}
+
 function extractStoryEventUnits(story) {
   return extractStoryParagraphs(story).flatMap(paragraph => {
-    const sentences = paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph];
+    const sentences = splitStorySentences(paragraph);
     return sentences
       .map(sentence => sentence.trim())
       .filter(sentence => sentence && !isProductionConstraint(sentence))
