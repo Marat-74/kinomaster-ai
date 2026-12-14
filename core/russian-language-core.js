@@ -56,7 +56,7 @@ function detectSignals(text, tokens) {
   if (/\b(я|ты|он|она|оно|мы|вы|они|его|ее|ему|ей|их|свой|своя|свои)\b/u.test(normalized)) {
     signals.push("pronoun_reference_requires_context");
   }
-  if (tokens.some(token => /^(?:[а-я]+)\1{1,}$/u.test(token))) {
+  if (tokens.some(token => /^(.)\1+$/u.test(token))) {
     signals.push("possible_repetition_or_expressive_spelling");
   }
   return [...new Set(signals)];
