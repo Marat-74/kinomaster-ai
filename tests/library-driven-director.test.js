@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.5");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.6");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
@@ -628,7 +628,7 @@ test("splits Russian story sentences and clauses into independent coverage event
 
   assert.ok(events.some(event => /второй пирожок/.test(event)));
   assert.ok(events.some(event => /сердито поворачивается/.test(event)));
-  assert.ok(events.some(event => /кричит/.test(event)));
+  assert.ok(events.some(event => /^кричит/.test(event)));
   assert.ok(events.some(event => /недоумённо качает головой/.test(event)));
   assert.ok(events.length >= 7);
 });
