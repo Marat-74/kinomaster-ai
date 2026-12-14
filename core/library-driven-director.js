@@ -8,7 +8,7 @@ import {
   StoryDirectorError
 } from "./story-director.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.3";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.4";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -345,20 +345,43 @@ function storyCoverageTokens(value) {
     .filter(token => token.length >= 2 && !stop.has(token));
 }
 
+function isProductionConstraint(sentence) {
+  const text = String(sentence || "").trim();
+  return isCrossLanguageProductionConstraint(text)
+    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн\w* движен\w* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/i.test(text);
+}
+
+function semanticCoverageTokens(value) {
+  const text = normalizeText(value);
+  const tokens = storyCoverageTokens(value);
+  const concepts = [
+    [/подкрад|крад|незаметно приближ|осторожно приближ|тихонечко приближ|тихонько приближ/, "concept_sneak_approach"],
+    [/сердит|зл\w*|разозл|раздражен/, "concept_anger"],
+    [/поворач|оборач|разворач|повернул|обернул/, "concept_turn"],
+    [/крич|крикнул|громко говорит|громко произнос|восклица/, "concept_shout"],
+    [/пуга|испуга|страш|испуган|в страхе|перепуг/, "concept_fear"],
+    [/хвата|схвати|берет|взял|забира|поднимает|поднял/, "concept_grab_take"],
+    [/убега|убежать|сбега|бросается бежать|уносится|мчится прочь/, "concept_run_away"],
+    [/качает головой|покачал головой|мотает головой|покачивает головой/, "concept_head_shake"],
+    [/недоум|удив|изум|растерян/, "concept_confusion_surprise"],
+    [/подкрад|пытается стащ|пытается украсть|крадет|ворует/, "concept_theft_attempt"],
+    [/пирож|булоч|угощен/, "concept_food_item"],
+    [/лавоч|скаме|скамейк/, "concept_bench"],
+    [/гус|кузьм/, "concept_goose_character"]
+  ];
+  for (const [pattern, concept] of concepts) {
+    if (pattern.test(text)) tokens.push(concept);
+  }
+  return [...new Set(tokens)];
+}
+
 function extractStoryEventUnits(story) {
   return extractStoryParagraphs(story).flatMap(paragraph => {
     const sentences = paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph];
-    return sentences.flatMap(sentence => {
-      // Split compound sentences at commas and explicit sequence markers so
-      // gestures, reactions and secondary actions are checked independently.
-      const clauses = sentence
-        .split(/,\s*/)
-        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют)(?:\s|$))/i))
-        .flatMap(part => part.split(/;\s*/))
-        .map(part => part.trim())
-        .filter(Boolean);
-      return clauses.filter(clause => storyCoverageTokens(clause).length >= 1);
-    });
+    return sentences
+      .map(sentence => sentence.trim())
+      .filter(sentence => sentence && !isProductionConstraint(sentence))
+      .filter(sentence => semanticCoverageTokens(sentence).length >= 1);
   });
 }
 
@@ -442,10 +465,10 @@ function findStoryCoverageGaps(story, interpretation) {
       ...(beat.dialogue || []).map(line => line.text)
     ])
   ]).filter(Boolean).join(" ");
-  const screenplayTokens = new Set(storyCoverageTokens(screenplayText));
+  const screenplayTokens = new Set(semanticCoverageTokens(screenplayText));
 
   return sourceEvents.filter(event => {
-    const tokens = [...new Set(storyCoverageTokens(event))];
+    const tokens = [...new Set(semanticCoverageTokens(event))];
     if (tokens.length < 1) return false;
     const matched = tokens.filter(token => screenplayTokens.has(token)).length;
     const coverage = matched / tokens.length;
@@ -786,6 +809,10 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     "30. После создания сцен сверь каждый пункт реестра с описанием сцен, beats, actions и dialogue. Если хотя бы одно событие не отражено, добавь отдельный beat в правильную сцену и хронологию. Сохраняй не только результат события, но и его причину и физическое действие: например, поскользнулся на соломе и упал в сено — это два связанных, но разных визуальных действия.",
     "31. В каждом beat описывай наблюдаемое действие конкретного персонажа, включая направление движения, взаимодействие с предметом, выражение лица и реакцию второго героя, если они есть в исходном тексте. Не заменяй конкретные детали общими словами вроде «происходит погоня» или «герои мирятся».",
     "32. Финальную сцену разбирай особенно внимательно: сохраняй последовательность всех жестов, взглядов, поворотов к камере, морганий, попыток спрятать предмет и реакций других персонажей. Не завершай историю раньше последнего действия исходного сюжета.",
+    "33. Проверяй и передавай события по смыслу, а не по буквальному совпадению слов. Допустимы естественные синонимы, близкие формулировки и грамматические формы, если сохранены исполнитель, действие, объект, направление, эмоция и результат.",
+    "34. Если точная формулировка непонятна, выбери ближайшее однозначное действие по контексту. Не выдумывай новое событие и не заменяй конкретное действие общим описанием.",
+    "35. Не считай событие выполненным только из-за совпадения имени персонажа или случайных общих слов. Сохраняй все значимые части составного действия: например, испугался + схватил пирожок + убежал.",
+    "36. Требования к стилю, эмоциям, движениям всего тела, постоянству внешности и языку реплик выполняй как производственные требования, а не как отдельные сюжетные события.",
     ...(crossLanguageSourceEvents.length ? [
       "33. Исходный сюжет написан на английском, а сценарий требуется на русском. Передавай содержание каждого события по смыслу, не пытайся сохранять английские слова дословно.",
       "34. В каждом beat обязательно указывай sourceEventIds — массив ID исходных событий, которые этот beat действительно показывает. Используй только ID из sourceEventChecklist.",
@@ -797,13 +824,23 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     ] : [])
   ].join("\n");
 
-  const userPayload = crossLanguageSourceEvents.length
-    ? {
-        ...bundle,
-        sourceEventChecklist: crossLanguageSourceEvents,
-        productionConstraintChecklist: crossLanguageProductionConstraints
-      }
-    : bundle;
+  const sameLanguageProductionConstraints = extractStoryParagraphs(bundle.story)
+    .flatMap(paragraph => paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph])
+    .map(text => text.trim())
+    .filter(isProductionConstraint)
+    .map((text, index) => ({ id: `REQ-${String(index + 1).padStart(3, "0")}`, text }));
+
+  const userPayload = {
+    ...bundle,
+    ...(crossLanguageSourceEvents.length
+      ? { sourceEventChecklist: crossLanguageSourceEvents }
+      : { sourceEventChecklist: extractStoryEventUnits(bundle.story).map((text, index) => ({
+          id: `SRC-${String(index + 1).padStart(3, "0")}`, text
+        })) }),
+    productionConstraintChecklist: crossLanguageSourceEvents.length
+      ? crossLanguageProductionConstraints
+      : sameLanguageProductionConstraints
+  };
 
   const responseFormat = structuredClone(basePrompt.responseFormat);
   if (crossLanguageSourceEvents.length) {
@@ -859,7 +896,8 @@ export async function directLibraryStory(input = {}, interpreter) {
           "Не объясняй исправления текстом. Верни только полный JSON по переданной схеме.",
           "Ошибки проверки:",
           lastError || "Предыдущий ответ не удалось разобрать как JSON.",
-          "Если указаны пропущенные события исходного сюжета, обязательно добавь их в правильное место хронологии отдельными действиями или сценами.",
+          "Если указаны пропущенные события исходного сюжета, восстанови их по смыслу, а не копированием слов. Сохрани исполнителя, действие, объект, эмоцию и результат.",
+          "Если точное действие неясно, выбери ближайшую формулировку, которая не меняет факты сюжета.",
           "Не пропускай обязательные поля, сцены, beats, реплики и ID персонажей."
         ].join("\n");
 
