@@ -427,21 +427,26 @@ function splitStorySentences(text) {
     .filter(Boolean) || [];
 }
 
+function isDialogueAttributionFragment(value) {
+  // A dash followed only by an author's speech tag is not a separate plot event.
+  return /^(?:—|–|-)\s*(?:сказал[аои]?|ответил[аои]?|спросил[аои]?|крикнул[аои]?|возмутилс[яь]|рассмеялс[яь]|улыбнулс[яь]|добавил[аои]?|прошептал[аои]?|произн[её]с[аои]?|воскликнул[аои]?|буркнул[аои]?|пробормотал[аои]?|усмехнулс[яь]|хмыкнул[аои]?|заорал[аои]?|пожаловалс[яь]|отозвалс[яь])\b/iu.test(String(value || "").trim());
+}
+
 function extractStoryEventUnits(story) {
   return extractStoryParagraphs(story).flatMap(paragraph => {
     const sentences = splitStorySentences(paragraph);
     return sentences.flatMap(sentence => {
-      // A comma does not create a new event: it often introduces an
-      // object-relative clause ("корзина, которую ...") or a participial
-      // clarification. Keep that context attached to its governing action.
-      // Split only at semicolons and coordinated finite actions.
+      // Split independent finite actions, but keep relative/subordinate clauses
+      // (e.g. "корзина, которую Петрович оставил") attached to their context.
       const clauses = sentence
         .split(/;\s*/)
-        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}(?:ест|[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют))(?=[\s,.:;!?»”"']|$))/i))
+        .flatMap(part => part.split(/,\s*(?!(?:котор\w*|что|словно|будто|где|когда|если|поскольку|чтобы|чем|как)\b)(?=(?:[А-ЯЁа-яё-]+\s+){0,2}[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют|ал|ала|али|ало|ил|ила|или|ило|л|ла|ли|ло|лся|лась|лись)(?=[\s,.:;!?»”"']|$))/iu))
+        .flatMap(part => part.split(/\s+и\s+(?=(?:\S+\s+){0,2}(?:[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют|ал|ала|али|ало|ил|ила|или|ило|л|ла|ли|ло|лся|лась|лись))(?=[\s,.:;!?»”"']|$))/iu))
         .map(part => part.trim())
         .filter(Boolean);
       return clauses
-        .filter(clause => clause && !isProductionConstraint(clause))
+        .filter(clause => clause && !isDialogueAttributionFragment(clause))
+        .filter(clause => !isProductionConstraint(clause))
         .filter(clause => semanticCoverageTokens(clause).length >= 1);
     });
   });
@@ -512,43 +517,50 @@ function findCrossLanguageCoverageGaps(sourceEvents, interpretation) {
 }
 
 function findStoryCoverageGaps(story, interpretation) {
-  // v1.5: проверяем исполняемые beats, а не только редакционное описание сцены.
-  // Событие должно быть отражено в конкретном beat: общее описание сцены
-  // не является исполняемой раскадровкой и не может закрыть пропуск действия.
+  // Validate executable content across beats within one scene. A source event
+  // may legitimately be staged over multiple consecutive shots/beats.
+  // Scene editorial prose alone is excluded; continuity may support static facts.
   const sourceEvents = extractStoryEventUnits(story);
-  const beatTexts = (interpretation.scenes || []).flatMap(scene =>
-    (scene.beats || []).map(beat => [
+  const sceneTexts = (interpretation.scenes || []).map(scene => {
+    const beatText = (scene.beats || []).map(beat => [
       beat.description,
       beat.action,
       ...(beat.dialogue || []).map(line => line.text)
-    ].filter(Boolean).join(" "))
-  );
+    ].filter(Boolean).join(" "));
+    const continuityText = (scene.continuity || []).flatMap(item => [
+      item?.description,
+      item?.value
+    ]).filter(Boolean);
+    return [...beatText, ...continuityText].join(" ");
+  });
 
   return sourceEvents.filter(event => {
     const tokens = [...new Set(semanticCoverageTokens(event))];
     if (tokens.length < 1) return false;
     const requiredActions = tokens.filter(token => token.startsWith("concept_"));
 
-    return !beatTexts.some(beatText => {
-      const beatTokens = new Set(semanticCoverageTokens(beatText));
-      const matched = tokens.filter(token => beatTokens.has(token)).length;
+    return !sceneTexts.some(sceneText => {
+      const sceneTokens = new Set(semanticCoverageTokens(sceneText));
+      const matched = tokens.filter(token => sceneTokens.has(token)).length;
       const coverage = matched / tokens.length;
+      const semanticCheck = compareStoryEventMeaning(event, sceneText);
 
-      // Sense-scoped action relations catch paraphrases and reject reversed actions.
-      const semanticCheck = compareStoryEventMeaning(event, beatText);
       if (requiredActions.length && semanticCheck.sourceActions.length
-        && (semanticCheck.sourceActions.every(id => semanticCheck.candidateActions.includes(id))
-          || semanticCheck.oppositeActions.length)) {
-        return semanticCheck.equivalent;
+        && semanticCheck.candidateActions.length) {
+        if (semanticCheck.oppositeActions.length) return false;
+        if (semanticCheck.sourceActions.every(id => semanticCheck.candidateActions.includes(id))) {
+          return true;
+        }
       }
 
-      // Все значимые действия одного исходного события должны быть видны
-      // в одном beat, а не собираться из несвязанных сцен.
+      // Every distinct action concept must still occur in executable beats
+      // or continuity in the same scene; scene description cannot hide a loss.
       if (requiredActions.length) {
-        return requiredActions.every(token => beatTokens.has(token));
+        return requiredActions.every(token => sceneTokens.has(token));
       }
-      if (tokens.length <= 2) return matched > 0;
-      return matched >= 2 && coverage >= 0.34;
+
+      if (tokens.length <= 2) return matched === tokens.length;
+      return matched >= 2 && coverage >= 0.28;
     });
   });
 }
