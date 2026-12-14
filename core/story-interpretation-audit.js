@@ -6,7 +6,7 @@ export const STORY_INTERPRETATION_AUDIT_VERSION = "0.1.1";
 const INTENT_MARKERS = /(?:^|[^\p{L}\p{N}_])(?:хочет|хотел|хотела|хотели|пытается|пытался|пыталась|собирается|собрался|собралась|решил|решила|решили|намерен|намерена)(?=$|[^\p{L}\p{N}_])/iu;
 const NEGATION = /(?:^|[^\p{L}\p{N}_])(?:не|ни)(?=$|[^\p{L}\p{N}_])/iu;
 const CONTRAST = /(?:^|[^\p{L}\p{N}_])(?:а|но|однако|зато)(?=$|[^\p{L}\p{N}_])/iu;
-const NON_ACTION_VERBS = new Set(["наступило", "наступил", "наступила", "было", "был", "была", "были", "стало", "стали", "является", "кажется"]);
+const NON_ACTION_VERBS = new Set(["наступило", "наступил", "наступила", "было", "был", "была", "были", "стало", "стали", "является", "кажется"]);\nconst ACTION_VERB_HINT = /(?:^|[^\\p{L}\\p{N}_])[а-яё]+(?:нуть|нул|нула|нули|ать|ять|ить|еть|ет|ит|ут|ют|ат|ят|ется|ится|лся|лась|лись)(?=$|[^\\p{L}\\p{N}_])/iu;
 
 function unique(values) {
   return [...new Set(values)];
@@ -48,7 +48,7 @@ export function auditStoryInterpretation(value, options = {}) {
     }));
 
   const verbCandidates = collectVerbCandidates(language.morphology);
-  const hasActionHint = relations.matches.some(match => match.matchedSynonyms.length > 0);
+  const hasActionHint = relations.matches.some(match => match.matchedSynonyms.length > 0)\n    || verbCandidates.some(candidate => ACTION_VERB_HINT.test(candidate.surface));
   const hasIntent = INTENT_MARKERS.test(normalized);
   const hasNegation = NEGATION.test(normalized);
   const hasContrast = CONTRAST.test(normalized);
