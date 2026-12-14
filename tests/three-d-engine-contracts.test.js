@@ -108,5 +108,5 @@ test("render jobs are local and default to vertical 3D output", () => {
   assert.equal(job.output.width, 1080);
   assert.equal(job.output.height, 1920);
   assert.throws(() => createRenderJob({ sceneId: "s1", execution: "cloud" }), ThreeDEngineValidationError);
-  assert.throws(() => createRenderJob({ sceneId: "s1", renderer: "agnes" }), ThreeDEngineValidationError);
+  assert.throws(() => createRenderJob({ sceneId: "s1", renderer: "remote_video_api" }), ThreeDEngineValidationError);
 });
