@@ -1,6 +1,6 @@
-
 import { directLibraryStory } from "./core/library-driven-director.js";
 import { createWorkersAIStoryInterpreter } from "./core/workers-ai-story-interpreter.js";
+import { planScreenplayProduction } from "./core/screenplay-production-planner.js";
 
 const STORY_MODEL = "@cf/qwen/qwen3.8-27b";
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -145,11 +145,13 @@ export default {
         video_generation: Boolean(env.AGNES_API_KEY),
         access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
         agnes_model: AGNES_MODEL,
-        agnes_backup_route: true
+        agnes_backup_route: true,
+        production_planning: true,
+        production_planner: "screenplay-production-planner@1.0"
       });
     }
 
-    // Защита видеомаршрутов ключом KinoMaster.
+    // Защита видеомаршрутов и ИИ-режиссёра ключом KinoMaster.
     if (
       url.pathname === "/api/video/create" ||
       url.pathname === "/api/video/status" ||
@@ -159,7 +161,7 @@ export default {
       if (!access.ok) return access.response;
     }
 
-    // ИИ-РЕЖИССЁР: СЮЖЕТ -> СТРУКТУРИРОВАННЫЙ СЦЕНАРИЙ
+    // ИИ-РЕЖИССЁР: СЮЖЕТ -> СЦЕНАРИЙ -> ПРОИЗВОДСТВЕННЫЕ КАДРЫ
     if (url.pathname === "/api/story/direct") {
       if (request.method !== "POST") {
         return json({ error: "Разрешён только POST" }, 405);
@@ -226,13 +228,35 @@ export default {
           interpreter
         );
 
+        const selectedCharacterIds =
+          Array.isArray(body.selectedCharacterIds) && body.selectedCharacterIds.length
+            ? body.selectedCharacterIds.map(String)
+            : body.characters.map(character => String(character.id));
+
+        // Превращаем сценарные beats в валидированные кадры,
+        // пригодные для передачи визуальным генераторам.
+        const productionPlan = planScreenplayProduction({
+          projectId: result.project.id,
+          selectedCharacterIds,
+          screenplay: result.screenplay
+        });
+
         return json({
           ok: true,
           provider: "cloudflare-workers-ai",
           model: STORY_MODEL,
           project: result.project,
           screenplay: result.screenplay,
-          directorNotes: result.directorNotes
+          productionPlan,
+          productionReady: true,
+          mediaGenerationStarted: false,
+          directorNotes: [
+            ...(result.directorNotes || []),
+            ...productionPlan.productionNotes,
+            "Сценарий автоматически преобразован в производственные сцены и кадры.",
+            "Для каждого кадра подготовлено описание визуальной задачи.",
+            "Генерация изображений, видео и звука не запускалась."
+          ]
         });
 
       } catch (error) {
@@ -241,7 +265,7 @@ export default {
           /must be|invalid|missing|unknown character|too long|non-empty|array/i.test(message);
 
         return json({
-          error: "ИИ-режиссёр не смог подготовить сценарий",
+          error: "ИИ-режиссёр не смог подготовить производственный план",
           details: message,
           component: error?.component || error?.name || "story-director"
         }, isInputError ? 400 : 502);
