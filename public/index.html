@@ -245,6 +245,65 @@ function renderStoryJobResult(job, accessKey){
    const image=document.createElement('img');
    image.alt='Сгенерированный ключевой кадр';
    image.style.cssText='display:none;width:100%;max-width:520px;border-radius:12px;margin-top:8px';
+   const animateButton=document.createElement('button');
+   animateButton.type='button';
+   animateButton.className='secondary';
+   animateButton.textContent='Оживить этот кадр — 5 секунд';
+   animateButton.disabled=true;
+   const videoStatus=document.createElement('p');
+   videoStatus.className='small';
+   const video=document.createElement('video');
+   video.controls=true;
+   video.playsInline=true;
+   video.preload='metadata';
+   video.style.cssText='display:none;width:100%;max-height:520px;border-radius:12px;margin-top:8px;background:#000';
+   animateButton.onclick=async()=>{
+    if(!image.src.startsWith('data:image/')){
+     videoStatus.textContent='Сначала создай изображение ключевого кадра.';
+     return;
+    }
+    if(!confirm('Отправить этот кадр в Agnes для создания 5-секундного видео? Это внешний платный сервис; возможна тарификация по условиям подключённого аккаунта. Продолжить?')) return;
+    animateButton.disabled=true;
+    videoStatus.textContent='Отправляем именно созданный ключевой кадр в Agnes...';
+    try{
+     const response=await fetch(STORY_WORKER_URL+'/api/video/create',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
+      body:JSON.stringify({
+       prompt:'Оживи этот ключевой кадр как непрерывную сцену мультфильма. Сохрани внешность, одежду, пропорции, стиль, композицию и фон персонажей. Действие: '+(shot.visualPrompt||shot.shotDescription||'естественное движение персонажей в сцене')+'. Не добавляй новых персонажей, предметов, надписей или смены сцены.',
+       reference_image_data_url:image.src,
+       aspect_ratio:'9:16'
+      })
+     });
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok||!data.ok||!data.video_id) throw new Error(data.error||data.details||'Не удалось отправить кадр в видеогенератор (HTTP '+response.status+').');
+     videoStatus.textContent='Задание принято. Ожидаем готовое видео...';
+     for(let attempt=1;attempt<=60;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,7000));
+      videoStatus.textContent='Создание видео: проверка '+attempt+' из 60...';
+      const checkResponse=await fetch(STORY_WORKER_URL+'/api/video/status?video_id='+encodeURIComponent(data.video_id),{
+       method:'GET',
+       headers:{'X-KinoMaster-Key':accessKey},
+       cache:'no-store'
+      });
+      const check=await checkResponse.json().catch(()=>({}));
+      if(!checkResponse.ok||!check.ok) throw new Error(check.error||check.details||'Не удалось проверить видео (HTTP '+checkResponse.status+').');
+      const state=String(check.status||'').toLowerCase();
+      if(check.video_url&&['completed','complete','succeeded','success','finished','done','unknown'].includes(state)){
+       video.src=check.video_url;
+       video.style.display='block';
+       videoStatus.textContent='Готово: видео создано из этого ключевого кадра.';
+       return;
+      }
+      if(['failed','error','cancelled','canceled'].includes(state)) throw new Error(check.error||check.message||'Видеогенератор сообщил об ошибке.');
+     }
+     videoStatus.textContent='Задание ещё выполняется. Можно проверить позже в разделе создания видео.';
+    }catch(error){
+     videoStatus.textContent='Не удалось оживить кадр: '+String(error.message||error);
+    }finally{
+     animateButton.disabled=false;
+    }
+   };
    button.onclick=async()=>{
     button.disabled=true;
     status.textContent='Создаём изображение кадра...';
@@ -269,6 +328,8 @@ function renderStoryJobResult(job, accessKey){
      if(!response.ok||!data.ok||!data.image_data_url) throw new Error(data.error||data.details||'Модель не вернула изображение (HTTP '+response.status+').');
      image.src=data.image_data_url;
      image.style.display='block';
+     animateButton.disabled=false;
+     videoStatus.textContent='Кадр готов. Видео можно создать отдельно по нажатию — это платный внешний маршрут Agnes.';
      status.textContent='Ключевой кадр создан моделью '+(data.model||'Workers AI')+'.';
      button.textContent='Создать заново';
     }catch(error){
@@ -276,7 +337,7 @@ function renderStoryJobResult(job, accessKey){
     }finally{button.disabled=false;}
    };
    frameButtons.push(button);
-   shotBox.append(description,button,status,image);
+   shotBox.append(description,button,status,image,animateButton,videoStatus,video);
    sceneBox.append(shotBox);
   }
   gallery.append(sceneBox);
