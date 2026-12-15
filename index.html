@@ -415,7 +415,7 @@ function renderStoryJobResult(job, accessKey){
       method:'POST',
       headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
       body:JSON.stringify({
-       prompt:'Оживи этот ключевой кадр как непрерывную сцену мультфильма. Сохрани внешность, одежду, пропорции, стиль, композицию и фон персонажей. Действие: '+(shot.visualPrompt||shot.shotDescription||'естественное движение персонажей в сцене')+'. Не добавляй новых персонажей, предметов, надписей или смены сцены.',
+       prompt:'Animate the provided reference frame into one continuous 5-second cartoon shot. Preserve the exact identity of every visible character: same face, eyes, beak or muzzle, hairstyle, body proportions, species, colors, clothing and accessories. Keep the same number of characters. Do not redesign, replace, merge or duplicate anyone. Preserve the original art style, composition and background. No cuts, no scene change, no text, no watermark. Motion/action: '+(shot.visualPrompt||shot.shotDescription||'natural subtle character movement in the scene')+'.',
        reference_image_data_url:image.src,
        aspect_ratio:'9:16'
       })
