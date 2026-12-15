@@ -13,7 +13,10 @@ network access during setup. Inference itself runs on the worker GPU.
 
 A CPU-only Render instance is not a suitable inference host. Do not deploy this
 container to the existing CPU-only KinoMaster Worker or Production service.
-Use a separate GPU machine/container and keep its engine key private.
+Use a separate GPU machine/container and keep its engine key private. If the
+home computer has no suitable NVIDIA GPU, the worker can run on a rented GPU
+machine: that is payment for compute hardware time, not a subscription to a
+closed video-generation API. The model weights remain open and self-hosted.
 
 ## Start
 
