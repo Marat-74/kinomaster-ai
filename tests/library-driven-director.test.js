@@ -991,4 +991,7 @@ test("repairs title-only scenes, actor IDs, pronouns and dialogue attribution", 
   assert.equal(finalDialogue.dialogue[0].characterId, petrovich.id);
   assert.equal(finalDialogue.dialogue[0].text, "Ах ты ж хитрец пернатый!");
   assert.ok(result.screenplay.scenes.length < sourceLines.length);
+  assert.ok(result.screenplay.scenes.length <= 8);
+  assert.ok(result.screenplay.scenes.flatMap(scene => scene.beats)
+    .some(beat => /Кузьма незаметно меняет корзины местами/u.test(beat.description || "")));
 });
