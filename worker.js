@@ -1,4 +1,4 @@
-import { directLibraryStory } from "./core/library-driven-director.js";
+import { directStoryWithSemanticAnalysis } from "./core/story-analysis-pipeline.js";
 import { createWorkersAIStoryInterpreter } from "./core/workers-ai-story-interpreter.js";
 import { planScreenplayProduction } from "./core/screenplay-production-planner.js";
 
@@ -214,7 +214,7 @@ export default {
           model: STORY_MODEL
         });
 
-        const result = await directLibraryStory(
+        const result = await directStoryWithSemanticAnalysis(
           {
             story,
             language: body.language || "ru",
