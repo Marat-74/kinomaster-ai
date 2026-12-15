@@ -700,8 +700,13 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
         if (speaker) {
           beat.action = speaker.name + " говорит";
-          beat.characterIds = [speaker.id, ...(findCharacterByName(beat.dialogue[0].text) ? [findCharacterByName(beat.dialogue[0].text).id] : [])]
-            .filter((id, index, list) => list.indexOf(id) === index);
+          const unknownIds = (Array.isArray(beat.characterIds) ? beat.characterIds : [])
+            .filter(id => !selected.some(character => character.id === id));
+          beat.characterIds = [...new Set([
+            speaker.id,
+            ...(findCharacterByName(beat.dialogue[0].text) ? [findCharacterByName(beat.dialogue[0].text).id] : []),
+            ...unknownIds
+          ])];
         }
       }
       repairedBeats.push(beat);
