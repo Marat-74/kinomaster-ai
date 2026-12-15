@@ -33,120 +33,6 @@ function isStoryProviderConfigured(env) {
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 
-const AGNES_MODEL = "agnes-video-2.5-flash";
-
-// Основной и резервный адреса Agnes.
-// Резервный используется только при сетевой ошибке.
-const AGNES_BASES = [
-  "https://apihub.agnes-ai.com",
-  "https://apihub.agnes-ai.cn"
-];
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-KinoMaster-Key"
-    }
-  });
-}
-
-function imageToBase64(image) {
-  if (typeof image === "string") return image;
-
-  const bytes = image instanceof Uint8Array
-    ? image
-    : new Uint8Array(image);
-
-  let binary = "";
-  const chunkSize = 0x8000;
-
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-
-  return btoa(binary);
-}
-
-// Сравнение ключей без обычного раннего выхода по символам.
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string") return false;
-
-  let diff = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-
-  for (let i = 0; i < length; i++) {
-    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  }
-
-  return diff === 0;
-}
-
-function checkAccess(request, env) {
-  if (!env.KINOMASTER_ACCESS_KEY) {
-    return {
-      ok: false,
-      response: json({
-        error: "На Worker не настроен секрет KINOMASTER_ACCESS_KEY"
-      }, 503)
-    };
-  }
-
-  const suppliedKey = request.headers.get("X-KinoMaster-Key") || "";
-
-  if (!safeEqual(suppliedKey, env.KINOMASTER_ACCESS_KEY)) {
-    return {
-      ok: false,
-      response: json({
-        error: "Неверный ключ доступа к KinoMaster"
-      }, 401)
-    };
-  }
-
-  return { ok: true };
-}
-
-// Резервный адрес пробуется только если fetch завершился сетевой ошибкой.
-// HTTP-ошибки, включая 429 и video_queue_full, не повторяются на другом адресе.
-async function fetchAgnes(path, options) {
-  let lastError;
-
-  for (const base of AGNES_BASES) {
-    try {
-      return await fetch(base + path, options);
-    } catch (error) {
-      lastError = error;
-    }
-  }
-
-  throw lastError || new Error("Не удалось связаться с Agnes");
-}
-
-async function readAgnesResponse(response) {
-  const text = await response.text();
-
-  let data;
-  try {
-    data = text ? JSON.parse(text) : {};
-  } catch {
-    data = { message: text.slice(0, 1000) };
-  }
-
-  if (!response.ok) {
-    return {
-      ok: false,
-      status: response.status,
-      error: data.error || data.message || "Ошибка Agnes API"
-    };
-  }
-
-  return { ok: true, data };
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -175,10 +61,11 @@ export default {
         story_fallback_model: env.GEMINI_API_KEY
           ? (env.GEMINI_STORY_MODEL || "gemini-3.5-flash-lite")
           : null,
-        video_generation: Boolean(env.AGNES_API_KEY),
+        video_generation: Boolean(env.MOTION_ENGINE_URL && env.MOTION_ENGINE_KEY),
+        motion_engine: "self-hosted-wan-2.2-ti2v-5b",
+        motion_engine_configured: Boolean(env.MOTION_ENGINE_URL && env.MOTION_ENGINE_KEY),
+        external_video_provider: null,
         access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
-        agnes_model: AGNES_MODEL,
-        agnes_backup_route: true,
         semantic_story_analysis: true,
         semantic_analysis_version: "2.1",
         production_planning: true,
@@ -190,6 +77,7 @@ export default {
     if (
       url.pathname === "/api/video/create" ||
       url.pathname === "/api/video/status" ||
+      url.pathname === "/api/video/file" ||
       url.pathname === "/api/image/generate" ||
       url.pathname === "/api/story/direct" ||
       url.pathname === "/api/story/jobs" ||
@@ -470,169 +358,127 @@ export default {
       }
     }
 
-    // СОЗДАНИЕ ВИДЕО В AGNES
+    // СОБСТВЕННЫЙ ДВИЖОК ДВИЖЕНИЯ: self-hosted Wan 2.2, без внешнего видеопровайдера.
     if (url.pathname === "/api/video/create") {
-      if (request.method !== "POST") {
-        return json({ error: "Разрешён только POST" }, 405);
-      }
-
-      if (!env.AGNES_API_KEY) {
-        return json({ error: "Секрет AGNES_API_KEY не найден" }, 500);
+      if (request.method !== "POST") return json({ error: "Разрешён только POST" }, 405);
+      if (!env.MOTION_ENGINE_URL || !env.MOTION_ENGINE_KEY) {
+        return json({
+          error: "Собственный GPU-движок ещё не подключён",
+          details: "Нужно развернуть self-hosted Wan 2.2 worker и задать MOTION_ENGINE_URL и MOTION_ENGINE_KEY. Внешние видеосервисы не используются."
+        }, 503);
       }
 
       try {
         const body = await request.json();
-
         const prompt = String(body.prompt || "").trim();
-        const referenceImage = String(
-          body.reference_image_data_url || ""
-        ).trim();
-
-        if (!prompt) {
-          return json({ error: "Не задан сюжет видео" }, 400);
+        const referenceImage = String(body.reference_image_data_url || "").trim();
+        if (!prompt) return json({ error: "Не задано описание движения" }, 400);
+        if (prompt.length > 4000) return json({ error: "Описание движения слишком длинное" }, 400);
+        if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(referenceImage)) {
+          return json({ error: "Эталон должен быть изображением PNG, JPG или WEBP" }, 400);
         }
-
-        if (prompt.length > 4000) {
-          return json({ error: "Описание видео слишком длинное" }, 400);
-        }
-
-        if (!referenceImage) {
-          return json({
-            error: "Для этого режима нужна эталонная картинка персонажа"
-          }, 400);
-        }
-
-        const imageMatch = referenceImage.match(
-          /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
-        );
-
-        if (!imageMatch) {
-          return json({
-            error: "Эталон должен быть изображением PNG, JPG или WEBP"
-          }, 400);
-        }
-
         if (referenceImage.length > 11 * 1024 * 1024) {
           return json({ error: "Эталонная картинка слишком большая" }, 413);
         }
 
-        const agnesBody = {
-          model: AGNES_MODEL,
-          prompt,
-          mode: "keyframe",
-          first_frame: referenceImage,
-          seconds: "5",
-          size: "720P",
-          n: 1
-        };
-
-        const response = await fetchAgnes("/v1/videos", {
+        const engineUrl = new URL("/v1/jobs", env.MOTION_ENGINE_URL);
+        const response = await fetch(engineUrl, {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${env.AGNES_API_KEY}`,
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "X-KinoMaster-Engine-Key": env.MOTION_ENGINE_KEY
           },
-          body: JSON.stringify(agnesBody)
+          body: JSON.stringify({
+            prompt,
+            reference_image_data_url: referenceImage,
+            width: 480,
+            height: 832,
+            num_frames: 81
+          })
         });
-
-        const result = await readAgnesResponse(response);
-
-        if (!result.ok) {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.job_id) {
           return json({
-            error: "Agnes не приняла задание",
-            provider_status: result.status,
-            details: result.error
-          }, result.status);
+            error: "Собственный движок не принял задание",
+            details: data.detail || data.error || "Неизвестная ошибка GPU worker"
+          }, response.status || 502);
         }
-
-        const data = result.data;
-        const videoId = data.video_id || data.id || data.task_id;
-
-        if (!videoId) {
-          return json({
-            error: "Agnes не вернула номер задания",
-            details: data
-          }, 502);
-        }
-
         return json({
           ok: true,
-          provider: "agnes",
-          model: AGNES_MODEL,
-          video_id: videoId,
-          status: data.status || "queued",
-          message: "Задание отправлено в Agnes"
-        });
-
+          provider: "kinomaster-self-hosted",
+          model: "Wan 2.2 TI2V-5B",
+          video_id: data.job_id,
+          status: data.status || "queued"
+        }, 202);
       } catch (error) {
         return json({
-          error: "Не удалось отправить видео в Agnes",
+          error: "Не удалось связаться с собственным GPU-движком",
           details: String(error.message || error)
         }, 502);
       }
     }
 
-    // ПРОВЕРКА ГОТОВНОСТИ ВИДЕО
     if (url.pathname === "/api/video/status") {
-      if (request.method !== "GET") {
-        return json({ error: "Разрешён только GET" }, 405);
+      if (request.method !== "GET") return json({ error: "Разрешён только GET" }, 405);
+      if (!env.MOTION_ENGINE_URL || !env.MOTION_ENGINE_KEY) {
+        return json({ error: "Собственный GPU-движок ещё не подключён" }, 503);
       }
-
-      if (!env.AGNES_API_KEY) {
-        return json({ error: "Секрет AGNES_API_KEY не найден" }, 500);
-      }
-
       const videoId = url.searchParams.get("video_id");
-
-      if (!videoId) {
-        return json({ error: "Не указан video_id" }, 400);
+      if (!videoId || !/^[a-f0-9-]{36}$/i.test(videoId)) {
+        return json({ error: "Некорректный video_id" }, 400);
       }
-
       try {
-        const statusUrl = new URL("/agnesapi", AGNES_BASES[0]);
-        statusUrl.searchParams.set("video_id", videoId);
-        statusUrl.searchParams.set("model_name", AGNES_MODEL);
-
-        const response = await fetchAgnes(
-          statusUrl.pathname + statusUrl.search,
-          {
-            method: "GET",
-            headers: {
-              "Authorization": `Bearer ${env.AGNES_API_KEY}`
-            }
-          }
-        );
-
-        const result = await readAgnesResponse(response);
-
-        if (!result.ok) {
-          return json({
-            error: "Не удалось проверить задание Agnes",
-            provider_status: result.status,
-            details: result.error
-          }, 502);
+        const engineUrl = new URL("/v1/jobs/" + encodeURIComponent(videoId), env.MOTION_ENGINE_URL);
+        const response = await fetch(engineUrl, {
+          headers: { "X-KinoMaster-Engine-Key": env.MOTION_ENGINE_KEY }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          return json({ error: "Не удалось проверить задание собственного движка", details: data.detail || data.error }, response.status);
         }
-
-        const data = result.data;
-
+        const ready = data.status === "ready";
         return json({
           ok: true,
           video_id: videoId,
-          status: data.status || "unknown",
-          progress: data.progress ?? null,
-          video_url:
-            data.url ||
-            data.video_url ||
-            data.metadata?.url ||
-            null,
-          error: data.error || data.message || null
+          status: ready ? "completed" : data.status,
+          progress: ready ? 100 : null,
+          video_url: ready ? (new URL("/api/video/file?video_id=" + encodeURIComponent(videoId), url.origin)).toString() : null,
+          error: data.error || null
         });
-
       } catch (error) {
-        return json({
-          error: "Ошибка проверки видео",
-          details: String(error.message || error)
-        }, 502);
+        return json({ error: "Ошибка проверки задания собственного движка", details: String(error.message || error) }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/video/file") {
+      if (request.method !== "GET") return json({ error: "Разрешён только GET" }, 405);
+      if (!env.MOTION_ENGINE_URL || !env.MOTION_ENGINE_KEY) {
+        return json({ error: "Собственный GPU-движок ещё не подключён" }, 503);
+      }
+      const videoId = url.searchParams.get("video_id");
+      if (!videoId || !/^[a-f0-9-]{36}$/i.test(videoId)) {
+        return json({ error: "Некорректный video_id" }, 400);
+      }
+      try {
+        const engineUrl = new URL("/v1/jobs/" + encodeURIComponent(videoId) + "/video", env.MOTION_ENGINE_URL);
+        const response = await fetch(engineUrl, {
+          headers: { "X-KinoMaster-Engine-Key": env.MOTION_ENGINE_KEY }
+        });
+        if (!response.ok) {
+          const details = await response.text();
+          return json({ error: "Собственный движок пока не отдаёт готовое видео", details: details.slice(0, 800) }, response.status);
+        }
+        return new Response(response.body, {
+          status: 200,
+          headers: {
+            "Content-Type": "video/mp4",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": 'inline; filename="kinomaster-scene.mp4"',
+            "Access-Control-Allow-Origin": "*"
+          }
+        });
+      } catch (error) {
+        return json({ error: "Не удалось получить видео с собственного движка", details: String(error.message || error) }, 502);
       }
     }
 
