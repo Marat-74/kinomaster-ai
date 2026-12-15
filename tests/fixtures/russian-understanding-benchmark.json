@@ -1,0 +1,1122 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "KinoMaster Russian Understanding Benchmark",
+  "language": "ru",
+  "caseCount": 100,
+  "categories": {
+    "colloquial": 20,
+    "morphology_cases": 20,
+    "ambiguity_context": 20,
+    "idiom_figures": 20,
+    "slang_internet": 20
+  },
+  "annotationPolicy": [
+    "Score actor, action, affected entity, recipient/source/destination, negation, modality and temporal order separately.",
+    "Do not force a single actor or referent where the sentence is genuinely ambiguous without wider context.",
+    "Preserve idiomatic meaning; do not render idioms literally unless context explicitly requires it.",
+    "Slang meanings are contextual and must not be generalized beyond the sentence.",
+    "A morphology-only analyzer must not be credited for resolving sentence-level roles."
+  ],
+  "cases": [
+    {
+      "id": "RU-001",
+      "category": "colloquial",
+      "text": "Петрович, ты чего опять пирожки без меня уплёл?",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "съесть",
+        "target": "пирожки"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-002",
+      "category": "colloquial",
+      "text": "Да я их не трогал, они сами пропали.",
+      "gold": {
+        "actor": "говорящий",
+        "action": "отрицать прикосновение",
+        "target": "пирожки"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-003",
+      "category": "colloquial",
+      "text": "Кузьма смылся, пока Петрович отвернулся.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "уйти незаметно",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-004",
+      "category": "colloquial",
+      "text": "Петрович присел передохнуть, а гусь уже тут как тут.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "присесть",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-005",
+      "category": "colloquial",
+      "text": "Ну ты даёшь, опять всю корзину умял!",
+      "gold": {
+        "actor": "говорящий",
+        "action": "съесть",
+        "target": "корзина еды"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-006",
+      "category": "colloquial",
+      "text": "Кузьма сделал вид, что ничего не произошло.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "притвориться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-007",
+      "category": "colloquial",
+      "text": "Петрович хотел было рассердиться, да рассмеялся.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "рассмеяться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-008",
+      "category": "colloquial",
+      "text": "Гусь потихоньку подкрался к лавочке.",
+      "gold": {
+        "actor": "гусь",
+        "action": "подкрасться",
+        "target": "лавочка"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-009",
+      "category": "colloquial",
+      "text": "Да ладно тебе, поделись кусочком.",
+      "gold": {
+        "actor": "говорящий",
+        "action": "попросить поделиться",
+        "target": "кусочек"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-010",
+      "category": "colloquial",
+      "text": "Петрович махнул рукой и пошёл домой.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "уйти",
+        "target": "домой"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-011",
+      "category": "colloquial",
+      "text": "Кузьма зашёл с другой стороны и стащил пирожок.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "украсть",
+        "target": "пирожок"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-012",
+      "category": "colloquial",
+      "text": "Он-то думал, что его никто не заметит.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "думать",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-013",
+      "category": "colloquial",
+      "text": "Петрович чуть не подавился от неожиданности.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "почти подавиться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-014",
+      "category": "colloquial",
+      "text": "Гусь юркнул за бочку.",
+      "gold": {
+        "actor": "гусь",
+        "action": "спрятаться",
+        "target": "за бочку"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-015",
+      "category": "colloquial",
+      "text": "А ну верни на место!",
+      "gold": {
+        "actor": "говорящий",
+        "action": "приказать вернуть",
+        "target": "предмет"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-016",
+      "category": "colloquial",
+      "text": "Петрович буркнул что-то себе под нос.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "пробормотать",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-017",
+      "category": "colloquial",
+      "text": "Кузьма слинял со двора.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "сбежать",
+        "target": "со двора"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-018",
+      "category": "colloquial",
+      "text": "Да не вопрос, держи половину.",
+      "gold": {
+        "actor": "говорящий",
+        "action": "согласиться и передать",
+        "target": "половина"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-019",
+      "category": "colloquial",
+      "text": "Гусь опять хитрит, как пить дать.",
+      "gold": {
+        "actor": "гусь",
+        "action": "хитрить",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-020",
+      "category": "colloquial",
+      "text": "Петрович еле сдержал улыбку.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "сдержать улыбку",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-021",
+      "category": "morphology_cases",
+      "text": "Петрович дал Кузьме пирожок.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "дать",
+        "target": "пирожок; получатель: Кузьма"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-022",
+      "category": "morphology_cases",
+      "text": "Кузьма выхватил у Петровича корзину.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "выхватить",
+        "target": "корзина; источник: Петрович"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-023",
+      "category": "morphology_cases",
+      "text": "Петрович накрыл корзину полотенцем.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "накрыть",
+        "target": "корзина; инструмент: полотенце"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-024",
+      "category": "morphology_cases",
+      "text": "Гусь спрятался под старой скамейкой.",
+      "gold": {
+        "actor": "гусь",
+        "action": "спрятаться",
+        "target": "под скамейкой"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-025",
+      "category": "morphology_cases",
+      "text": "Пирожок выпал из корзины на землю.",
+      "gold": {
+        "actor": "пирожок",
+        "action": "упасть",
+        "target": "из корзины; направление: на землю"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-026",
+      "category": "morphology_cases",
+      "text": "Петрович подозвал гуся к себе.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "подозвать",
+        "target": "гуся; направление: к себе"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-027",
+      "category": "morphology_cases",
+      "text": "Кузьма убежал от сердитого хозяина.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "убежать",
+        "target": "от хозяина"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-028",
+      "category": "morphology_cases",
+      "text": "Петрович посмотрел на гуся исподлобья.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "посмотреть",
+        "target": "на гуся"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-029",
+      "category": "morphology_cases",
+      "text": "Гусь принёс Петровичу найденную кепку.",
+      "gold": {
+        "actor": "гусь",
+        "action": "принести",
+        "target": "кепка; получатель: Петрович"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-030",
+      "category": "morphology_cases",
+      "text": "Петрович попросил Кузьму не шуметь.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "попросить",
+        "target": "Кузьму; содержание: не шуметь"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-031",
+      "category": "morphology_cases",
+      "text": "Кузьма положил пирожок рядом с чашкой.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "положить",
+        "target": "пирожок; место: рядом с чашкой"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-032",
+      "category": "morphology_cases",
+      "text": "Петрович достал из кармана ключи.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "достать",
+        "target": "ключи; источник: карман"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-033",
+      "category": "morphology_cases",
+      "text": "Кузьма толкнул корзину к двери.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "толкнуть",
+        "target": "корзина; направление: к двери"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-034",
+      "category": "morphology_cases",
+      "text": "Петрович снял с гуся клетчатую кепку.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "снять",
+        "target": "кепка; источник: гусь"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-035",
+      "category": "morphology_cases",
+      "text": "Кепка слетела с головы Кузьмы.",
+      "gold": {
+        "actor": "кепка",
+        "action": "слететь",
+        "target": "с головы Кузьмы"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-036",
+      "category": "morphology_cases",
+      "text": "Петрович укрыл гуся своим старым шарфом.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "укрыть",
+        "target": "гуся; инструмент: шарф"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-037",
+      "category": "morphology_cases",
+      "text": "Кузьма обменял пирожок на яблоко.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "обменять",
+        "target": "пирожок на яблоко"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-038",
+      "category": "morphology_cases",
+      "text": "Петрович вернулся с огорода к лавочке.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "вернуться",
+        "target": "с огорода; направление: к лавочке"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-039",
+      "category": "morphology_cases",
+      "text": "Гусь клюнул кусочек хлеба у Петровича из руки.",
+      "gold": {
+        "actor": "гусь",
+        "action": "клевать",
+        "target": "хлеб; источник: рука Петровича"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-040",
+      "category": "morphology_cases",
+      "text": "Петрович поставил чашку перед Кузьмой.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "поставить",
+        "target": "чашка; место: перед Кузьмой"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-041",
+      "category": "ambiguity_context",
+      "text": "Петрович сказал Кузьме, что он сегодня останется дома.",
+      "gold": {
+        "actor": "неоднозначно без контекста",
+        "action": "сказать",
+        "target": "придаточное с неоднозначным местоимением он"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-042",
+      "category": "ambiguity_context",
+      "text": "Кузьма увидел Петровича, когда тот выходил из сарая.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "выходить",
+        "target": "из сарая"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-043",
+      "category": "ambiguity_context",
+      "text": "Петрович встретил Кузьму после того, как тот спрятал корзину.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "спрятать",
+        "target": "корзина"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-044",
+      "category": "ambiguity_context",
+      "text": "Гусь догнал Петровича, потому что он забыл кепку.",
+      "gold": {
+        "actor": "неоднозначно без контекста",
+        "action": "догнать",
+        "target": "Петрович; причина: забытая кепка"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-045",
+      "category": "ambiguity_context",
+      "text": "Петрович попросил гуся принести ему воду.",
+      "gold": {
+        "actor": "гусь",
+        "action": "принести",
+        "target": "вода; получатель: Петрович"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-046",
+      "category": "ambiguity_context",
+      "text": "Кузьма сказал, что Петрович его обманул.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "обмануть",
+        "target": "Кузьма"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-047",
+      "category": "ambiguity_context",
+      "text": "Петрович увидел гуся с пирожком и рассмеялся.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "увидеть и рассмеяться",
+        "target": "гусь с пирожком"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-048",
+      "category": "ambiguity_context",
+      "text": "Кузьма подошёл к Петровичу, но тот отвернулся.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "отвернуться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-049",
+      "category": "ambiguity_context",
+      "text": "Петрович не пустил Кузьму в дом, потому что тот шумел.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "не пустить",
+        "target": "Кузьма; место: дом; причина: шум"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-050",
+      "category": "ambiguity_context",
+      "text": "Кузьма спрятал пирожок от Петровича, чтобы тот его не нашёл.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "спрятать",
+        "target": "пирожок; цель: не дать Петровичу найти"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-051",
+      "category": "ambiguity_context",
+      "text": "Петрович сказал, что корзина пуста, хотя в ней лежали яблоки.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "сказать",
+        "target": "корзина; противоречие факту"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-052",
+      "category": "ambiguity_context",
+      "text": "Гусь увидел, как Петрович его зовёт.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "звать",
+        "target": "гуся"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-053",
+      "category": "ambiguity_context",
+      "text": "Кузьма отдал Петровичу пирожок, который тот уронил.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "отдать",
+        "target": "пирожок; получатель: Петрович"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-054",
+      "category": "ambiguity_context",
+      "text": "Петрович нашёл корзину там, где Кузьма её оставил.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "найти",
+        "target": "корзина"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-055",
+      "category": "ambiguity_context",
+      "text": "Он догнал его у ворот.",
+      "gold": {
+        "actor": "неоднозначно без контекста",
+        "action": "догнать",
+        "target": "объект не определён"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-056",
+      "category": "ambiguity_context",
+      "text": "Петрович сказал гусю, что тот хитрец.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "сказать",
+        "target": "гусю; содержание: тот хитрец"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-057",
+      "category": "ambiguity_context",
+      "text": "Кузьма не заметил, что Петрович вернулся.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "не заметить",
+        "target": "возвращение Петровича"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-058",
+      "category": "ambiguity_context",
+      "text": "Петрович увидел, что гусь спрятался за сараем.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "увидеть",
+        "target": "гусь; действие: спрятался"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-059",
+      "category": "ambiguity_context",
+      "text": "Кузьма попросил Петровича подождать его у калитки.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "попросить",
+        "target": "Петровича; содержание: подождать у калитки"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-060",
+      "category": "ambiguity_context",
+      "text": "Петрович обещал Кузьме, что больше не будет сердиться.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "пообещать",
+        "target": "Кузьме; содержание: не сердиться"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-061",
+      "category": "idiom_figures",
+      "text": "Петрович держал язык за зубами, пока Кузьма хитрил.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "молчать",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-062",
+      "category": "idiom_figures",
+      "text": "У Кузьмы лапша на ушах, но он всё равно выкручивается.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "быть обманутым/введённым в заблуждение",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-063",
+      "category": "idiom_figures",
+      "text": "Петрович взял себя в руки и спокойно объяснил ситуацию.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "успокоиться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-064",
+      "category": "idiom_figures",
+      "text": "Кузьма водил Петровича за нос целое утро.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "обманывать",
+        "target": "Петрович"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-065",
+      "category": "idiom_figures",
+      "text": "У Петровича глаза на лоб полезли от удивления.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "сильно удивиться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-066",
+      "category": "idiom_figures",
+      "text": "Кузьма прикусил язык и ничего не ответил.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "замолчать",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-067",
+      "category": "idiom_figures",
+      "text": "Петрович вышел из себя, когда увидел пустую корзину.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "разозлиться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-068",
+      "category": "idiom_figures",
+      "text": "Гусь пустился во все тяжкие ради пирожка.",
+      "gold": {
+        "actor": "гусь",
+        "action": "пойти на риск ради еды",
+        "target": "пирожок"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-069",
+      "category": "idiom_figures",
+      "text": "Петрович сделал большие глаза и замер.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "удивиться и замереть",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-070",
+      "category": "idiom_figures",
+      "text": "Кузьма зарубил себе на носу, где лежат пирожки.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "запомнить",
+        "target": "место пирожков"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-071",
+      "category": "idiom_figures",
+      "text": "Петрович сел в лужу, пытаясь поймать гуся.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "оказаться в неловком положении",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-072",
+      "category": "idiom_figures",
+      "text": "Кузьма нашёл общий язык с соседской собакой.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "наладить контакт",
+        "target": "собака"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-073",
+      "category": "idiom_figures",
+      "text": "Петрович работал спустя рукава и всё перепутал.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "работать небрежно",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-074",
+      "category": "idiom_figures",
+      "text": "Гусь был на седьмом небе от радости.",
+      "gold": {
+        "actor": "гусь",
+        "action": "очень радоваться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-075",
+      "category": "idiom_figures",
+      "text": "Петрович ходил вокруг да около, но так и не спросил прямо.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "говорить уклончиво",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-076",
+      "category": "idiom_figures",
+      "text": "Кузьма держал ухо востро возле корзины.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "быть настороже",
+        "target": "корзина"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-077",
+      "category": "idiom_figures",
+      "text": "Петрович махнул на это рукой.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "перестать обращать внимание",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-078",
+      "category": "idiom_figures",
+      "text": "Кузьма вешал лапшу на уши соседям.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "обманывать словами",
+        "target": "соседи"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-079",
+      "category": "idiom_figures",
+      "text": "Петрович был вне себя от счастья.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "очень радоваться",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-080",
+      "category": "idiom_figures",
+      "text": "Гусь попал впросак, когда корзина застряла.",
+      "gold": {
+        "actor": "гусь",
+        "action": "оказаться в затруднении",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-081",
+      "category": "slang_internet",
+      "text": "Кузьма зашёл во двор и сразу выдал кринж.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "произвести неловкое впечатление",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-082",
+      "category": "slang_internet",
+      "text": "Петрович сказал, что этот план вообще имба.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "оценить как очень хороший",
+        "target": "план"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-083",
+      "category": "slang_internet",
+      "text": "Гусь зачиллил на лавочке.",
+      "gold": {
+        "actor": "гусь",
+        "action": "расслабляться",
+        "target": "на лавочке"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-084",
+      "category": "slang_internet",
+      "text": "Кузьма заскамил соседа на два пирожка.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "обмануть",
+        "target": "сосед"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-085",
+      "category": "slang_internet",
+      "text": "Петровичу такой движ совсем не зашёл.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "не понравиться",
+        "target": "ситуация"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-086",
+      "category": "slang_internet",
+      "text": "Гусь словил вайб летнего вечера.",
+      "gold": {
+        "actor": "гусь",
+        "action": "почувствовать атмосферу",
+        "target": "летний вечер"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-087",
+      "category": "slang_internet",
+      "text": "Кузьма закинул фотку пирожков в чат.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "отправить",
+        "target": "фотография; получатель: чат"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-088",
+      "category": "slang_internet",
+      "text": "Петрович сказал: ну это фейл.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "оценить как неудачу",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-089",
+      "category": "slang_internet",
+      "text": "Кузьма ливнул со двора до прихода хозяина.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "уйти",
+        "target": "со двора"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-090",
+      "category": "slang_internet",
+      "text": "Гусь заапрувил идею украсть корзину.",
+      "gold": {
+        "actor": "гусь",
+        "action": "одобрить",
+        "target": "идея"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-091",
+      "category": "slang_internet",
+      "text": "Петрович попросил без токсика и спокойно поговорить.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "попросить общаться без агрессии",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-092",
+      "category": "slang_internet",
+      "text": "Кузьма затестил новый способ прятать пирожки.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "проверить",
+        "target": "способ"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-093",
+      "category": "slang_internet",
+      "text": "Гусь заруинил весь план одним громким гоготом.",
+      "gold": {
+        "actor": "гусь",
+        "action": "сорвать",
+        "target": "план"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-094",
+      "category": "slang_internet",
+      "text": "Петрович сказал, что результат топ.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "положительно оценить",
+        "target": "результат"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-095",
+      "category": "slang_internet",
+      "text": "Кузьма закинул удочку насчёт второй порции.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "намекнуть/прощупать возможность",
+        "target": "вторая порция"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-096",
+      "category": "slang_internet",
+      "text": "Гусь словил бан у соседского пса.",
+      "gold": {
+        "actor": "гусь",
+        "action": "получить запрет/отказ",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-097",
+      "category": "slang_internet",
+      "text": "Петрович сказал, что это не баг, а фича.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "переосмыслить недостаток как особенность",
+        "target": ""
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-098",
+      "category": "slang_internet",
+      "text": "Кузьма зашёл в комменты и начал душнить.",
+      "gold": {
+        "actor": "Кузьма",
+        "action": "занудно спорить",
+        "target": "в комментариях"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-099",
+      "category": "slang_internet",
+      "text": "Гусь апнул себе настроение пирожком.",
+      "gold": {
+        "actor": "гусь",
+        "action": "улучшить",
+        "target": "настроение"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    },
+    {
+      "id": "RU-100",
+      "category": "slang_internet",
+      "text": "Петрович сказал: хорош форсить эту историю.",
+      "gold": {
+        "actor": "Петрович",
+        "action": "попросить прекратить навязчиво повторять",
+        "target": "историю"
+      },
+      "notes": "Gold annotation is the intended interpretation; ambiguous cases explicitly preserve ambiguity."
+    }
+  ]
+}
