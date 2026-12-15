@@ -685,7 +685,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       if (!text.trim() || (title && normalizeText(text) === title)) continue;
 
       let actor = findSubjectCharacter(text);
-      if (!actor && /\b(?:он|она)\b/iu.test(text) && lastActorId) {
+      if (!actor && /(?:^|\s)(?:он|она)(?=\s|$)/u.test(normalizeText(text)) && lastActorId) {
         actor = selected.find(character => character.id === lastActorId) || null;
       }
       if (!actor && beat.dialogue?.length) {
