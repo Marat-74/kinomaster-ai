@@ -19,7 +19,9 @@ on:
       - "core/russian-language-lexicon.js"
       - "core/library-driven-director.js"
       - "tests/russian-language-core.test.js"
-      - "tests/library-driven-director.test.js"
+      - "tests/library-driven-director.test.js tests/russian-understanding-benchmark.test.js"
+      - "tests/fixtures/russian-understanding-benchmark.json"
+      - "tests/russian-understanding-benchmark.test.js"
       - ".github/workflows/russian-language-core-tests.yml"
   workflow_dispatch:
 
