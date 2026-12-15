@@ -37,6 +37,8 @@ jobs:
         run: python -m py_compile engine/wan-worker/app.py
       - name: Check Worker JavaScript syntax
         run: node --check worker.js
+      - name: Run Wan worker contract tests
+        run: python -m unittest discover -s engine/wan-worker/tests -v
       - name: Ensure both UI copies are identical
         run: cmp index.html public/index.html
       - name: Ensure Agnes is absent from the motion path
