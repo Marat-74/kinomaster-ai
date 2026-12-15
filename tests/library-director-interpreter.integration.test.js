@@ -209,7 +209,7 @@ test(
 
     assert.match(
       capturedRequest.messages[0].content,
-      /полные паспорта выбранных персонажей/i
+      /полные текстовые паспорта выбранных персонажей/i
     );
 
     assert.match(
