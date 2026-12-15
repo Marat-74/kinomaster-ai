@@ -221,6 +221,46 @@ function renderStoryJobResult(job, accessKey){
  const mergeButton=document.createElement('button');
  mergeButton.type='button';
  mergeButton.textContent='Собрать один MP4 из готовых сцен';
+ const compatibilityButton=document.createElement('button');
+ compatibilityButton.type='button';
+ compatibilityButton.className='secondary';
+ compatibilityButton.textContent='Проверить поддержку сборки MP4 на этом устройстве';
+ const compatibilityStatus=document.createElement('p');
+ compatibilityStatus.className='small';
+ compatibilityStatus.textContent='Проверка необязательная. Она не запускает платную генерацию и не скачивает сами видеоролики.';
+ compatibilityButton.onclick=async()=>{
+  compatibilityButton.disabled=true;
+  compatibilityStatus.textContent='Проверяем браузер, фоновый поток и доступность видеодвижка...';
+  const checks=[];
+  try{
+   if(typeof WebAssembly!=='object'||!WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0]))) throw new Error('Браузер не поддерживает WebAssembly.');
+   checks.push('WebAssembly: OK');
+   if(typeof Worker!=='function'||typeof URL.createObjectURL!=='function') throw new Error('Браузер не поддерживает Worker или Blob URL.');
+   const workerUrl=URL.createObjectURL(new Blob(['self.postMessage("worker-ok")'],{type:'text/javascript'}));
+   try{
+    await new Promise((resolve,reject)=>{
+     const worker=new Worker(workerUrl);
+     const timeout=setTimeout(()=>{worker.terminate();reject(new Error('Фоновый поток не ответил за 4 секунды.'));},4000);
+     worker.onmessage=event=>{clearTimeout(timeout);worker.terminate();event.data==='worker-ok'?resolve():reject(new Error('Фоновый поток вернул неожиданный ответ.'));};
+     worker.onerror=()=>{clearTimeout(timeout);worker.terminate();reject(new Error('Браузер заблокировал фоновый поток.'));};
+    });
+   }finally{URL.revokeObjectURL(workerUrl);}
+   checks.push('Фоновый поток: OK');
+   await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+   await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js');
+   checks.push('Модули FFmpeg с CDN: OK');
+   const assets=[
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+   ];
+   const responses=await Promise.all(assets.map(url=>fetch(url,{method:'HEAD',mode:'cors',cache:'no-store'})));
+   if(responses.some(response=>!response.ok)) throw new Error('CDN не подтвердил доступность файлов видеодвижка.');
+   checks.push('Файлы ядра FFmpeg доступны: OK');
+   compatibilityStatus.textContent='Предварительная проверка пройдена: '+checks.join(' · ')+'. Это ещё не гарантирует сборку: загрузка видео и доступная память проверяются только при реальном объединении.';
+  }catch(error){
+   compatibilityStatus.textContent='Проверка не пройдена: '+String(error.message||error)+'. Сборка MP4 на этом устройстве может не заработать.';
+  }finally{compatibilityButton.disabled=false;}
+ };
  const mergeStatus=document.createElement('p');
  mergeStatus.className='small';
  const mergedDownload=document.createElement('a');
@@ -459,7 +499,7 @@ function renderStoryJobResult(job, accessKey){
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
- $('directorResult').replaceChildren(heading,summary,filmHeading,filmPlayer,filmPlayButton,filmStatus,mergeButton,mergeStatus,mergedDownload,allButton,allStatus,gallery,pre);
+ $('directorResult').replaceChildren(heading,summary,filmHeading,filmPlayer,filmPlayButton,filmStatus,compatibilityButton,compatibilityStatus,mergeButton,mergeStatus,mergedDownload,allButton,allStatus,gallery,pre);
  $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
