@@ -7,16 +7,16 @@ another hosted video-generation API.
 ## Model and license
 
 - Model: `Wan-AI/Wan2.2-TI2V-5B-Diffusers`
-- Runtime pipeline: `WanPipeline` with `AutoencoderKLWan`
+- Runtime pipeline: `WanImageToVideoPipeline`
 - Model license: Apache-2.0
 - Task: text + reference image to video (image-to-video)
 - The reference image is passed as `image=...`; without it, Wan runs text-to-video.
 
-The official model card's Diffusers example uses `WanPipeline` and
-`AutoencoderKLWan`, and states that the TI2V-5B model supports both text-to-video
-and image-to-video. The current model card notes that the required Diffusers
-features are on the main branch, so this worker installs Diffusers from its
-official Git repository rather than relying on an older PyPI release.
+The Diffusers maintainer clarified that the 5B model's image-conditioned path
+uses `WanImageToVideoPipeline`, not the text-only `WanPipeline` example shown
+in the model card. This worker uses the image-to-video class and passes the
+character keyframe as `image=...`. The required Diffusers features are on the
+main branch, so this worker installs Diffusers from its official Git repository.
 
 ## Hardware
 
