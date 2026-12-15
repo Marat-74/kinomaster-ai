@@ -12,6 +12,18 @@ test("all built-in research manifests are structurally valid", () => {
   }
 });
 
+test("Wan 2.2 TI2V-5B is listed as an open local evaluation candidate, not production-approved", () => {
+  const wan = LOCAL_MOTION_MODEL_CATALOG.find(x => x.id === "wan2.2-ti2v-5b");
+  assert.ok(wan);
+  assert.equal(validateLocalMotionModel(wan).valid, true);
+  assert.equal(wan.status, "evaluation");
+  assert.equal(wan.execution, "local");
+  assert.equal(wan.license.code, "Apache-2.0");
+  assert.equal(wan.license.commercialUse, "allowed");
+  assert.equal(selectProductionMotionModel("bird"), null);
+  assert.ok(listLocalMotionModels({ bodyType: "bird", includeResearch: true }).some(x => x.id === "wan2.2-ti2v-5b"));
+});
+
 test("production selection never chooses a research or unreviewed model", () => {
   assert.equal(selectProductionMotionModel("humanoid"), null);
   assert.equal(selectProductionMotionModel("bird"), null);
