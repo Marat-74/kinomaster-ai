@@ -660,9 +660,10 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       beat.action = cleanAttribution(beat.action);
       if (Array.isArray(beat.dialogue)) {
         beat.dialogue = beat.dialogue.filter(line => isObject(line) && isText(line.text)).map(line => {
-          line.text = cleanAttribution(line.text).replace(/^["«]|["»]$/g, "").trim();
-          const attributedSpeaker = findCharacterByName(String(line.text) + " " + String(beat.description || ""));
-          if (attributedSpeaker && /произн|говор|крич|спраш|возмущ|сме[её]тся/i.test(String(beat.description || ""))) {
+          const originalDialogueText = line.text;
+          const attributedSpeaker = findCharacterByName(originalDialogueText + " " + String(beat.description || ""));
+          line.text = cleanAttribution(originalDialogueText).replace(/^["«]|["»]$/g, "").trim();
+          if (attributedSpeaker && /произн|говор|крич|спраш|возмущ|сме[её]тся|сказал|ответил|воскликнул/i.test(originalDialogueText + " " + String(beat.description || ""))) {
             line.characterId = attributedSpeaker.id;
           }
           return line;
