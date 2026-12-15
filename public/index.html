@@ -306,6 +306,11 @@ function renderStoryJobResult(job, accessKey){
    };
    button.onclick=async()=>{
     button.disabled=true;
+    animateButton.disabled=true;
+    video.removeAttribute('src');
+    video.load();
+    video.style.display='none';
+    videoStatus.textContent='';
     status.textContent='Создаём изображение кадра...';
     try{
      const ids=Array.isArray(shot.characterIds)&&shot.characterIds.length?shot.characterIds:(scene.characterIds||[]);
