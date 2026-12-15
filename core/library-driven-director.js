@@ -392,7 +392,14 @@ function semanticCoverageTokens(value) {
   const tokens = storyCoverageTokens(value);
   const concepts = [
     [/подкрад|крад|незаметно приближ|осторожно приближ|тихонечко приближ|тихонько приближ/, "concept_sneak_approach"],
-    [/сердит|зл\w*|разозл|раздражен/, "concept_anger"],
+    [/подход|приближ/, "concept_approach"],
+    [/отворач|отвернул|отвернулась|поворач|оборач|разворач|повернул|обернул/, "concept_turn"],
+    [/хмур|нахмур/, "concept_frown"],
+    [/сердит|зл\\w*|разозл|раздражен|возмущ/, "concept_anger"],
+    [/замеч|заметил|заметила|увид|обнаруж/, "concept_notice"],
+    [/протяг|переда|вруч|отда/, "concept_offer_give"],
+    [/улыба/, "concept_smile"],
+    [/утр|рассвет/, "concept_time_morning"],
     [/поворач|оборач|разворач|повернул|обернул/, "concept_turn"],
     [/крич|крикнул|громко говорит|громко произнос|восклица|оклика/, "concept_shout"],
     [/пуга|испуга|страш|испуган|в страхе|перепуг/, "concept_fear"],
@@ -532,9 +539,21 @@ function findStoryCoverageGaps(story, interpretation) {
       item?.description,
       item?.value
     ]).filter(Boolean).join(" ");
-    if (!beats.length) return continuity ? [continuity] : [];
-    // Attach static object-state facts to the scene's first executable beat.
-    if (continuity) beats[0] = [beats[0], continuity].filter(Boolean).join(" ");
+    const environment = scene.environment || {};
+    const environmentFacts = [
+      environment.location,
+      environment.timeOfDay,
+      environment.atmosphere,
+      ...(Array.isArray(environment.visualDetails) ? environment.visualDetails : []),
+      ...(Array.isArray(environment.props) ? environment.props : [])
+    ].filter(Boolean).join(" ");
+    if (!beats.length) {
+      const staticFacts = [continuity, environmentFacts].filter(Boolean).join(" ");
+      return staticFacts ? [staticFacts] : [];
+    }
+    // Static setting and object-state facts may satisfy source setting events.
+    const sceneFacts = [continuity, environmentFacts].filter(Boolean).join(" ");
+    if (sceneFacts) beats[0] = [beats[0], sceneFacts].filter(Boolean).join(" ");
     return beats;
   });
 
