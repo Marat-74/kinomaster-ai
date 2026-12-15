@@ -12,7 +12,7 @@ import {
 import { buildRussianLanguageContext } from "./russian-language-core.js";
 import { analyzeStoryMeaning, compareStoryEventMeaning } from "./story-semantic-analyzer.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.8";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.9";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -1053,6 +1053,7 @@ export async function directLibraryStory(input = {}, interpreter) {
 
   let lastError = null;
   let lastRawPreview = "";
+  let lastInterpretation = null;
 
   // One initial generation plus two repair attempts.
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -1099,6 +1100,7 @@ export async function directLibraryStory(input = {}, interpreter) {
     let interpretation;
     try {
       interpretation = parseInterpretation(rawInterpretation);
+      if (isObject(interpretation)) lastInterpretation = structuredClone(interpretation);
       if (typeof rawInterpretation === "string") {
         lastRawPreview = rawInterpretation.slice(0, 1200);
       } else {
@@ -1201,6 +1203,48 @@ export async function directLibraryStory(input = {}, interpreter) {
       if (error instanceof LibraryDrivenDirectorError && error.details?.rawPreview) {
         lastRawPreview = error.details.rawPreview;
       }
+    }
+  }
+
+  // If the model repeatedly omits source events, do not lose the user's story.
+  // Build a deterministic, sentence-by-sentence storyboard from the original text.
+  // This is a last-resort safety net; normal AI-directed screenplays remain preferred.
+  if (lastInterpretation && /Story coverage check found missing source events/.test(lastError || "")) {
+    const fallbackInterpretation = structuredClone(lastInterpretation);
+    fallbackInterpretation.scenes = [];
+    const usedFallbackScenes = ensureFallbackScenes(
+      fallbackInterpretation,
+      prompt.bundle.story,
+      selectedCharacters,
+      prompt.bundle.targetDurationSeconds
+    );
+    ensureObjectContinuity(fallbackInterpretation, prompt.bundle.story);
+    const remainingGaps = findStoryCoverageGaps(prompt.bundle.story, fallbackInterpretation);
+
+    if (usedFallbackScenes && remainingGaps.length === 0) {
+      normalizeScreenplayForProduction(
+        fallbackInterpretation,
+        prompt.bundle.targetDurationSeconds
+      );
+      const screenplay = createStructuredScreenplay(
+        screenplayInput,
+        fallbackInterpretation
+      );
+      return {
+        version: LIBRARY_DRIVEN_DIRECTOR_VERSION,
+        bundleVersion: prompt.bundle.schemaVersion,
+        ...screenplay,
+        directorNotes: [
+          ...screenplay.directorNotes,
+          "Контекст получен из библиотеки выбранных персонажей.",
+          "Полные паспорта персонажей переданы языковой модели.",
+          "Сценарий проверен на неизвестные ID персонажей.",
+          "После трёх неудачных попыток ИИ-режиссёра создан резервный сценарий непосредственно по исходному тексту.",
+          "Все исходные события сохранены в хронологическом порядке; действия и реплики не отброшены.",
+          "Хронометраж сцен и beats приведён к заданной длительности проекта.",
+          "Внешняя генерация изображений, видео и звука не запускалась."
+        ]
+      };
     }
   }
 
