@@ -145,6 +145,43 @@ test("image generation route requires the KinoMaster access key", async () => {
   assert.equal(imageModelCalled, false);
 });
 
+test("image generation route returns a generated keyframe for an authorized request", async () => {
+  let capturedModel;
+  let capturedPrompt;
+
+  const response = await worker.fetch(
+    new Request("https://kinomaster.test/api/image/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-KinoMaster-Key": "test-secret"
+      },
+      body: JSON.stringify({ prompt: "Вертикальный мультяшный кадр: Петрович во дворе." })
+    }),
+    {
+      KINOMASTER_ACCESS_KEY: "test-secret",
+      AI: {
+        run: async (model, input) => {
+          capturedModel = model;
+          capturedPrompt = input.prompt;
+          return { image: new Uint8Array([1, 2, 3, 4]) };
+        }
+      }
+    }
+  );
+
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.ok, true);
+  assert.equal(data.provider, "cloudflare");
+  assert.equal(data.model, "@cf/black-forest-labs/flux-1-schnell");
+  assert.equal(capturedModel, "@cf/black-forest-labs/flux-1-schnell");
+  assert.match(capturedPrompt, /Петрович во дворе/);
+  assert.equal(data.used_reference, false);
+  assert.match(data.image_data_url, /^data:image\/jpeg;base64,/);
+});
+
 test("story director route calls Workers AI and returns a validated screenplay", async () => {
   const petrovich = makeCharacter(
     "Петрович",
