@@ -9,6 +9,8 @@ on:
       - "core/story-interpreter.js"
       - "core/workers-ai-story-interpreter.js"
       - "core/library-driven-director.js"
+      - "core/story-analysis-pipeline.js"
+      - "core/story-reasoning-v2.js"
       - "core/story-director.js"
       - "core/character-library-context.js"
       - "core/screenplay-contracts.js"
