@@ -639,7 +639,8 @@ function ensureObjectContinuity(interpretation, story) {
 function repairScreenplaySemantics(interpretation, story, characters) {
   if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
   const selected = Array.isArray(characters) ? characters : [];
-  const title = normalizeText(cleanStoryTitle(story));
+  const sourceLines = String(story || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const title = sourceLines.length > 1 ? normalizeText(cleanStoryTitle(story)) : "";
   let lastActorId = null;
   const findCharacterByName = (text) => selected.find(character => {
     const first = normalizeText(character.name).split(" ")[0];
@@ -650,7 +651,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     .trim();
   const isTitleOnly = (scene) => {
     const parts = (scene.beats || []).flatMap(beat => [beat.description, beat.action]).filter(Boolean);
-    return parts.length > 0 && parts.every(part => normalizeText(part) === title);
+    return Boolean(title) && parts.length > 0 && parts.every(part => normalizeText(part) === title);
   };
   interpretation.scenes = interpretation.scenes.filter(scene => !isTitleOnly(scene));
   for (const scene of interpretation.scenes) {
@@ -670,7 +671,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         }).filter(line => isText(line.text));
       }
       const text = [beat.description, beat.action, ...(beat.dialogue || []).map(line => line.text)].filter(Boolean).join(" ");
-      if (!text.trim() || normalizeText(text) === title) continue;
+      if (!text.trim() || (title && normalizeText(text) === title)) continue;
 
       let actor = findCharacterByName(text);
       if (!actor && /\b(?:он|она)\b/iu.test(text) && lastActorId) {
