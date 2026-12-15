@@ -177,7 +177,7 @@ function makeInterpretation(input) {
 }
 
 test("exports the library-driven director API", () => {
-  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.8");
+  assert.equal(LIBRARY_DRIVEN_DIRECTOR_VERSION, "1.9");
   assert.equal(typeof LibraryDrivenDirectorError, "function");
   assert.equal(typeof buildLibraryDrivenDirectorPrompt, "function");
   assert.equal(typeof directLibraryStory, "function");
@@ -921,7 +921,7 @@ test("covers the concise Petrovich and Kuzma story using scene setting plus scre
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
 
-test("still rejects a genuinely omitted source action across the whole screenplay", async () => {
+test("builds a source-preserving fallback when the model repeatedly omits a story action", async () => {
   const input = makeInput();
   input.story = "Петрович подходит к корзине. Кузьма переставляет корзины местами.";
   const interpretation = makeInterpretation(input);
@@ -934,10 +934,14 @@ test("still rejects a genuinely omitted source action across the whole screenpla
     durationSeconds: 10,
     dialogue: []
   }];
-  await assert.rejects(
-    () => directLibraryStory(input, async () => interpretation),
-    error => error instanceof LibraryDrivenDirectorError
-      && /valid screenplay/.test(error.message)
-      && /переставляет корзины/.test(error.details?.cause || "")
-  );
+  let calls = 0;
+  const result = await directLibraryStory(input, async () => {
+    calls++;
+    return structuredClone(interpretation);
+  });
+  assert.equal(calls, 3);
+  assert.ok(result.directorNotes.some(note => note.includes("резервный сценарий непосредственно по исходному тексту")));
+  assert.ok(result.screenplay.scenes.some(scene =>
+    scene.beats.some(beat => /Кузьма переставляет корзины местами/u.test(beat.description || beat.action || ""))
+  ));
 });
