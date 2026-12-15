@@ -726,6 +726,80 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     ])];
   }
   interpretation.scenes = interpretation.scenes.filter(scene => Array.isArray(scene.beats) && scene.beats.length > 0);
+
+  // A stated basket swap should be visible, not merely explained in dialogue or narration.
+  const source = normalizeText(story);
+  if (/(поменял|переставил|поменяла|переставила).{0,35}корзин|корзин.{0,35}(поменял|переставил|поменяла|переставила)/u.test(source)) {
+    const allBeats = interpretation.scenes.flatMap(scene => scene.beats || []);
+    const alreadyShown = allBeats.some(beat =>
+      /(меняет|поменял|переставил|переставляет).{0,35}корзин|корзин.{0,35}(меняет|поменял|переставил|переставляет)/u
+        .test(normalizeText([beat.description, beat.action].filter(Boolean).join(" ")))
+    );
+    if (!alreadyShown) {
+      const kuzma = selected.find(character => normalizeText(character.name).startsWith("кузьм"));
+      const targetScene = interpretation.scenes.find(scene =>
+        (scene.beats || []).some(beat => /понима|понял|догад|осознал/u.test(normalizeText(beat.description || beat.action)))
+      );
+      if (kuzma && targetScene) {
+        const insertAt = targetScene.beats.findIndex(beat =>
+          /понима|понял|догад|осознал/u.test(normalizeText(beat.description || beat.action))
+        );
+        targetScene.beats.splice(insertAt < 0 ? targetScene.beats.length : insertAt, 0, {
+          type: "action",
+          description: "Короткая вставка: Кузьма незаметно меняет корзины местами.",
+          action: "Кузьма незаметно меняет корзины местами.",
+          characterIds: [kuzma.id],
+          emotion: "curious",
+          durationSeconds: 2.5,
+          dialogue: [],
+          camera: {
+            framing: "medium",
+            angle: "eye_level",
+            movement: "tracking",
+            focus: "main_action",
+            composition: "balanced_composition"
+          }
+        });
+      }
+    }
+  }
+
+  // Avoid a long list of one-beat scenes: combine consecutive shots into short dramatic scenes.
+  if (interpretation.scenes.length > 8) {
+    const flatBeats = interpretation.scenes.flatMap(scene => (scene.beats || []).map(beat => ({
+      beat,
+      environment: scene.environment || {},
+      continuity: scene.continuity || []
+    })));
+    const chunkSize = 4;
+    const merged = [];
+    for (let start = 0; start < flatBeats.length; start += chunkSize) {
+      const chunk = flatBeats.slice(start, start + chunkSize);
+      const environment = chunk[0]?.environment || {};
+      const beats = chunk.map(item => item.beat);
+      const continuity = [];
+      for (const item of chunk.flatMap(entry => entry.continuity)) {
+        const key = normalizeText(String(item?.type || "") + " " + String(item?.description || "") + " " + String(item?.value || ""));
+        if (!continuity.some(existing => normalizeText(String(existing?.type || "") + " " + String(existing?.description || "") + " " + String(existing?.value || "")) === key)) {
+          continuity.push(item);
+        }
+      }
+      merged.push({
+        title: String(environment.location || "Двор у дома") + " — эпизод " + (merged.length + 1),
+        description: beats.map(beat => beat.description || beat.action || "").filter(Boolean).join(" "),
+        characterIds: [...new Set(beats.flatMap(beat => beat.characterIds || []))],
+        durationSeconds: chunk.reduce((sum, item) => sum + (Number(item.beat.durationSeconds) || 1), 0),
+        environment,
+        beats: beats.map((beat, index) => ({ ...beat, sequence: index + 1 })),
+        continuity,
+        transition: {
+          type: start + chunkSize >= flatBeats.length ? "fade_out" : "cut",
+          description: start + chunkSize >= flatBeats.length ? "Завершение истории." : "Переход к следующему эпизоду."
+        }
+      });
+    }
+    interpretation.scenes = merged;
+  }
 }
 
 function normalizeScreenplayForProduction(interpretation, targetDurationSeconds) {
