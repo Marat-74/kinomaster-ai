@@ -19,6 +19,8 @@ on:
       - "tests/library-director-interpreter.integration.test.js"
       - "tests/workers-ai-story-interpreter.test.js"
       - "tests/workers-ai-story-director.route.test.js"
+      - "tests/local-motion-model-registry.test.js"
+      - "core/local-motion-model-registry.js"
       - "worker.js"
       - "index.html"
       - "public/index.html"
@@ -53,3 +55,6 @@ jobs:
 
       - name: Verify published Preview UI matches the tested interface
         run: node --test tests/preview-static-ui.test.js
+
+      - name: Run local motion model registry tests
+        run: node --test tests/local-motion-model-registry.test.js
