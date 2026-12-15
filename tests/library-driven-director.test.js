@@ -971,7 +971,12 @@ test("repairs title-only scenes, actor IDs, pronouns and dialogue attribution", 
     continuity: []
   }));
 
-  const result = await directLibraryStory(input, async () => interpretation);
+  let result;
+  try {
+    result = await directLibraryStory(input, async () => interpretation);
+  } catch (error) {
+    assert.fail(error?.details?.cause || error.message);
+  }
   assert.ok(result.screenplay.scenes.every(scene =>
     !scene.beats.some(beat => /Который всех перехитрил/u.test(beat.description || ""))
   ));
