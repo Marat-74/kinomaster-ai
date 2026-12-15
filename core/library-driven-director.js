@@ -12,7 +12,7 @@ import {
 import { buildRussianLanguageContext } from "./russian-language-core.js";
 import { analyzeStoryMeaning, compareStoryEventMeaning } from "./story-semantic-analyzer.js";
 
-export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.7";
+export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.8";
 
 export class LibraryDrivenDirectorError extends Error {
   constructor(message, details = {}) {
@@ -517,51 +517,51 @@ function findCrossLanguageCoverageGaps(sourceEvents, interpretation) {
 }
 
 function findStoryCoverageGaps(story, interpretation) {
-  // Validate executable content across beats within one scene. A source event
-  // may legitimately be staged over multiple consecutive shots/beats.
-  // Scene editorial prose alone is excluded; continuity may support static facts.
+  // Coverage is a screenplay-wide contract, not a per-scene contract:
+  // directors may legitimately distribute one source paragraph across
+  // multiple scenes, shots, and consecutive beats.
+  //
+  // Only executable beats (plus explicit continuity facts for static states)
+  // count. Editorial scene summaries alone must never hide a missing action.
   const sourceEvents = extractStoryEventUnits(story);
-  const sceneTexts = (interpretation.scenes || []).map(scene => {
-    const beatText = (scene.beats || []).map(beat => [
+  const executableParts = (interpretation.scenes || []).flatMap(scene => {
+    const beats = (scene.beats || []).map(beat => [
       beat.description,
       beat.action,
       ...(beat.dialogue || []).map(line => line.text)
     ].filter(Boolean).join(" "));
-    const continuityText = (scene.continuity || []).flatMap(item => [
+    const continuity = (scene.continuity || []).flatMap(item => [
       item?.description,
       item?.value
     ]).filter(Boolean);
-    return [...beatText, ...continuityText].join(" ");
+    return [...beats, ...continuity];
   });
+  const screenplayText = executableParts.join(" ");
+  const screenplayTokens = new Set(semanticCoverageTokens(screenplayText));
 
   return sourceEvents.filter(event => {
     const tokens = [...new Set(semanticCoverageTokens(event))];
     if (tokens.length < 1) return false;
     const requiredActions = tokens.filter(token => token.startsWith("concept_"));
+    const matched = tokens.filter(token => screenplayTokens.has(token)).length;
+    const coverage = matched / tokens.length;
+    const semanticCheck = compareStoryEventMeaning(event, screenplayText);
 
-    return !sceneTexts.some(sceneText => {
-      const sceneTokens = new Set(semanticCoverageTokens(sceneText));
-      const matched = tokens.filter(token => sceneTokens.has(token)).length;
-      const coverage = matched / tokens.length;
-      const semanticCheck = compareStoryEventMeaning(event, sceneText);
+    // Preserve polarity and modality when the semantic analyzer recognizes
+    // the source action. Do not accept an explicitly opposite action.
+    if (requiredActions.length && semanticCheck.sourceActions.length
+      && semanticCheck.oppositeActions.length) {
+      return true;
+    }
 
-      if (requiredActions.length && semanticCheck.sourceActions.length
-        && semanticCheck.candidateActions.length) {
-        if (semanticCheck.oppositeActions.length) return false;
-        if (semanticCheck.sourceActions.every(id => semanticCheck.candidateActions.includes(id))) {
-          return true;
-        }
-      }
+    if (requiredActions.length) {
+      // Every distinct action concept must occur in executable screenplay
+      // content, even when the action is staged in another scene or beat.
+      return !requiredActions.every(token => screenplayTokens.has(token));
+    }
 
-      // Every distinct action concept must still occur in executable beats
-      // or continuity in the same scene; scene description cannot hide a loss.
-      if (requiredActions.length) {
-        return requiredActions.every(token => sceneTokens.has(token));
-      }
-
-      if (tokens.length <= 2) return matched === tokens.length;
-      return matched >= 2 && coverage >= 0.28;
-    });
+    if (tokens.length <= 2) return matched !== tokens.length;
+    return matched < 2 || coverage < 0.28;
   });
 }
 
