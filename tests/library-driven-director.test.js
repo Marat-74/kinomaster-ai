@@ -934,3 +934,56 @@ test("builds a source-preserving fallback when the model repeatedly omits a stor
     scene.beats.some(beat => /Кузьма переставляет корзины местами/u.test(beat.description || beat.action || ""))
   ));
 });
+
+
+test("repairs title-only scenes, actor IDs, pronouns and dialogue attribution", async () => {
+  const input = makeInput();
+  input.story = [
+    "Который всех перехитрил",
+    "Петрович выходит во двор.",
+    "Кузьма спокойно стоит рядом.",
+    "Он достаёт пирожок и протягивает его Петровичу.",
+    "Петрович понимает, что Кузьма поменял корзины местами.",
+    "«Ах ты ж хитрец пернатый!» — смеётся Петрович."
+  ].join("\n\n");
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+  const sourceLines = input.story.split(/\n\n/);
+  interpretation.scenes = sourceLines.map((line, index) => ({
+    title: "Сцена " + index,
+    description: line,
+    characterIds: input.selectedCharacterIds,
+    durationSeconds: 5,
+    environment: { location: "Двор у дома", timeOfDay: "Утро", atmosphere: "Комическая" },
+    beats: [{
+      type: index === 5 ? "dialogue" : "action",
+      description: line,
+      action: line,
+      characterIds: input.selectedCharacterIds,
+      emotion: "neutral",
+      durationSeconds: 5,
+      dialogue: index === 5 ? [{
+        characterId: kuzma.id,
+        text: "Ах ты ж хитрец пернатый! — смеётся Петрович.",
+        emotion: "happy"
+      }] : []
+    }],
+    continuity: []
+  }));
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.ok(result.screenplay.scenes.every(scene =>
+    !scene.beats.some(beat => /Который всех перехитрил/u.test(beat.description || ""))
+  ));
+  const kuzmaAction = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(beat => /достаёт пирожок/u.test(beat.description || ""));
+  assert.deepEqual(kuzmaAction.characterIds, [kuzma.id]);
+  const realization = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(beat => /понимает/u.test(beat.description || ""));
+  assert.deepEqual(realization.characterIds, [petrovich.id]);
+  const finalDialogue = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(beat => beat.dialogue?.some(line => /хитрец пернатый/u.test(line.text)));
+  assert.equal(finalDialogue.dialogue[0].characterId, petrovich.id);
+  assert.equal(finalDialogue.dialogue[0].text, "Ах ты ж хитрец пернатый!");
+  assert.ok(result.screenplay.scenes.length < sourceLines.length);
+});
