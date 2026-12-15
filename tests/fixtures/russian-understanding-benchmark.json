@@ -15,7 +15,8 @@
     "Do not force a single actor or referent where the sentence is genuinely ambiguous without wider context.",
     "Preserve idiomatic meaning; do not render idioms literally unless context explicitly requires it.",
     "Slang meanings are contextual and must not be generalized beyond the sentence.",
-    "A morphology-only analyzer must not be credited for resolving sentence-level roles."
+    "A morphology-only analyzer must not be credited for resolving sentence-level roles.",
+    "For second-person dialogue, the addressee (ты/вы) is the actor when the described action belongs to that addressee; do not label the speaker as actor by default."
   ],
   "cases": [
     {
@@ -23,7 +24,7 @@
       "category": "colloquial",
       "text": "Петрович, ты чего опять пирожки без меня уплёл?",
       "gold": {
-        "actor": "Кузьма",
+        "actor": "Петрович (ты, к которому обращаются)",
         "action": "съесть",
         "target": "пирожки"
       },
@@ -67,7 +68,7 @@
       "category": "colloquial",
       "text": "Ну ты даёшь, опять всю корзину умял!",
       "gold": {
-        "actor": "говорящий",
+        "actor": "собеседник (ты; личность определяется контекстом)",
         "action": "съесть",
         "target": "корзина еды"
       },
