@@ -829,3 +829,67 @@ test("accepts a source fact represented across separate beats in the same scene"
   assert.equal(result.screenplay.scenes.length, 1);
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
+
+
+test("covers the complete 'Который всех перехитрил' story across multiple screenplay scenes", async () => {
+  const input = makeInput();
+  input.story = [
+    "Однажды утром Петрович вышел во двор и заметил, что возле лавочки стоит Кузьма — белый гусь в коричневой клетчатой кепке и заплатанном коричневом жилете.",
+    "Рядом стояла корзина с пирожками, которую Петрович оставил возле лавочки.",
+    "Петрович заметил гуся, нахмурился и сердито крикнул: «Кузьма! Ты опять возле моих пирожков крутишься?»",
+    "Кузьма сделал невинный вид и отвернулся, словно вообще не имел никакого отношения к корзине.",
+    "Петрович подошёл поближе и увидел, что крышка корзины приоткрыта, а одного пирожка уже нет.",
+    "«Так это ты у меня пирожок стащил!» — возмутился Петрович.",
+    "Однако Кузьма не убежал прочь. Он спокойно достал из-за спины другой пирожок, протянул его Петровичу и хитро улыбнулся.",
+    "Петрович удивился, взял пирожок и спросил: «А этот откуда?»",
+    "Кузьма показал крылом на соседнюю лавочку, где стояла ещё одна корзина.",
+    "Петрович посмотрел на неё, потом на Кузьму и понял, что гусь всё это время незаметно переставил корзины местами.",
+    "«Ах ты ж хитрец пернатый!» — рассмеялся Петрович.",
+    "А Кузьма довольно закивал и принялся уплетать пирожки."
+  ].join("\\n\\n");
+
+  const interpretation = makeInterpretation(input);
+  const storyParts = input.story.split(/\\n\\n/);
+  interpretation.scenes = storyParts.map((part, index) => ({
+    title: `Сцена ${index + 1}`,
+    description: "Короткий монтажный план.",
+    characterIds: input.selectedCharacterIds,
+    durationSeconds: 5,
+    environment: { location: "Двор", timeOfDay: "Утро", atmosphere: "Комическая" },
+    beats: [{
+      type: "action",
+      description: part,
+      action: part,
+      characterIds: input.selectedCharacterIds,
+      emotion: "neutral",
+      durationSeconds: 5,
+      dialogue: []
+    }],
+    continuity: []
+  }));
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.scenes.length, storyParts.length);
+  assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
+});
+
+test("still rejects a genuinely omitted source action across the whole screenplay", async () => {
+  const input = makeInput();
+  input.story = "Петрович подходит к корзине. Кузьма переставляет корзины местами.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].beats = [{
+    type: "action",
+    description: "Петрович подходит к корзине.",
+    action: "Петрович подходит к корзине.",
+    characterIds: input.selectedCharacterIds,
+    emotion: "neutral",
+    durationSeconds: 10,
+    dialogue: []
+  }];
+  await assert.rejects(
+    () => directLibraryStory(input, async () => interpretation),
+    error => error instanceof LibraryDrivenDirectorError
+      && /valid screenplay/.test(error.message)
+      && /переставляет корзины/.test(error.details?.cause || "")
+  );
+});
