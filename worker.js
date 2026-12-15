@@ -190,6 +190,7 @@ export default {
     if (
       url.pathname === "/api/video/create" ||
       url.pathname === "/api/video/status" ||
+      url.pathname === "/api/image/generate" ||
       url.pathname === "/api/story/direct" ||
       url.pathname === "/api/story/jobs" ||
       url.pathname.startsWith("/api/story/jobs/")
