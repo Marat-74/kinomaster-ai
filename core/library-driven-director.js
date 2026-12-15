@@ -692,7 +692,9 @@ function repairScreenplaySemantics(interpretation, story, characters) {
           const speaker = selected.find(character => character.id === line.characterId);
           if (speaker && !participantIds.includes(speaker.id)) participantIds.push(speaker.id);
         }
-        beat.characterIds = participantIds;
+        const unknownIds = (Array.isArray(beat.characterIds) ? beat.characterIds : [])
+          .filter(id => !selected.some(character => character.id === id));
+        beat.characterIds = [...new Set([...participantIds, ...unknownIds])];
       }
       if (beat.dialogue?.length) {
         const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
