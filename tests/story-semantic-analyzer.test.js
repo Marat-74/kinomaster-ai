@@ -48,3 +48,27 @@ test("does not treat production requirements as plot events", () => {
   assert.ok(result.events.some(event => /убегает/.test(event.sourceText)));
   assert.equal(result.events.some(event => /реплики должны/.test(event.sourceText)), false);
 });
+
+test("recognizes common inflected Russian transfer and departure verbs", () => {
+  const cases = [
+    ["Петрович дал Кузьме пирожок.", "transfer.give"],
+    ["Кузьма выхватил у Петровича корзину.", "transfer.take"],
+    ["Кузьма убежал от сердитого хозяина.", "movement.depart"]
+  ];
+
+  for (const [source, expectedConcept] of cases) {
+    const result = analyzeStoryMeaning(source);
+    assert.ok(
+      result.events.some(event => event.actions.some(action => action.id === expectedConcept)),
+      `Expected ${expectedConcept} in: ${source}`
+    );
+  }
+});
+
+test("keeps the explicit subject for a simple transfer event", () => {
+  const result = analyzeStoryMeaning("Петрович дал Кузьме пирожок.");
+  const action = result.events.flatMap(event => event.actions)
+    .find(item => item.id === "transfer.give");
+  assert.ok(action);
+  assert.match(action.actorPhrase, /Петрович/u);
+});
