@@ -206,6 +206,41 @@ function renderStoryJobResult(job, accessKey){
  const summary=document.createElement('p');
  summary.className='small';
  summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Ниже можно создать настоящие изображения ключевых кадров.';
+ const filmClips=[];
+ let currentFilmClip=0;
+ const filmHeading=document.createElement('h3');
+ filmHeading.textContent='Готовый мультфильм — последовательный просмотр сцен';
+ const filmPlayer=document.createElement('video');
+ filmPlayer.controls=true;
+ filmPlayer.playsInline=true;
+ filmPlayer.preload='metadata';
+ filmPlayer.style.cssText='display:none;width:100%;max-height:520px;border-radius:12px;background:#000;margin:10px 0';
+ const filmStatus=document.createElement('p');
+ filmStatus.className='small';
+ filmStatus.textContent='Создай видео для нескольких кадров — они появятся здесь в порядке сценария.';
+ const filmPlayButton=document.createElement('button');
+ filmPlayButton.type='button';
+ filmPlayButton.textContent='Смотреть мультфильм по порядку';
+ filmPlayButton.onclick=()=>{
+  const ready=filmClips.filter(clip=>clip.url);
+  if(!ready.length){filmStatus.textContent='Пока нет готовых видеофрагментов.';return;}
+  currentFilmClip=0;
+  filmPlayer.style.display='block';
+  filmPlayer.src=ready[0].url;
+  filmStatus.textContent='Сцена 1 из '+ready.length+': '+ready[0].label;
+  filmPlayer.play().catch(()=>{filmStatus.textContent='Нажми Play в видеопроигрывателе.';});
+ };
+ filmPlayer.addEventListener('ended',()=>{
+  const ready=filmClips.filter(clip=>clip.url);
+  currentFilmClip++;
+  if(currentFilmClip>=ready.length){
+   filmStatus.textContent='Просмотр завершён. Всего сцен: '+ready.length+'.';
+   return;
+  }
+  filmPlayer.src=ready[currentFilmClip].url;
+  filmStatus.textContent='Сцена '+(currentFilmClip+1)+' из '+ready.length+': '+ready[currentFilmClip].label;
+  filmPlayer.play().catch(()=>{filmStatus.textContent='Нажми Play для продолжения следующей сцены.';});
+ });
  const gallery=document.createElement('div');
  gallery.style.cssText='display:grid;gap:14px;margin:14px 0';
  const allButton=document.createElement('button');
@@ -252,6 +287,8 @@ function renderStoryJobResult(job, accessKey){
    animateButton.disabled=true;
    const videoStatus=document.createElement('p');
    videoStatus.className='small';
+   const filmClip={url:null,label:'Сцена '+(scene.sequence||'')+', кадр '+(shot.sequence||'')};
+   filmClips.push(filmClip);
    const video=document.createElement('video');
    video.controls=true;
    video.playsInline=true;
@@ -292,6 +329,9 @@ function renderStoryJobResult(job, accessKey){
       if(check.video_url&&['completed','complete','succeeded','success','finished','done','unknown'].includes(state)){
        video.src=check.video_url;
        video.style.display='block';
+       filmClip.url=check.video_url;
+       const readyCount=filmClips.filter(clip=>clip.url).length;
+       filmStatus.textContent='Готово '+readyCount+' видеофрагментов. Их можно смотреть подряд в порядке сценария.';
        videoStatus.textContent='Готово: видео создано из этого ключевого кадра.';
        return;
       }
@@ -351,7 +391,7 @@ function renderStoryJobResult(job, accessKey){
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
- $('directorResult').replaceChildren(heading,summary,allButton,allStatus,gallery,pre);
+ $('directorResult').replaceChildren(heading,summary,filmHeading,filmPlayer,filmPlayButton,filmStatus,allButton,allStatus,gallery,pre);
  $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
