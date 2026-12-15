@@ -178,7 +178,11 @@ export default {
         video_generation: Boolean(env.AGNES_API_KEY),
         access_protection: Boolean(env.KINOMASTER_ACCESS_KEY),
         agnes_model: AGNES_MODEL,
-        agnes_backup_route: true
+        agnes_backup_route: true,
+        semantic_story_analysis: true,
+        semantic_analysis_version: "2.1",
+        production_planning: true,
+        production_planner: "screenplay-production-planner@1.0"
       });
     }
 
@@ -357,7 +361,7 @@ export default {
           message;
 
         return json({
-          error: "ИИ-режиссёр не смог подготовить сценарий",
+          error: "ИИ-режиссёр не смог подготовить производственный план",
           details: String(underlyingCause),
           component: error?.component || error?.name || "story-director",
           provider: getStoryProvider(env),
