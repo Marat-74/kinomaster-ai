@@ -247,6 +247,7 @@ export default {
           model: STORY_MODEL,
           project: result.project,
           screenplay: result.screenplay,
+          semanticAnalysis: result.semanticAnalysis,
           productionPlan,
           productionReady: true,
           mediaGenerationStarted: false,
