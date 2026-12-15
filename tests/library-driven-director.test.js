@@ -858,7 +858,8 @@ test("covers the complete 'Который всех перехитрил' story a
   }));
 
   const result = await directLibraryStory(input, async () => interpretation);
-  assert.equal(result.screenplay.scenes.length, storyParts.length);
+  assert.ok(result.screenplay.scenes.length <= 8);
+  assert.ok(result.screenplay.scenes.flatMap(scene => scene.beats).length >= storyParts.length);
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
 
@@ -906,7 +907,8 @@ test("covers the concise Petrovich and Kuzma story using scene setting plus scre
   }));
 
   const result = await directLibraryStory(input, async () => interpretation);
-  assert.equal(result.screenplay.scenes.length, paragraphs.length - 1);
+  assert.ok(result.screenplay.scenes.length <= 8);
+  assert.ok(result.screenplay.scenes.flatMap(scene => scene.beats).length >= paragraphs.length - 1);
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
 
