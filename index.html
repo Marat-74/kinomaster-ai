@@ -236,10 +236,11 @@ function renderStoryJobResult(job, accessKey){
   mergeButton.disabled=true;
   mergedDownload.style.display='none';
   mergeStatus.textContent='Загружаем видеодвижок FFmpeg и фрагменты. Не закрывай страницу...';
+  let ffmpeg=null;
   try{
    const {FFmpeg}=await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
    const {toBlobURL}=await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js');
-   const ffmpeg=new FFmpeg();
+   ffmpeg=new FFmpeg();
    ffmpeg.on('log',({message})=>{
     if(message) mergeStatus.textContent='Сборка MP4: '+message.slice(-180);
    });
@@ -252,6 +253,8 @@ function renderStoryJobResult(job, accessKey){
     mergeStatus.textContent='Загружаем фрагмент '+(i+1)+' из '+ready.length+'...';
     const response=await fetch(ready[i].url);
     if(!response.ok) throw new Error('Не удалось скачать фрагмент '+(i+1)+' (HTTP '+response.status+'). Возможно, видеохостинг запрещает доступ с другого сайта.');
+    const contentType=(response.headers.get('content-type')||'').toLowerCase();
+    if(contentType.includes('text/html')) throw new Error('Вместо видео хостинг вернул HTML-страницу. Возможно, ссылка на ролик истекла или доступ закрыт.');
     const bytes=new Uint8Array(await response.arrayBuffer());
     if(!bytes.length) throw new Error('Фрагмент '+(i+1)+' оказался пустым.');
     const filename='clip'+String(i).padStart(3,'0')+'.mp4';
@@ -259,9 +262,15 @@ function renderStoryJobResult(job, accessKey){
     list.push("file '"+filename+"'");
    }
    await ffmpeg.writeFile('clips.txt',new TextEncoder().encode(list.join('\n')+'\n'));
-   mergeStatus.textContent='Склеиваем '+ready.length+' фрагментов в один MP4...';
-   await ffmpeg.exec(['-f','concat','-safe','0','-i','clips.txt','-c','copy','-movflags','+faststart','cartoon.mp4']);
+   mergeStatus.textContent='Пробуем быстро объединить '+ready.length+' фрагментов без перекодирования...';
+   const copyCode=await ffmpeg.exec(['-f','concat','-safe','0','-i','clips.txt','-c','copy','-movflags','+faststart','cartoon.mp4']);
+   if(copyCode!==0){
+    mergeStatus.textContent='Форматы фрагментов отличаются. Выполняем совместимое перекодирование...';
+    const encodeCode=await ffmpeg.exec(['-f','concat','-safe','0','-i','clips.txt','-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart','cartoon.mp4']);
+    if(encodeCode!==0) throw new Error('FFmpeg не смог объединить фрагменты даже после перекодирования.');
+   }
    const output=await ffmpeg.readFile('cartoon.mp4');
+   if(!output||!output.length) throw new Error('FFmpeg не создал итоговый файл.');
    const blob=new Blob([output],{type:'video/mp4'});
    if(mergedObjectUrl) URL.revokeObjectURL(mergedObjectUrl);
    mergedObjectUrl=URL.createObjectURL(blob);
@@ -272,6 +281,7 @@ function renderStoryJobResult(job, accessKey){
   }catch(error){
    mergeStatus.textContent='Не удалось собрать MP4: '+String(error.message||error)+'. На iPhone также может не хватить памяти для больших роликов.';
   }finally{
+   try{await ffmpeg?.terminate();}catch(e){}
    mergeButton.disabled=false;
   }
  };
