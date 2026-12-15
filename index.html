@@ -197,20 +197,76 @@ function renderDirectorCharacters(){
  target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
 }
 const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
-function renderStoryJobResult(job){
+function renderStoryJobResult(job, accessKey){
  const payload=job.result||{};
  const productionPlan=payload.productionPlan||{};
  const planSummary=productionPlan.summary||{};
- const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
- const pre=document.createElement('pre');
- pre.textContent=safeJson;
- pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
  const heading=document.createElement('h3');
  heading.textContent='Сценарий подготовлен';
  const summary=document.createElement('p');
  summary.className='small';
- summary.textContent='Сценарий и производственный план готовы: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Генерация видео ещё не запускалась.';
- $('directorResult').replaceChildren(heading,summary,pre);
+ summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Ниже можно создать настоящие изображения ключевых кадров.';
+ const gallery=document.createElement('div');
+ gallery.style.cssText='display:grid;gap:14px;margin:14px 0';
+ for(const scene of (productionPlan.scenes||[])){
+  const sceneBox=document.createElement('section');
+  sceneBox.style.cssText='padding:12px;border:1px solid #31445f;border-radius:12px';
+  const sceneTitle=document.createElement('h4');
+  sceneTitle.textContent='Сцена '+(scene.sequence||'')+': '+(scene.description||'');
+  sceneBox.append(sceneTitle);
+  for(const shot of (scene.shots||[])){
+   const shotBox=document.createElement('div');
+   shotBox.style.cssText='padding:10px 0;border-top:1px solid #31445f';
+   const description=document.createElement('p');
+   description.textContent='Кадр '+(shot.sequence||'')+': '+(shot.shotDescription||'');
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent='Создать изображение кадра';
+   const status=document.createElement('p');
+   status.className='small';
+   const image=document.createElement('img');
+   image.alt='Сгенерированный ключевой кадр';
+   image.style.cssText='display:none;width:100%;max-width:520px;border-radius:12px;margin-top:8px';
+   button.onclick=async()=>{
+    button.disabled=true;
+    status.textContent='Создаём изображение кадра...';
+    try{
+     const ids=Array.isArray(shot.characterIds)&&shot.characterIds.length?shot.characterIds:(scene.characterIds||[]);
+     const selected=ids.map(id=>chars.find(c=>String(c.id)===String(id))).filter(Boolean);
+     if(!selected.length) throw new Error('Не найдены персонажи этого кадра в локальной библиотеке.');
+     const characterDescriptions=selected.map(c=>c.name+': '+(c.appearance||'внешность по эталонной фотографии')+'. Характер: '+(c.personality||'не указан')).join('\n');
+     const prompt=[
+      'Создай один законченный кинематографичный ключевой кадр мультфильма в вертикальном формате 9:16.',
+      'Визуальный стиль: '+$('directorStyle').value+'.',
+      'Сценарная задача кадра:\n'+(shot.visualPrompt||shot.shotDescription||''),
+      'Персонажи и их точная внешность:\n'+characterDescriptions,
+      'Сохраняй лица, пропорции, одежду и отличительные черты персонажей. Покажи именно указанное действие и эмоцию. Не добавляй новых персонажей, предметов или событий. Без надписей, субтитров и водяных знаков.'
+     ].join('\n\n');
+     const response=await fetch(STORY_WORKER_URL+'/api/image/generate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
+      body:JSON.stringify({prompt,reference_image_data_url:selected[0].image||''})
+     });
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok||!data.ok||!data.image_data_url) throw new Error(data.error||data.details||'Модель не вернула изображение (HTTP '+response.status+').');
+     image.src=data.image_data_url;
+     image.style.display='block';
+     status.textContent='Ключевой кадр создан моделью '+(data.model||'Workers AI')+'.';
+     button.textContent='Создать заново';
+    }catch(error){
+     status.textContent='Не удалось создать кадр: '+String(error.message||error);
+    }finally{button.disabled=false;}
+   };
+   shotBox.append(description,button,status,image);
+   sceneBox.append(shotBox);
+  }
+  gallery.append(sceneBox);
+ }
+ const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
+ const pre=document.createElement('pre');
+ pre.textContent=safeJson;
+ pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
+ $('directorResult').replaceChildren(heading,summary,gallery,pre);
  $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
@@ -226,7 +282,7 @@ async function checkStoryJob(jobId, accessKey, button){
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok) throw new Error(data.error||'Не удалось проверить задание (HTTP '+response.status+')');
    const job=data.job||{};
-   if(job.status==='completed'){renderStoryJobResult(job);return;}
+   if(job.status==='completed'){renderStoryJobResult(job,accessKey);return;}
    if(job.status==='failed'){
     const detail=job.error?.details?('\n'+job.error.details):'';
     throw new Error((job.error?.message||'ИИ-режиссёр не смог подготовить сценарий')+detail);
