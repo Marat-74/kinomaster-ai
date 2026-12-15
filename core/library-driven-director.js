@@ -517,12 +517,10 @@ function findCrossLanguageCoverageGaps(sourceEvents, interpretation) {
 }
 
 function findStoryCoverageGaps(story, interpretation) {
-  // Coverage is a screenplay-wide contract, not a per-scene contract:
-  // directors may legitimately distribute one source paragraph across
-  // multiple scenes, shots, and consecutive beats.
-  //
-  // Only executable beats (plus explicit continuity facts for static states)
-  // count. Editorial scene summaries alone must never hide a missing action.
+  // Coverage is not restricted to one scene: a director may split one source
+  // event over adjacent shots or even a scene boundary. We therefore inspect
+  // short ordered windows of executable beats across the whole screenplay.
+  // Scene editorial summaries alone are intentionally excluded.
   const sourceEvents = extractStoryEventUnits(story);
   const executableParts = (interpretation.scenes || []).flatMap(scene => {
     const beats = (scene.beats || []).map(beat => [
@@ -533,35 +531,42 @@ function findStoryCoverageGaps(story, interpretation) {
     const continuity = (scene.continuity || []).flatMap(item => [
       item?.description,
       item?.value
-    ]).filter(Boolean);
-    return [...beats, ...continuity];
+    ]).filter(Boolean).join(" ");
+    if (!beats.length) return continuity ? [continuity] : [];
+    // Attach static object-state facts to the scene's first executable beat.
+    if (continuity) beats[0] = [beats[0], continuity].filter(Boolean).join(" ");
+    return beats;
   });
-  const screenplayText = executableParts.join(" ");
-  const screenplayTokens = new Set(semanticCoverageTokens(screenplayText));
+
+  const candidateWindows = [];
+  for (let start = 0; start < executableParts.length; start++) {
+    for (let width = 1; width <= 3 && start + width <= executableParts.length; width++) {
+      candidateWindows.push(executableParts.slice(start, start + width).join(" "));
+    }
+  }
 
   return sourceEvents.filter(event => {
     const tokens = [...new Set(semanticCoverageTokens(event))];
     if (tokens.length < 1) return false;
     const requiredActions = tokens.filter(token => token.startsWith("concept_"));
-    const matched = tokens.filter(token => screenplayTokens.has(token)).length;
-    const coverage = matched / tokens.length;
-    const semanticCheck = compareStoryEventMeaning(event, screenplayText);
 
-    // Preserve polarity and modality when the semantic analyzer recognizes
-    // the source action. Do not accept an explicitly opposite action.
-    if (requiredActions.length && semanticCheck.sourceActions.length
-      && semanticCheck.oppositeActions.length) {
-      return true;
-    }
+    const covered = candidateWindows.some(candidateText => {
+      const candidateTokens = new Set(semanticCoverageTokens(candidateText));
+      const matched = tokens.filter(token => candidateTokens.has(token)).length;
+      const coverage = matched / tokens.length;
+      const semanticCheck = compareStoryEventMeaning(event, candidateText);
 
-    if (requiredActions.length) {
-      // Every distinct action concept must occur in executable screenplay
-      // content, even when the action is staged in another scene or beat.
-      return !requiredActions.every(token => screenplayTokens.has(token));
-    }
+      if (requiredActions.length && semanticCheck.sourceActions.length
+        && semanticCheck.oppositeActions.length) return false;
 
-    if (tokens.length <= 2) return matched !== tokens.length;
-    return matched < 2 || coverage < 0.28;
+      if (requiredActions.length) {
+        return requiredActions.every(token => candidateTokens.has(token));
+      }
+
+      if (tokens.length <= 2) return matched === tokens.length;
+      return matched >= 2 && coverage >= 0.28;
+    });
+    return !covered;
   });
 }
 
