@@ -198,6 +198,7 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex) {
   return {
     sceneId,
     sequence,
+    characterIds: [...characterIds],
     shotDescription: description,
     camera: normalizeCamera(beat.camera),
     durationSeconds,
