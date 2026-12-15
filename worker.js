@@ -1,6 +1,7 @@
 
 // Story generation uses a provider-neutral adapter; Cloudflare remains the configured default.
-import { directLibraryStory } from "./core/library-driven-director.js";
+import { directStoryWithSemanticAnalysis } from "./core/story-analysis-pipeline.js";
+import { planScreenplayProduction } from "./core/screenplay-production-planner.js";
 import { createStoryInterpreterProviderFromEnv } from "./core/story-interpreter-provider.js";
 import { StoryJobDurableObject } from "./core/story-job-object.js";
 
@@ -299,7 +300,7 @@ export default {
 
         const storyInterpreter = createStoryInterpreterProviderFromEnv(env);
 
-        const result = await directLibraryStory(
+        const result = await directStoryWithSemanticAnalysis(
           {
             story,
             language: body.language || "ru",
@@ -313,6 +314,17 @@ export default {
           storyInterpreter.interpret
         );
 
+        const selectedCharacterIds =
+          Array.isArray(body.selectedCharacterIds) && body.selectedCharacterIds.length
+            ? body.selectedCharacterIds.map(String)
+            : body.characters.map(character => String(character.id));
+
+        const productionPlan = planScreenplayProduction({
+          projectId: result.project.id,
+          selectedCharacterIds,
+          screenplay: result.screenplay
+        });
+
         return json({
           ok: true,
           provider: storyInterpreter.lastUsedProvider || storyInterpreter.provider,
@@ -321,7 +333,17 @@ export default {
           fallback_available: Boolean(storyInterpreter.fallbackProvider),
           project: result.project,
           screenplay: result.screenplay,
-          directorNotes: result.directorNotes
+          semanticAnalysis: result.semanticAnalysis,
+          productionPlan,
+          productionReady: true,
+          mediaGenerationStarted: false,
+          directorNotes: [
+            ...(result.directorNotes || []),
+            ...productionPlan.productionNotes,
+            "Сценарий автоматически преобразован в производственные сцены и кадры.",
+            "Для каждого кадра подготовлено описание визуальной задачи.",
+            "Генерация изображений, видео и звука не запускалась."
+          ]
         });
 
       } catch (error) {
