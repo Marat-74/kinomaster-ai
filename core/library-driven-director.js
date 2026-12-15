@@ -651,6 +651,12 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     const first = normalizeText(character.name).split(" ")[0];
     return first.length >= 3 && new RegExp("(^|\\s)" + first + "(?=\\s|$)", "u").test(normalizeText(text));
   });
+  const findSubjectCharacter = (text) => selected.find(character => {
+    const first = normalizeText(character.name).split(" ")[0];
+    if (first.length < 3) return false;
+    return new RegExp("(^|[.!?;,]\\s*|\\bи\\s+)" + first + "(?=\\s+(?:[а-яё]+))", "u")
+      .test(normalizeText(text));
+  });
   const cleanAttribution = (text) => String(text || "")
     .replace(/\s*[—–-]\s*(?:сказал[аои]?|ответил[аои]?|спросил[аои]?|крикнул[аои]?|возмутилс[яь]|рассмеялс[яь]|улыбнулс[яь]|добавил[аои]?|прошептал[аои]?|произн[её]с[аои]?|воскликнул[аои]?|буркнул[аои]?|пробормотал[аои]?|усмехнулс[яь]|хмыкнул[аои]?|заорал[аои]?|сме[её]тся|сердится)\s+(?:Петрович|Кузьма)\s*[.!?…]*$/iu, "")
     .trim();
@@ -678,7 +684,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       const text = [beat.description, beat.action, ...(beat.dialogue || []).map(line => line.text)].filter(Boolean).join(" ");
       if (!text.trim() || (title && normalizeText(text) === title)) continue;
 
-      let actor = findCharacterByName(text);
+      let actor = findSubjectCharacter(text);
       if (!actor && /\b(?:он|она)\b/iu.test(text) && lastActorId) {
         actor = selected.find(character => character.id === lastActorId) || null;
       }
@@ -712,7 +718,12 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       repairedBeats.push(beat);
     }
     scene.beats = repairedBeats;
-    scene.characterIds = [...new Set(repairedBeats.flatMap(beat => beat.characterIds || []))];
+    const unknownSceneIds = (Array.isArray(scene.characterIds) ? scene.characterIds : [])
+      .filter(id => !selected.some(character => character.id === id));
+    scene.characterIds = [...new Set([
+      ...repairedBeats.flatMap(beat => beat.characterIds || []),
+      ...unknownSceneIds
+    ])];
   }
   interpretation.scenes = interpretation.scenes.filter(scene => Array.isArray(scene.beats) && scene.beats.length > 0);
 }
