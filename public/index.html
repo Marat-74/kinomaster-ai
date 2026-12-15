@@ -208,6 +208,24 @@ function renderStoryJobResult(job, accessKey){
  summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Ниже можно создать настоящие изображения ключевых кадров.';
  const gallery=document.createElement('div');
  gallery.style.cssText='display:grid;gap:14px;margin:14px 0';
+ const allButton=document.createElement('button');
+ allButton.type='button';
+ allButton.textContent='Создать все ключевые кадры';
+ const allStatus=document.createElement('p');
+ allStatus.className='small';
+ const frameButtons=[];
+ allButton.onclick=async()=>{
+  if(!frameButtons.length){allStatus.textContent='В плане пока нет кадров.';return;}
+  allButton.disabled=true;
+  let completed=0;
+  for(const frameButton of frameButtons){
+   allStatus.textContent='Генерируем кадр '+(completed+1)+' из '+frameButtons.length+'...';
+   await frameButton.onclick();
+   completed++;
+  }
+  allStatus.textContent='Готово: обработано '+completed+' кадров. Если отдельный кадр не создался, смотри сообщение под ним.';
+  allButton.disabled=false;
+ };
  for(const scene of (productionPlan.scenes||[])){
   const sceneBox=document.createElement('section');
   sceneBox.style.cssText='padding:12px;border:1px solid #31445f;border-radius:12px';
@@ -257,6 +275,7 @@ function renderStoryJobResult(job, accessKey){
      status.textContent='Не удалось создать кадр: '+String(error.message||error);
     }finally{button.disabled=false;}
    };
+   frameButtons.push(button);
    shotBox.append(description,button,status,image);
    sceneBox.append(shotBox);
   }
@@ -266,7 +285,7 @@ function renderStoryJobResult(job, accessKey){
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
- $('directorResult').replaceChildren(heading,summary,gallery,pre);
+ $('directorResult').replaceChildren(heading,summary,allButton,allStatus,gallery,pre);
  $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
