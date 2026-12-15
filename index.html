@@ -229,9 +229,7 @@ $('directStory').onclick=async()=>{
   }
   const screenplay=data.screenplay||{};
   const project=data.project||{};
-  const productionPlan=data.productionPlan||{};
-  const planSummary=productionPlan.summary||{};
-  const safeJson=JSON.stringify({project,screenplay,productionPlan,directorNotes:data.directorNotes||[]},null,2);
+  const safeJson=JSON.stringify({project,screenplay,directorNotes:data.directorNotes||[]},null,2);
   const pre=document.createElement('pre');
   pre.textContent=safeJson;
   pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
@@ -239,9 +237,9 @@ $('directStory').onclick=async()=>{
   heading.textContent='Сценарий подготовлен';
   const summary=document.createElement('p');
   summary.className='small';
-  summary.textContent='Сценарий и производственный план подготовлены: '+(planSummary.sceneCount??screenplay.scenes?.length??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Это готовый план съёмки; генерация видео ещё не запускалась.';
+  summary.textContent='Ответ модели получен и прошёл проверку структуры движком. Ни видео, ни платная генерация сейчас не запускались.';
   result.append(heading,summary,pre);
-  status.textContent='Готово. Модель: '+(data.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
+  status.textContent='Готово. Модель: '+(data.model||'Workers AI')+'. Сценарий проверен.';
  }catch(error){
   status.textContent='Не удалось подготовить сценарий: '+String(error.message||error);
  }finally{
