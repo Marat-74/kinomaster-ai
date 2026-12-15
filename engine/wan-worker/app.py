@@ -254,6 +254,13 @@ async def create_job(
     if request.num_frames % 4 != 1:
         raise HTTPException(status_code=400, detail="num_frames must be 4n+1 for Wan video latents")
 
+    with database() as connection:
+        active_count = connection.execute(
+            "SELECT COUNT(*) FROM motion_jobs WHERE status IN ('queued', 'generating')"
+        ).fetchone()[0]
+    if active_count >= 5:
+        raise HTTPException(status_code=429, detail="Motion engine is busy; retry after a current job finishes")
+
     image = decode_reference(request.reference_image_data_url)
     job_id = str(uuid.uuid4())
     input_path = INPUT_DIR / f"{job_id}.png"
