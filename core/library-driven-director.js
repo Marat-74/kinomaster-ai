@@ -731,10 +731,11 @@ function repairScreenplaySemantics(interpretation, story, characters) {
   const source = normalizeText(story);
   if (/(поменял|переставил|поменяла|переставила).{0,35}корзин|корзин.{0,35}(поменял|переставил|поменяла|переставила)/u.test(source)) {
     const allBeats = interpretation.scenes.flatMap(scene => scene.beats || []);
-    const alreadyShown = allBeats.some(beat =>
-      /(меняет|поменял|переставил|переставляет).{0,35}корзин|корзин.{0,35}(меняет|поменял|переставил|переставляет)/u
-        .test(normalizeText([beat.description, beat.action].filter(Boolean).join(" ")))
-    );
+    const alreadyShown = allBeats.some(beat => {
+      const beatText = normalizeText([beat.description, beat.action].filter(Boolean).join(" "));
+      return !/(понима|понял|догад|осознал)/u.test(beatText)
+        && /(меняет|поменял|переставил|переставляет).{0,35}корзин|корзин.{0,35}(меняет|поменял|переставил|переставляет)/u.test(beatText);
+    });
     if (!alreadyShown) {
       const kuzma = selected.find(character => normalizeText(character.name).startsWith("кузьм"));
       const targetScene = interpretation.scenes.find(scene =>
