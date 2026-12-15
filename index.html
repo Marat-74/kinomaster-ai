@@ -218,6 +218,63 @@ function renderStoryJobResult(job, accessKey){
  const filmStatus=document.createElement('p');
  filmStatus.className='small';
  filmStatus.textContent='Создай видео для кадров — здесь они будут проигрываться по порядку. Пока это последовательный просмотр отдельных файлов, не единый MP4.';
+ const mergeButton=document.createElement('button');
+ mergeButton.type='button';
+ mergeButton.textContent='Собрать один MP4 из готовых сцен';
+ const mergeStatus=document.createElement('p');
+ mergeStatus.className='small';
+ const mergedDownload=document.createElement('a');
+ mergedDownload.style.cssText='display:none;color:var(--accent);font-weight:600;word-break:break-all';
+ mergedDownload.textContent='Скачать готовый мультфильм MP4';
+ let mergedObjectUrl=null;
+ mergeButton.onclick=async()=>{
+  const ready=filmClips.filter(clip=>clip.url);
+  if(ready.length<2){
+   mergeStatus.textContent='Для сборки нужно минимум два готовых видеофрагмента.';
+   return;
+  }
+  mergeButton.disabled=true;
+  mergedDownload.style.display='none';
+  mergeStatus.textContent='Загружаем видеодвижок FFmpeg и фрагменты. Не закрывай страницу...';
+  try{
+   const {FFmpeg}=await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+   const {toBlobURL}=await import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js');
+   const ffmpeg=new FFmpeg();
+   ffmpeg.on('log',({message})=>{
+    if(message) mergeStatus.textContent='Сборка MP4: '+message.slice(-180);
+   });
+   await ffmpeg.load({
+    coreURL:await toBlobURL('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js','text/javascript'),
+    wasmURL:await toBlobURL('https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm','application/wasm')
+   });
+   const list=[];
+   for(let i=0;i<ready.length;i++){
+    mergeStatus.textContent='Загружаем фрагмент '+(i+1)+' из '+ready.length+'...';
+    const response=await fetch(ready[i].url);
+    if(!response.ok) throw new Error('Не удалось скачать фрагмент '+(i+1)+' (HTTP '+response.status+'). Возможно, видеохостинг запрещает доступ с другого сайта.');
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    if(!bytes.length) throw new Error('Фрагмент '+(i+1)+' оказался пустым.');
+    const filename='clip'+String(i).padStart(3,'0')+'.mp4';
+    await ffmpeg.writeFile(filename,bytes);
+    list.push("file '"+filename+"'");
+   }
+   await ffmpeg.writeFile('clips.txt',new TextEncoder().encode(list.join('\n')+'\n'));
+   mergeStatus.textContent='Склеиваем '+ready.length+' фрагментов в один MP4...';
+   await ffmpeg.exec(['-f','concat','-safe','0','-i','clips.txt','-c','copy','-movflags','+faststart','cartoon.mp4']);
+   const output=await ffmpeg.readFile('cartoon.mp4');
+   const blob=new Blob([output],{type:'video/mp4'});
+   if(mergedObjectUrl) URL.revokeObjectURL(mergedObjectUrl);
+   mergedObjectUrl=URL.createObjectURL(blob);
+   mergedDownload.href=mergedObjectUrl;
+   mergedDownload.download='kinomaster-cartoon.mp4';
+   mergedDownload.style.display='inline-block';
+   mergeStatus.textContent='Готово! Один MP4 собран из '+ready.length+' сцен. Файл сформирован в памяти этого устройства.';
+  }catch(error){
+   mergeStatus.textContent='Не удалось собрать MP4: '+String(error.message||error)+'. На iPhone также может не хватить памяти для больших роликов.';
+  }finally{
+   mergeButton.disabled=false;
+  }
+ };
  const filmPlayButton=document.createElement('button');
  filmPlayButton.type='button';
  filmPlayButton.textContent='Смотреть мультфильм по порядку';
@@ -391,7 +448,7 @@ function renderStoryJobResult(job, accessKey){
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
- $('directorResult').replaceChildren(heading,summary,filmHeading,filmPlayer,filmPlayButton,filmStatus,allButton,allStatus,gallery,pre);
+ $('directorResult').replaceChildren(heading,summary,filmHeading,filmPlayer,filmPlayButton,filmStatus,mergeButton,mergeStatus,mergedDownload,allButton,allStatus,gallery,pre);
  $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
