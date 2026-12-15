@@ -20,6 +20,8 @@ on:
       - "tests/workers-ai-story-interpreter.test.js"
       - "tests/workers-ai-story-director.route.test.js"
       - "worker.js"
+      - "index.html"
+      - "public/index.html"
       - ".github/workflows/library-director-interpreter-integration.yml"
 
   workflow_dispatch:
