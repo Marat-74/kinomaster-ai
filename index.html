@@ -265,6 +265,7 @@ function renderStoryJobResult(job, accessKey){
    mergeStatus.textContent='Пробуем быстро объединить '+ready.length+' фрагментов без перекодирования...';
    const copyCode=await ffmpeg.exec(['-f','concat','-safe','0','-i','clips.txt','-c','copy','-movflags','+faststart','cartoon.mp4']);
    if(copyCode!==0){
+    try{await ffmpeg.deleteFile('cartoon.mp4');}catch(e){}
     mergeStatus.textContent='Форматы фрагментов отличаются. Выполняем совместимое перекодирование...';
     const encodeCode=await ffmpeg.exec(['-f','concat','-safe','0','-i','clips.txt','-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart','cartoon.mp4']);
     if(encodeCode!==0) throw new Error('FFmpeg не смог объединить фрагменты даже после перекодирования.');
