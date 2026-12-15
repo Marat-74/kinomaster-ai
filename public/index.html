@@ -455,6 +455,26 @@ function renderStoryJobResult(job, accessKey){
    button.onclick=async()=>{
     button.disabled=true;
     animateButton.disabled=true;
+    if(filmClip.url){
+     if(filmPlayer.currentSrc===filmClip.url){
+      filmPlayer.pause();
+      filmPlayer.removeAttribute('src');
+      filmPlayer.load();
+      filmPlayer.style.display='none';
+     }
+     filmClip.url=null;
+     const readyCount=filmClips.filter(clip=>clip.url).length;
+     filmStatus.textContent=readyCount
+      ?'Готово '+readyCount+' актуальных видеофрагментов. Старое видео заменяем новым.'
+      :'После обновления кадра готовых видеофрагментов пока нет.';
+    }
+    if(mergedObjectUrl){
+     URL.revokeObjectURL(mergedObjectUrl);
+     mergedObjectUrl=null;
+     mergedDownload.removeAttribute('href');
+     mergedDownload.style.display='none';
+     mergeStatus.textContent='Кадр изменён. Предыдущий MP4 устарел — собери фильм заново после обновления видео.';
+    }
     video.removeAttribute('src');
     video.load();
     video.style.display='none';
