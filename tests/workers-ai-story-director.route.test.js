@@ -175,6 +175,9 @@ test("story director route calls Workers AI and returns a validated screenplay",
   assert.match(capturedMessages[0].content, /паспорта выбранных персонажей/i);
   assert.match(capturedMessages[1].content, /густыми усами/);
   assert.equal(data.screenplay.title, "Пирожок для Кузьмы");
+  assert.equal(data.semanticAnalysis.version, "2.1");
+  assert.equal(data.semanticAnalysis.source.text, "Петрович сидит во дворе и предлагает Кузьме пирожок.");
+  assert.equal(data.semanticAnalysis.analysis.eventCount, 1);
   assert.equal(data.screenplay.scenes.length, 1);
   assert.equal(data.screenplay.scenes[0].beats[0].dialogue[0].text, "Кузьма, держи пирожок!");
   assert.equal(data.productionReady, true);
