@@ -88,10 +88,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 <div class="panel" id="videoPanel">
 <h2>7. Создать настоящий мультфильм 🎥</h2>
-<p class="small">Выбери персонажа из библиотеки, опиши действие — Agnes создаст 5-секундный ролик по его эталонной картинке. Формат вертикальный 9:16.</p>
+<p class="small">Выбери персонажа из библиотеки и опиши действие — собственный движок KinoMaster создаст ролик по его эталонной картинке. Формат вертикальный 9:16.</p>
 <label>Ключ доступа к KinoMaster Worker</label>
 <input id="workerKey" type="password" autocomplete="off" placeholder="Вставь KINOMASTER_ACCESS_KEY">
-<p class="small">Это ключ доступа к нашему Worker. Он не сохраняется в библиотеке. Ключ Agnes остаётся только на Cloudflare и сюда его вводить не нужно.</p>
+<p class="small">Это ключ доступа к нашему Worker. Он не сохраняется в библиотеке. Секрет GPU-движка хранится только на сервере и сюда его вводить не нужно.</p>
 <label>Персонаж</label>
 <select id="videoCharacter"><option value="">Загрузка библиотеки...</option></select>
 <label>Что должен делать персонаж в ролике?</label>
@@ -391,7 +391,7 @@ function renderStoryJobResult(job, accessKey){
    const animateButton=document.createElement('button');
    animateButton.type='button';
    animateButton.className='secondary';
-   animateButton.textContent='Оживить этот кадр — 5 секунд';
+   animateButton.textContent='Оживить на движке KinoMaster — 5 секунд';
    animateButton.disabled=true;
    const videoStatus=document.createElement('p');
    videoStatus.className='small';
@@ -407,9 +407,9 @@ function renderStoryJobResult(job, accessKey){
      videoStatus.textContent='Сначала создай изображение ключевого кадра.';
      return;
     }
-    if(!confirm('Отправить этот кадр в Agnes для создания 5-секундного видео? Это внешний платный сервис; возможна тарификация по условиям подключённого аккаунта. Продолжить?')) return;
+    if(!confirm('Запустить собственный движок KinoMaster для создания 5-секундного движения персонажей? Задание будет обрабатываться на нашем GPU-узле. Продолжить?')) return;
     animateButton.disabled=true;
-    videoStatus.textContent='Отправляем именно созданный ключевой кадр в Agnes...';
+    videoStatus.textContent='Передаём ключевой кадр в собственный движок KinoMaster...';
     try{
      const response=await fetch(STORY_WORKER_URL+'/api/video/create',{
       method:'POST',
@@ -502,7 +502,7 @@ function renderStoryJobResult(job, accessKey){
      image.src=data.image_data_url;
      image.style.display='block';
      animateButton.disabled=false;
-     videoStatus.textContent='Кадр готов. Видео можно создать отдельно по нажатию — это платный внешний маршрут Agnes.';
+     videoStatus.textContent='Кадр готов. Видео можно создать отдельно на собственном движке KinoMaster.';
      status.textContent='Ключевой кадр создан моделью '+(data.model||'Workers AI')+'.';
      button.textContent='Создать заново';
     }catch(error){
@@ -652,7 +652,7 @@ $('makeVideo').onclick=async()=>{
  };
 
  try{
-  status.textContent='Отправляем запрос в Agnes...';
+  status.textContent='Отправляем запрос в собственный движок KinoMaster...';
 
   const response=await fetch(WORKER_URL+'/api/video/create',{
    method:'POST',
@@ -683,7 +683,7 @@ $('makeVideo').onclick=async()=>{
   }
 
   const videoId=data.video_id;
-  if(!videoId) throw new Error('Сервер не вернул номер задания Agnes.');
+  if(!videoId) throw new Error('Сервер не вернул номер задания собственного движка.');
 
   status.textContent='Задание принято. Ждём создания ролика...';
 
@@ -725,7 +725,7 @@ $('makeVideo').onclick=async()=>{
    }
 
    if(['failed','error','cancelled','canceled'].includes(state)){
-    throw new Error(readableError(check.error || check.message || 'Agnes не смогла создать видео'));
+    throw new Error(readableError(check.error || check.message || 'Собственный движок KinoMaster не смог создать видео'));
    }
   }
 
