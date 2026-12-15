@@ -635,6 +635,76 @@ function ensureObjectContinuity(interpretation, story) {
   }
 }
 
+
+function repairScreenplaySemantics(interpretation, story, characters) {
+  if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
+  const selected = Array.isArray(characters) ? characters : [];
+  const title = normalizeText(cleanStoryTitle(story));
+  let lastActorId = null;
+  const findCharacterByName = (text) => selected.find(character => {
+    const first = normalizeText(character.name).split(" ")[0];
+    return first.length >= 3 && new RegExp("(^|\\s)" + first + "(?=\\s|$)", "u").test(normalizeText(text));
+  });
+  const cleanAttribution = (text) => String(text || "")
+    .replace(/\s*[—–-]\s*(?:сказал[аои]?|ответил[аои]?|спросил[аои]?|крикнул[аои]?|возмутилс[яь]|рассмеялс[яь]|улыбнулс[яь]|добавил[аои]?|прошептал[аои]?|произн[её]с[аои]?|воскликнул[аои]?|буркнул[аои]?|пробормотал[аои]?|усмехнулс[яь]|хмыкнул[аои]?|заорал[аои]?|сме[её]тся|сердится)\s+(?:Петрович|Кузьма)\s*[.!?…]*$/iu, "")
+    .trim();
+  const isTitleOnly = (scene) => {
+    const parts = (scene.beats || []).flatMap(beat => [beat.description, beat.action]).filter(Boolean);
+    return parts.length > 0 && parts.every(part => normalizeText(part) === title);
+  };
+  interpretation.scenes = interpretation.scenes.filter(scene => !isTitleOnly(scene));
+  for (const scene of interpretation.scenes) {
+    const repairedBeats = [];
+    for (const beat of scene.beats || []) {
+      beat.description = cleanAttribution(beat.description);
+      beat.action = cleanAttribution(beat.action);
+      if (Array.isArray(beat.dialogue)) {
+        beat.dialogue = beat.dialogue.filter(line => isObject(line) && isText(line.text)).map(line => {
+          line.text = cleanAttribution(line.text).replace(/^["«]|["»]$/g, "").trim();
+          const attributedSpeaker = findCharacterByName(String(line.text) + " " + String(beat.description || ""));
+          if (attributedSpeaker && /произн|говор|крич|спраш|возмущ|сме[её]тся/i.test(String(beat.description || ""))) {
+            line.characterId = attributedSpeaker.id;
+          }
+          return line;
+        }).filter(line => isText(line.text));
+      }
+      const text = [beat.description, beat.action, ...(beat.dialogue || []).map(line => line.text)].filter(Boolean).join(" ");
+      if (!text.trim() || normalizeText(text) === title) continue;
+
+      let actor = findCharacterByName(text);
+      if (!actor && /\b(?:он|она)\b/iu.test(text) && lastActorId) {
+        actor = selected.find(character => character.id === lastActorId) || null;
+      }
+      if (!actor && beat.dialogue?.length) {
+        actor = selected.find(character => character.id === beat.dialogue[0].characterId) || null;
+      }
+      if (actor) {
+        lastActorId = actor.id;
+        const participantIds = [actor.id];
+        for (const line of beat.dialogue || []) {
+          const speaker = selected.find(character => character.id === line.characterId);
+          if (speaker && !participantIds.includes(speaker.id)) participantIds.push(speaker.id);
+        }
+        beat.characterIds = participantIds;
+      } else if (Array.isArray(beat.characterIds)) {
+        beat.characterIds = beat.characterIds.filter(id => selected.some(character => character.id === id));
+      }
+      if (beat.dialogue?.length) {
+        const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
+        if (speaker) {
+          beat.action = speaker.name + " говорит";
+          beat.characterIds = [speaker.id, ...(findCharacterByName(beat.dialogue[0].text) ? [findCharacterByName(beat.dialogue[0].text).id] : [])]
+            .filter((id, index, list) => list.indexOf(id) === index);
+        }
+      }
+      repairedBeats.push(beat);
+    }
+    scene.beats = repairedBeats;
+    scene.characterIds = [...new Set(repairedBeats.flatMap(beat => beat.characterIds || []))];
+  }
+  interpretation.scenes = interpretation.scenes.filter(scene => Array.isArray(scene.beats) && scene.beats.length > 0);
+}
+
 function normalizeScreenplayForProduction(interpretation, targetDurationSeconds) {
   // Попытка кражи — озорное/хитрое действие, а не отвращение.
   for (const scene of interpretation.scenes || []) {
@@ -1116,6 +1186,7 @@ export async function directLibraryStory(input = {}, interpreter) {
         prompt.bundle.story,
         selectedCharacters
       );
+      repairScreenplaySemantics(interpretation, prompt.bundle.story, selectedCharacters);
       const usedFallbackScenes = ensureFallbackScenes(
         interpretation,
         prompt.bundle.story,
@@ -1218,6 +1289,7 @@ export async function directLibraryStory(input = {}, interpreter) {
       selectedCharacters,
       prompt.bundle.targetDurationSeconds
     );
+    repairScreenplaySemantics(fallbackInterpretation, prompt.bundle.story, selectedCharacters);
     ensureObjectContinuity(fallbackInterpretation, prompt.bundle.story);
     const remainingGaps = findStoryCoverageGaps(prompt.bundle.story, fallbackInterpretation);
 
