@@ -391,23 +391,14 @@ test("retries once when screenplay validation fails, then accepts the corrected 
   assert.ok(result.directorNotes.some(note => note.includes("повторную генерацию")));
 });
 
-test("does not accept a screenplay that omits a one-word visual reaction", async () => {
+test("preserves a one-word visual reaction through the source-text fallback", async () => {
   const input = makeInput();
-  input.story = "Кузьма чихает."
-  let calls = 0;
-
-  await assert.rejects(
-    () => directLibraryStory(input, async () => {
-      calls++;
-      return makeInterpretation(input);
-    }),
-    error =>
-      error instanceof LibraryDrivenDirectorError
-      && /valid screenplay/.test(error.message)
-      && /чихает/.test(error.details?.cause || "")
-  );
-
-  assert.equal(calls, 3);
+  input.story = "Кузьма чихает.";
+  const result = await directLibraryStory(input, async () => makeInterpretation(input));
+  assert.ok(result.screenplay.scenes.some(scene =>
+    scene.beats.some(beat => /Кузьма чихает/u.test(beat.description || beat.action || ""))
+  ));
+  assert.ok(result.directorNotes.some(note => note.includes("резервный сценарий непосредственно по исходному тексту")));
 });
 
 test("rejects missing interpreter", async () => {
@@ -696,17 +687,17 @@ test("accepts a Russian screenplay that preserves events through close semantic 
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
 
-test("still rejects a Russian screenplay that drops the essential object interaction", async () => {
+test("restores an omitted object interaction from the original story", async () => {
   const input = makeInput();
   input.story = "Кузьма пугается, хватает пирожок и убегает.";
   const interpretation = makeInterpretation(input);
   interpretation.scenes[0].description = "Кузьма пугается и убегает.";
   interpretation.scenes[0].beats[0].description = "Кузьма пугается и убегает.";
   interpretation.scenes[0].beats[0].action = "Кузьма пугается и убегает.";
-  await assert.rejects(
-    () => directLibraryStory(input, async () => interpretation),
-    error => error instanceof LibraryDrivenDirectorError && /valid screenplay/.test(error.message)
-  );
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.ok(result.screenplay.scenes.some(scene =>
+    scene.beats.some(beat => /хватает пирожок/u.test(beat.description || beat.action || ""))
+  ));
 });
 
 
@@ -725,12 +716,10 @@ test("does not let scene description hide an action missing from every beat", as
     dialogue: []
   }];
 
-  await assert.rejects(
-    () => directLibraryStory(input, async () => interpretation),
-    error => error instanceof LibraryDrivenDirectorError
-      && /valid screenplay/.test(error.message)
-      && /хватает пирожок/.test(error.details?.cause || "")
-  );
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.ok(result.screenplay.scenes.some(scene =>
+    scene.beats.some(beat => /хватает пирожок/u.test(beat.description || beat.action || ""))
+  ));
 });
 
 test("corrects a disgusted emotion on a playful theft attempt", async () => {
