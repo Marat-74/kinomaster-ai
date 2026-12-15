@@ -1,4 +1,5 @@
-import { directLibraryStory } from "./library-driven-director.js";
+import { directStoryWithSemanticAnalysis } from "./story-analysis-pipeline.js";
+import { planScreenplayProduction } from "./screenplay-production-planner.js";
 import { createStoryInterpreterProviderFromEnv } from "./story-interpreter-provider.js";
 
 function json(data, status = 200) {
@@ -84,7 +85,16 @@ export class StoryJobDurableObject {
 
     try {
       const provider = createStoryInterpreterProviderFromEnv(this.env);
-      const result = await directLibraryStory(started.input, provider.interpret);
+      const result = await directStoryWithSemanticAnalysis(started.input, provider.interpret);
+      const selectedCharacterIds =
+        Array.isArray(started.input.selectedCharacterIds) && started.input.selectedCharacterIds.length
+          ? started.input.selectedCharacterIds.map(String)
+          : started.input.characters.map(character => String(character.id));
+      const productionPlan = planScreenplayProduction({
+        projectId: result.project.id,
+        selectedCharacterIds,
+        screenplay: result.screenplay
+      });
 
       await this.ctx.storage.put("job", {
         id: started.id,
@@ -96,7 +106,17 @@ export class StoryJobDurableObject {
         result: {
           project: result.project,
           screenplay: result.screenplay,
-          directorNotes: result.directorNotes
+          semanticAnalysis: result.semanticAnalysis,
+          productionPlan,
+          productionReady: true,
+          mediaGenerationStarted: false,
+          directorNotes: [
+            ...(result.directorNotes || []),
+            ...productionPlan.productionNotes,
+            "Сценарий автоматически преобразован в производственные сцены и кадры.",
+            "Для каждого кадра подготовлено описание визуальной задачи.",
+            "Генерация изображений, видео и звука не запускалась."
+          ]
         }
       });
     } catch (error) {
