@@ -159,7 +159,12 @@ function cleanStoryBody(story) {
   // from the plot body so it is never audited as a story event.
   const lines = value.split(/\r?\n/);
   const firstLine = (lines[0] || "").trim();
-  if (lines.length > 1 && /[—–-]/u.test(firstLine) && /[»”"]$/u.test(firstLine)) {
+  const looksLikeStandaloneTitle = lines.length > 1
+    && firstLine.length >= 4
+    && firstLine.length <= 80
+    && !/[.!?…]$/u.test(firstLine)
+    && !/^(?:утро|вечер|ночь|рассвет)$/iu.test(firstLine);
+  if (looksLikeStandaloneTitle || (lines.length > 1 && /[—–-]/u.test(firstLine) && /[»”"]$/u.test(firstLine))) {
     return lines.slice(1).join("\n").trim();
   }
   return value;
@@ -688,8 +693,6 @@ function repairScreenplaySemantics(interpretation, story, characters) {
           if (speaker && !participantIds.includes(speaker.id)) participantIds.push(speaker.id);
         }
         beat.characterIds = participantIds;
-      } else if (Array.isArray(beat.characterIds)) {
-        beat.characterIds = beat.characterIds.filter(id => selected.some(character => character.id === id));
       }
       if (beat.dialogue?.length) {
         const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
