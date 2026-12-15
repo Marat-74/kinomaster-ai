@@ -36,8 +36,8 @@ class MotionJobRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=MAX_PROMPT_CHARS)
     reference_image_data_url: str = Field(min_length=32)
     width: int = Field(default=480, ge=256, le=1280)
-    height: int = Field(default=832, ge=256, le=1280)
-    num_frames: int = Field(default=81, ge=17, le=121)
+    height: int = Field(default=864, ge=256, le=1280)
+    num_frames: int = Field(default=121, ge=17, le=121)
     seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
 
 
