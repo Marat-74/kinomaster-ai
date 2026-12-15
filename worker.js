@@ -391,8 +391,8 @@ export default {
             prompt,
             reference_image_data_url: referenceImage,
             width: 480,
-            height: 832,
-            num_frames: 81
+            height: 864,
+            num_frames: 121
           })
         });
         const data = await response.json().catch(() => ({}));
