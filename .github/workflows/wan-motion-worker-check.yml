@@ -1,0 +1,51 @@
+name: Wan Motion Worker Checks
+
+on:
+  push:
+    branches:
+      - preview-secret-check
+    paths:
+      - "engine/wan-worker/**"
+      - "worker.js"
+      - "index.html"
+      - "public/index.html"
+      - ".github/workflows/wan-motion-worker-check.yml"
+  pull_request:
+    branches:
+      - preview-secret-check
+    paths:
+      - "engine/wan-worker/**"
+      - "worker.js"
+      - "index.html"
+      - "public/index.html"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-routing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile Python worker
+        run: python -m py_compile engine/wan-worker/app.py
+      - name: Check Worker JavaScript syntax
+        run: node --check worker.js
+      - name: Ensure both UI copies are identical
+        run: cmp index.html public/index.html
+      - name: Ensure Agnes is absent from the motion path
+        run: |
+          ! grep -Eiq 'agnes|AGNES' worker.js
+          ! grep -Eiq 'agnes|AGNES' index.html
+          ! grep -Eiq 'agnes|AGNES' public/index.html
+      - name: Ensure self-hosted motion engine is wired
+        run: |
+          grep -q 'MOTION_ENGINE_URL' worker.js
+          grep -q 'WanImageToVideoPipeline' engine/wan-worker/app.py
+          grep -q 'kinomaster-self-hosted' worker.js
