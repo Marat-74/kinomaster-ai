@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ai-engine-foundation
+      - v2-foundation
     paths:
       - "core/story-interpreter.js"
       - "core/workers-ai-story-interpreter.js"
@@ -12,6 +13,7 @@ on:
       - "core/character-library-context.js"
       - "core/screenplay-contracts.js"
       - "core/engine-contracts.js"
+      - "core/screenplay-production-planner.js"
       - "tests/library-director-interpreter.integration.test.js"
       - "tests/workers-ai-story-interpreter.test.js"
       - "tests/workers-ai-story-director.route.test.js"
