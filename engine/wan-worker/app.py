@@ -123,7 +123,7 @@ def load_pipeline():
         return _pipeline
 
     import torch
-    from diffusers import AutoencoderKLWan, WanPipeline
+    from diffusers import WanImageToVideoPipeline
 
     if not torch.cuda.is_available():
         raise RuntimeError(
@@ -132,14 +132,8 @@ def load_pipeline():
         )
 
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    vae = AutoencoderKLWan.from_pretrained(
+    _pipeline = WanImageToVideoPipeline.from_pretrained(
         MODEL_ID,
-        subfolder="vae",
-        torch_dtype=torch.float32,
-    )
-    _pipeline = WanPipeline.from_pretrained(
-        MODEL_ID,
-        vae=vae,
         torch_dtype=dtype,
     )
     # CPU offload keeps the official 5B workflow viable on a single 24 GB GPU.
@@ -161,7 +155,7 @@ def render_video(job: dict[str, Any]) -> tuple[str, int]:
     if job["seed"] is not None:
         generator = torch.Generator(device="cuda").manual_seed(int(job["seed"]))
 
-    # Wan 2.2 TI2V-5B uses WanPipeline. Supplying image selects image-to-video mode.
+    # Wan 2.2 TI2V-5B uses WanImageToVideoPipeline for image-conditioned generation.
     result = pipe(
         image=image,
         prompt=job["prompt"],
