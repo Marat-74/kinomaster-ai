@@ -22,7 +22,7 @@ main branch, so this worker installs Diffusers from its official Git repository.
 
 The official Wan 2.2 TI2V-5B recipe lists a single NVIDIA GPU with at least
 24 GB VRAM (for example, RTX 4090) for its 720p inference path. This worker
-starts with a smaller 480x832 frame target and CPU offload, but actual memory
+starts with a smaller 480x864 portrait frame target and CPU offload, but actual memory
 and speed must be verified on the selected GPU. No CPU-only Render instance
 can run this model at useful speed.
 
