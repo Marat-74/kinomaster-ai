@@ -34,11 +34,11 @@ test("production selection never chooses a research or unreviewed model", () => 
 test("research listing is body-family aware", () => {
   assert.deepEqual(
     listLocalMotionModels({ bodyType: "bird", includeResearch: true }).map(x => x.id),
-    ["unimate-uniml3d"]
+    ["wan2.2-ti2v-5b", "unimate-uniml3d"]
   );
   assert.deepEqual(
     listLocalMotionModels({ bodyType: "quadruped", includeResearch: true }).map(x => x.id),
-    ["unimate-uniml3d", "kirin-animal-motion"]
+    ["wan2.2-ti2v-5b", "unimate-uniml3d", "kirin-animal-motion"]
   );
 });
 
