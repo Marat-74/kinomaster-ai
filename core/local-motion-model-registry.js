@@ -89,6 +89,27 @@ export function assertLocalMotionModel(manifest) {
 
 export const LOCAL_MOTION_MODEL_CATALOG = Object.freeze([
   Object.freeze({
+    id: "wan2.2-ti2v-5b",
+    name: "Wan 2.2 TI2V-5B",
+    version: "2.2",
+    status: "evaluation",
+    execution: "local",
+    bodyTypes: ["humanoid", "bird", "quadruped", "stylized_character", "object"],
+    inputModes: ["image", "text_and_image"],
+    outputFormats: ["mp4"],
+    runtimeNetworkRequired: false,
+    externalServices: [],
+    license: {
+      code: "Apache-2.0",
+      weights: "Apache-2.0",
+      commercialUse: "allowed",
+      redistribution: "allowed",
+      reviewed: true,
+      evidence: "Official Wan-AI/Wan2.2-TI2V-5B model card declares Apache-2.0; official Wan-Video/Wan2.2 repository documents local text-image-to-video inference."
+    },
+    notes: "Primary open local image-to-video candidate for the first moving KinoMaster scenes. Official 720p recipe lists a single GPU with at least 24 GB VRAM; evaluate on the user's actual hardware and test character identity consistency before production approval."
+  }),
+  Object.freeze({
     id: "nvidia-kimodo-soma-rp-v1.2",
     name: "NVIDIA Kimodo SOMA RP v1.2",
     version: "1.2",
