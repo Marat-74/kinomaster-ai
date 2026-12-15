@@ -9,8 +9,8 @@ TREE = ast.parse(SOURCE)
 
 class WanWorkerContractTests(unittest.TestCase):
     def test_uses_official_ti2v_diffusers_pipeline_components(self):
-        self.assertIn("from diffusers import AutoencoderKLWan, WanPipeline", SOURCE)
-        self.assertNotIn("WanImageToVideoPipeline", SOURCE)
+        self.assertIn("from diffusers import WanImageToVideoPipeline", SOURCE)
+        self.assertNotIn("WanPipeline", SOURCE)
         self.assertIn('MODEL_ID = os.getenv("KINOMASTER_MOTION_MODEL", "Wan-AI/Wan2.2-TI2V-5B-Diffusers")', SOURCE)
 
     def test_reference_image_is_passed_to_wan_image_to_video_call(self):
