@@ -209,7 +209,7 @@ function renderStoryJobResult(job, accessKey){
  const filmClips=[];
  let currentFilmClip=0;
  const filmHeading=document.createElement('h3');
- filmHeading.textContent='Готовый мультфильм — последовательный просмотр сцен';
+ filmHeading.textContent='Просмотр всех готовых сцен подряд';
  const filmPlayer=document.createElement('video');
  filmPlayer.controls=true;
  filmPlayer.playsInline=true;
@@ -217,7 +217,7 @@ function renderStoryJobResult(job, accessKey){
  filmPlayer.style.cssText='display:none;width:100%;max-height:520px;border-radius:12px;background:#000;margin:10px 0';
  const filmStatus=document.createElement('p');
  filmStatus.className='small';
- filmStatus.textContent='Создай видео для нескольких кадров — они появятся здесь в порядке сценария.';
+ filmStatus.textContent='Создай видео для кадров — здесь они будут проигрываться по порядку. Пока это последовательный просмотр отдельных файлов, не единый MP4.';
  const filmPlayButton=document.createElement('button');
  filmPlayButton.type='button';
  filmPlayButton.textContent='Смотреть мультфильм по порядку';
