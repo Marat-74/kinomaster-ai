@@ -121,6 +121,30 @@ test("story director route requires the KinoMaster access key", async () => {
   assert.equal(modelCalled, false);
 });
 
+test("image generation route requires the KinoMaster access key", async () => {
+  let imageModelCalled = false;
+
+  const response = await worker.fetch(
+    new Request("https://kinomaster.test/api/image/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "Ключевой кадр мультфильма" })
+    }),
+    {
+      KINOMASTER_ACCESS_KEY: "test-secret",
+      AI: {
+        run: async () => {
+          imageModelCalled = true;
+          return { image: new Uint8Array([1, 2, 3]) };
+        }
+      }
+    }
+  );
+
+  assert.equal(response.status, 401);
+  assert.equal(imageModelCalled, false);
+});
+
 test("story director route calls Workers AI and returns a validated screenplay", async () => {
   const petrovich = makeCharacter(
     "Петрович",
@@ -185,6 +209,7 @@ test("story director route calls Workers AI and returns a validated screenplay",
   assert.equal(data.productionPlan.summary.sceneCount, 1);
   assert.equal(data.productionPlan.summary.shotCount, 1);
   assert.match(data.productionPlan.scenes[0].shots[0].visualPrompt, /Петрович сидит на лавочке/);
+  assert.deepEqual(data.productionPlan.scenes[0].shots[0].characterIds, [petrovich.id]);
 });
 
 test("story director route rejects requests without characters before inference", async () => {
