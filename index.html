@@ -199,7 +199,9 @@ function renderDirectorCharacters(){
 const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
 function renderStoryJobResult(job){
  const payload=job.result||{};
- const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},directorNotes:payload.directorNotes||[]},null,2);
+ const productionPlan=payload.productionPlan||{};
+ const planSummary=productionPlan.summary||{};
+ const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
@@ -207,9 +209,9 @@ function renderStoryJobResult(job){
  heading.textContent='Сценарий подготовлен';
  const summary=document.createElement('p');
  summary.className='small';
- summary.textContent='Сценарий сохранён на сервере. Можно закрыть страницу и вернуться позже.';
+ summary.textContent='Сценарий и производственный план готовы: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Генерация видео ещё не запускалась.';
  $('directorResult').replaceChildren(heading,summary,pre);
- $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Сценарий сохранён.';
+ $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
  const status=$('directorStatus'),result=$('directorResult');
