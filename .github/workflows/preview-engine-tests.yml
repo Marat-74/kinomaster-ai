@@ -10,7 +10,7 @@ on:
       - "core/**"
       - "scripts/**"
       - "tests/**"
-      - ".github/workflows/preview-engine-tests.yml"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
