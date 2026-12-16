@@ -1068,6 +1068,9 @@ test("splits a multi-action trip into ordered beats with per-beat locations", as
   assert.equal(beats[0].environment.location, "В сарае");
   assert.equal(beats[1].environment.location, "В сарае");
   assert.equal(beats[2].environment.location, "Место передачи не уточнено");
+  assert.equal(beats[0].characterIds[0], kuzma.id);
+  assert.equal(beats[1].characterIds[0], kuzma.id);
+  assert.equal(beats[2].characterIds[0], kuzma.id);
   assert.ok(beats[2].characterIds.includes(petrovich.id));
   assert.ok(beats[2].characterIds.includes(kuzma.id));
 });
