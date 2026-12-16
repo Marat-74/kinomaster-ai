@@ -882,6 +882,17 @@ function normalizeScreenplayForProduction(interpretation, targetDurationSeconds)
 function splitAndTrackSpatialBeats(interpretation, characters) {
   if (!Array.isArray(interpretation?.scenes)) return;
   const selected = Array.isArray(characters) ? characters : [];
+  const findFirstMentionedCharacter = text => {
+    const value = normalizeText(text);
+    let earliest = null;
+    for (const character of selected) {
+      const firstName = normalizeText(character.name).split(" ")[0] || "";
+      const stem = firstName.replace(/[аяоеёыиьъ]$/iu, "");
+      const index = value.indexOf(stem || firstName);
+      if (index >= 0 && (!earliest || index < earliest.index)) earliest = { character, index };
+    }
+    return earliest?.character ?? null;
+  };
   const isExplicitSubject = (text, character) => {
     const name = String(character?.name || "").trim();
     if (!name) return false;
@@ -902,9 +913,9 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
         continue;
       }
 
-      const separators = /,\\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\\b)|\\s+и\\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\\b)/giu;
+      const separators = /,\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\b)|\s+и\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\b)/giu;
       const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
-      const originalActor = findMentionedCharacters(sourceText, selected)[0]
+      const originalActor = findFirstMentionedCharacter(sourceText)
         || selected.find(character => (beat.characterIds || []).includes(character.id))
         || null;
       const duration = Number(beat.durationSeconds);
@@ -914,15 +925,15 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
         let part = parts[index];
         const explicitSubject = selected.find(character => isExplicitSubject(part, character));
         const actor = explicitSubject || originalActor;
-        if (actor && !explicitSubject && !/^(?:он|она|они|тот|та)\\b/iu.test(part)) {
+        if (actor && !explicitSubject && !/^(?:он|она|они|тот|та)\b/iu.test(part)) {
           part = actor.name + " " + part;
         }
 
-        if (/\\b(?:в сарай|в сарае|у сарая)\\b/iu.test(part)) {
+        if (/\b(?:в сарай|в сарае|у сарая)\b/iu.test(part)) {
           currentLocation = "В сарае";
-        } else if (/\\b(?:во двор|во дворе|на дворе)\\b/iu.test(part)) {
+        } else if (/\b(?:во двор|во дворе|на дворе)\b/iu.test(part)) {
           currentLocation = "Во дворе";
-        } else if (index > 0 && /\\b(?:отдал|отдала|передал|передала|вручил|вручила)\\b/iu.test(part)
+        } else if (index > 0 && /\b(?:отдал|отдала|передал|передала|вручил|вручила)\b/iu.test(part)
           && findMentionedCharacters(part, selected).some(character => character.id !== actor?.id)) {
           currentLocation = "Место передачи не уточнено";
         }
