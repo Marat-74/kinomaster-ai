@@ -857,6 +857,33 @@ function sanitizeEnvironment(value, sourceText, fallbackLocation) {
   return { location, timeOfDay, atmosphere, visualDetails, ...(props.length ? { props } : {}) };
 }
 
+function repairContradictorySceneSummaries(interpretation) {
+  if (!Array.isArray(interpretation?.scenes)) return;
+  for (const scene of interpretation.scenes) {
+    const beats = Array.isArray(scene.beats) ? scene.beats : [];
+    const beatTexts = beats
+      .map(beat => String(beat.description || beat.action || "").trim())
+      .filter(Boolean);
+    if (!beatTexts.length) continue;
+    const summary = normalizeText(scene.description || "");
+    const actionText = normalizeText(beatTexts.join(" "));
+    const summaryClaimsRefusal = /не хочет|не желает|отказывается|отказался|отказалась|не собирается/.test(summary);
+    const beatsShowCompletion = /побежал|побежала|взял|взяла|отдал|отдала|передал|передала|принес|принесла|выполнил|выполнила|выполняет|согласился|согласилась/.test(actionText);
+    if (!summaryClaimsRefusal || !beatsShowCompletion) continue;
+
+    // Replace a contradicted editorial summary with the actual ordered actions.
+    scene.description = beatTexts.join(" ");
+    const titleSource = beatTexts.find(text =>
+      /(?:отдал|отдала|передал|передала|принес|принесла|выполнил|выполнила)/iu.test(text)
+    ) || beatTexts[0];
+    scene.title = titleSource
+      .replace(/^(?:тогда|затем|после этого)\\s+/iu, "")
+      .replace(/[.!?…]+$/u, "")
+      .slice(0, 80)
+      .trim() || "Сцена";
+  }
+}
+
 function normalizeScreenplayForProduction(interpretation, targetDurationSeconds, sourceStory = "") {
   if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
 
@@ -1475,6 +1502,7 @@ export async function directLibraryStory(input = {}, interpreter) {
         selectedCharacters
       );
       repairScreenplaySemantics(interpretation, prompt.bundle.story, selectedCharacters);
+      repairContradictorySceneSummaries(interpretation);
       const usedFallbackScenes = ensureFallbackScenes(
         interpretation,
         prompt.bundle.story,
