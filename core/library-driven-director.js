@@ -1423,11 +1423,16 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
  * После ответа модель проходит проверку существующим
  * Story Director и преобразуется в структурированный сценарий.
  */
-export async function directLibraryStory(input = {}, interpreter) {
+export async function directLibraryStory(input = {}, interpreter, promptOverrides = {}) {
   requireObject(input, "input");
   requireInterpreter(interpreter);
 
-  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const basePrompt = buildLibraryDrivenDirectorPrompt(input);
+  const prompt = {
+    ...basePrompt,
+    ...(typeof promptOverrides.system === "string" ? { system: promptOverrides.system } : {}),
+    ...(typeof promptOverrides.user === "string" ? { user: promptOverrides.user } : {})
+  };
   const selectedCharacters = prompt.bundle.characterContext.characters;
   const screenplayInput = {
     story: prompt.bundle.story,
