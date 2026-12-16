@@ -309,6 +309,6 @@ test("rejects semantic events whose source text is not present in the user's sto
   assert.throws(
     () => createStructuredScreenplay(makeInput(), interpretation),
     error => error instanceof StoryDirectorError
-      && /not grounded in the original story/.test(error.message)
+      && /complete original sentence/.test(error.message)
   );
 });
