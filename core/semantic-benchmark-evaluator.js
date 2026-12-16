@@ -106,4 +106,48 @@ export function evaluateSemanticCases(cases) {
   };
 }
 
+
+export function validateSemanticGoldCases(cases) {
+  if (!Array.isArray(cases)) throw new TypeError("cases must be an array.");
+  const errors = [];
+  const seenIds = new Set();
+
+  for (const item of cases) {
+    const id = String(item?.id ?? "unknown");
+    if (seenIds.has(id)) errors.push({ id, code: "duplicate_case_id" });
+    seenIds.add(id);
+
+    if (typeof item?.text !== "string" || !item.text.trim()) {
+      errors.push({ id, code: "source_text_missing" });
+    }
+    if (typeof item?.category !== "string" || !item.category.trim()) {
+      errors.push({ id, code: "category_missing" });
+    }
+
+    const gold = item?.gold;
+    for (const field of SCALAR_FIELDS) {
+      if (!gold || !Object.prototype.hasOwnProperty.call(gold, field)) {
+        errors.push({ id, code: "gold_field_missing", field });
+        continue;
+      }
+      try {
+        normalize(gold[field]);
+      } catch (error) {
+        errors.push({ id, code: "invalid_gold_value", field, message: error.message });
+      }
+    }
+
+    if (typeof item?.annotationNote !== "string" || !item.annotationNote.trim()) {
+      errors.push({ id, code: "annotation_note_missing" });
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    caseCount: cases.length,
+    uniqueCaseCount: seenIds.size,
+    errors
+  };
+}
+
 export const SEMANTIC_BENCHMARK_FIELDS = Object.freeze([...SCALAR_FIELDS]);
