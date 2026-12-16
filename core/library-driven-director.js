@@ -1005,8 +1005,9 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
         rebuilt.push(beat);
         continue;
       }
-      const originalActor = findFirstMentionedCharacter(sourceText)
-        || selected.find(character => (beat.characterIds || []).includes(character.id))
+      const originalActor = selected.find(character => isExplicitSubject(sourceText, character))
+        || selected.find(character => character.id === (beat.characterIds || [])[0])
+        || findFirstMentionedCharacter(sourceText)
         || null;
       const duration = Number(beat.durationSeconds);
       const partDuration = Number.isFinite(duration) && duration > 0 ? duration / parts.length : undefined;
