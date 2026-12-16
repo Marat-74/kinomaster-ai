@@ -93,13 +93,20 @@ function parseEndpoint(value) {
 }
 
 async function run() {
-  const apiUrlValue = process.env.KINOMASTER_API_URL;
-  const accessKey = process.env.KINOMASTER_ACCESS_KEY;
-  if (!apiUrlValue || !accessKey) {
-    throw new Error("Set KINOMASTER_API_URL and KINOMASTER_ACCESS_KEY in the environment.");
+  if (hasFlag("--help")) {
+    console.log([
+      "Usage:",
+      "  KINOMASTER_API_URL=https://preview-worker.example KINOMASTER_ACCESS_KEY=... node scripts/run-model-semantic-benchmark.js --dry-run",
+      "  KINOMASTER_API_URL=... KINOMASTER_ACCESS_KEY=... node scripts/run-model-semantic-benchmark.js --limit 5",
+      "  KINOMASTER_API_URL=... KINOMASTER_ACCESS_KEY=... node scripts/run-model-semantic-benchmark.js --all",
+      "",
+      "Options: --limit 1..100 (default 5), --all, --delay-ms 0..60000 (default 1000),",
+      "--output <path>, --dry-run, --help.",
+      "A live run sends one request per case to /api/story/direct and consumes model quota."
+    ].join("\\n"));
+    return;
   }
 
-  const endpoint = parseEndpoint(apiUrlValue);
   const outputPath = resolve(readOption("--output", "model-semantic-events.json"));
   const limit = hasFlag("--all")
     ? 100
@@ -115,6 +122,24 @@ async function run() {
 
   const goldCases = await loadGoldCases();
   const selectedCases = goldCases.slice(0, limit);
+
+  if (hasFlag("--dry-run")) {
+    console.log(JSON.stringify({
+      dryRun: true,
+      selectedCases: selectedCases.map(item => ({ id: item.id, text: item.text })),
+      requestCount: selectedCases.length,
+      note: "No network requests were made."
+    }, null, 2));
+    return;
+  }
+
+  const apiUrlValue = process.env.KINOMASTER_API_URL;
+  const accessKey = process.env.KINOMASTER_ACCESS_KEY;
+  if (!apiUrlValue || !accessKey) {
+    throw new Error("Set KINOMASTER_API_URL and KINOMASTER_ACCESS_KEY. Never put the access key in source code or command history.");
+  }
+
+  const endpoint = parseEndpoint(apiUrlValue);
   const characters = makeCharacters();
   const selectedCharacterIds = characters.map(character => character.id);
   const semanticEvents = [];
