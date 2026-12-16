@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { analyzeStoryMeaning } from "../core/story-semantic-analyzer.js";
+import { analyzeRussianText } from "../core/russian-language-core.js";
 import {
   evaluateSemanticCases,
   SEMANTIC_BENCHMARK_FIELDS,
@@ -232,3 +233,23 @@ for (const phase of [3, 4]) {
     assert.equal(end, Number(fixture.cases.at(-1).id.slice(3)));
   });
 }
+
+test("recognizes figurative idioms from semantic gold phase three without literalizing them", async () => {
+  const { readFileSync } = await import("node:fs");
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-3.json", import.meta.url),
+    "utf8"
+  ));
+  const missed = fixture.cases.filter(item => analyzeRussianText(item.text).matchedEntries.length === 0);
+  assert.deepEqual(missed.map(item => item.id), []);
+});
+
+test("recognizes contextual slang and internet expressions from semantic gold phase four", async () => {
+  const { readFileSync } = await import("node:fs");
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-4.json", import.meta.url),
+    "utf8"
+  ));
+  const missed = fixture.cases.filter(item => analyzeRussianText(item.text).matchedEntries.length === 0);
+  assert.deepEqual(missed.map(item => item.id), []);
+});
