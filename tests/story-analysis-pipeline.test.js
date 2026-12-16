@@ -294,3 +294,48 @@ test("resolves actors, separates action ownership, and grounds pronouns in the c
   assert.ok(kuzmaSummary.actions.includes("taking_object"));
   assert.ok(!kuzmaSummary.actions.includes("discovering"));
 });
+
+
+test("keeps the director prompt compact without discarding the full API analysis", () => {
+  const input = makeInput();
+  const prompt = buildStoryAnalysisPipelinePrompt(input);
+  const user = JSON.parse(prompt.user);
+
+  assert.equal(user.sourceSemanticAnalysis, undefined);
+  assert.equal(user.semanticAnalysis.events.length, prompt.semanticAnalysis.events.length);
+  assert.equal(user.semanticAnalysis.events[0].text, undefined);
+  assert.equal(user.semanticAnalysis.events[0].resolvedReferences.length, 0);
+  assert.equal(prompt.semanticAnalysis.source.text, input.story);
+  assert.equal(prompt.semanticAnalysis.events[0].text, prompt.semanticAnalysis.events[0].text);
+  assert.equal(prompt.semanticAnalysis.characters.length, 2);
+});
+
+test("keeps a longer Russian story inside a bounded director input", () => {
+  const input = makeInput();
+  input.story = [
+    "Утром Петрович вышел во двор и увидел Кузьму возле сарая.",
+    "Кузьма держал корзину и посмотрел на Петровича.",
+    "Петрович спросил, куда тот собирается.",
+    "Кузьма ответил, что хочет отнести яблоки соседу.",
+    "Вчера сосед угостил Кузьму горячими пирожками.",
+    "Поэтому гусёнок решил отблагодарить соседа.",
+    "Петрович удивился и попросил показать корзину.",
+    "Кузьма осторожно поставил корзину на землю.",
+    "В корзине лежали красные яблоки из сада.",
+    "Петрович улыбнулся и одобрил задумку.",
+    "В этот момент сосед вошёл во двор.",
+    "Он принёс пустую тарелку и поздоровался.",
+    "Кузьма протянул соседу одно яблоко.",
+    "Сосед поблагодарил гусёнка и рассмеялся.",
+    "Петрович пригласил всех выпить чаю.",
+    "Герои вместе направились к дому."
+  ].join(" ");
+
+  const prompt = buildStoryAnalysisPipelinePrompt(input);
+  const user = JSON.parse(prompt.user);
+
+  assert.equal(user.semanticAnalysis.events.length, prompt.semanticAnalysis.events.length);
+  assert.equal(user.sourceSemanticAnalysis, undefined);
+  assert.ok(prompt.user.length < 18000, `director user payload too large: ${prompt.user.length}`);
+  assert.equal(prompt.semanticAnalysis.source.text, input.story);
+});
