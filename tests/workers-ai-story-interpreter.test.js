@@ -150,3 +150,44 @@ test("rejects oversized prompts before calling Workers AI", async () => {
 
   assert.equal(called, false);
 });
+
+test("builds a strict JSON schema for semantic event roles and modality", async () => {
+  let schema;
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async (_model, input) => {
+        schema = input.response_format.json_schema;
+        return { response: "{}" };
+      }
+    }
+  });
+  const event = {
+    id: "EVT-001",
+    sourceText: "Исходный фрагмент",
+    actor: null,
+    actionConcept: "transfer.give",
+    patient: null,
+    recipient: null,
+    source: null,
+    destination: null,
+    instrument: null,
+    manner: null,
+    negation: false,
+    embeddedNegation: false,
+    modality: "completed",
+    temporalOrder: 1,
+    unresolvedReferences: []
+  };
+  await interpreter({
+    system: "Верни JSON",
+    user: "Петрович дал Кузьме пирожок.",
+    responseFormat: { storyAnalysis: { semanticEvents: [event] } }
+  });
+
+  const eventSchema = schema.schema.properties.storyAnalysis.properties.semanticEvents.items;
+  assert.deepEqual(eventSchema.properties.actor.type, ["string", "null"]);
+  assert.match(eventSchema.properties.actionConcept.pattern, /transfer/);
+  assert.ok(eventSchema.properties.modality.enum.includes("request"));
+  assert.ok(eventSchema.required.includes("embeddedNegation"));
+  assert.ok(eventSchema.required.includes("unresolvedReferences"));
+});
