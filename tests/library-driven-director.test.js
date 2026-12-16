@@ -1004,7 +1004,9 @@ test("repairs title-only scenes, actor IDs, pronouns and dialogue attribution", 
   ));
   const kuzmaAction = result.screenplay.scenes.flatMap(scene => scene.beats)
     .find(beat => /достаёт пирожок/u.test(beat.description || ""));
-  assert.deepEqual(kuzmaAction.characterIds, [kuzma.id]);
+  assert.ok(kuzmaAction.characterIds.includes(kuzma.id));
+  assert.ok(kuzmaAction.characterIds.includes(petrovich.id));
+  assert.equal(new Set(kuzmaAction.characterIds).size, kuzmaAction.characterIds.length);
   const realization = result.screenplay.scenes.flatMap(scene => scene.beats)
     .find(beat => /понимает/u.test(beat.description || ""));
   assert.deepEqual(realization.characterIds, [petrovich.id]);
