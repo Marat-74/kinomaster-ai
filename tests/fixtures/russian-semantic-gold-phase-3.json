@@ -174,7 +174,7 @@
       "gold": {
         "actor": "гусь",
         "actionConcept": "take_extreme_risks",
-        "patient": "пирожок",
+        "patient": null,
         "recipient": null,
         "source": null,
         "destination": null,
@@ -184,7 +184,7 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "annotationNote": "Идиома означает пойти на крайние или рискованные поступки.",
+      "annotationNote": "Пирожок обозначает мотив/цель рискованного поведения, а не затронутый объект; в текущей схеме нет отдельного поля для мотива.",
       "expectedRelationIds": [],
       "relationCoverage": "lexicon_gap"
     },
