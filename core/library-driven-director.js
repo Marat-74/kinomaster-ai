@@ -827,22 +827,30 @@ function inferGroundedLocation(text, fallback = "Локация не указа�
 
 function sanitizeEnvironment(value, sourceText, fallbackLocation) {
   const source = isObject(value) ? value : {};
-  const hasUsableLocation = isText(source.location)
-    && !/^(?:локация не уточнена|локация не указана|unknown|not specified|null)$/iu.test(source.location.trim());
-  const location = hasUsableLocation
-    ? source.location.trim()
-    : inferGroundedLocation(sourceText, fallbackLocation);
-  const timeOfDay = isText(source.timeOfDay)
-    ? source.timeOfDay.trim()
-    : "Не указано";
-  const atmosphere = isText(source.atmosphere)
-    ? source.atmosphere.trim()
-    : "Не указано";
+  const text = String(sourceText || "");
+  const normalizedSource = normalizeText(text);
+  // Environment facts must be grounded in the story, not merely supplied by the model.
+  const location = inferGroundedLocation(text, fallbackLocation);
+  const timeOfDay = /(?:утр|рассвет)/iu.test(text) ? "Утро"
+    : /(?:дн[её]м|дневн|среди бела дня)/iu.test(text) ? "День"
+      : /(?:вечер|закат)/iu.test(text) ? "Вечер"
+        : /(?:ночью|ночн|полноч)/iu.test(text) ? "Ночь"
+          : "Не указано";
+  const atmosphere = /солнечн|ясн(?:ая|ое|ый)|безоблачн/iu.test(text) ? "Солнечно"
+    : /дожд|ливен|мокр/iu.test(text) ? "Дождливо"
+      : /снег|снежн|метел/iu.test(text) ? "Снежно"
+        : /ветер|ветрен|буря|шторм/iu.test(text) ? "Ветрено"
+          : /туман|дымк/iu.test(text) ? "Туманно"
+            : "Не указано";
+  const isGroundedDetail = item => {
+    const words = normalizeText(item).split(/\\s+/u).filter(word => word.length >= 4);
+    return words.some(word => normalizedSource.includes(word));
+  };
   const visualDetails = Array.isArray(source.visualDetails)
-    ? source.visualDetails.filter(isText).map(item => item.trim())
+    ? source.visualDetails.filter(isText).map(item => item.trim()).filter(isGroundedDetail)
     : [];
   const props = Array.isArray(source.props)
-    ? source.props.filter(isText).map(item => item.trim())
+    ? source.props.filter(isText).map(item => item.trim()).filter(isGroundedDetail)
     : [];
   return { location, timeOfDay, atmosphere, visualDetails, ...(props.length ? { props } : {}) };
 }
