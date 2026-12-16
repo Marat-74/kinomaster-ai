@@ -200,6 +200,26 @@ test("passes the complete story and selected character passports", () => {
   );
 });
 
+test("keeps visual reference assets in the production bundle but out of model context", () => {
+  const input = makeInput();
+  input.characters[0].additionalReferences = [
+    { url: "https://private.example/reference-photo.jpg", label: "reference photo" }
+  ];
+  input.characters[0].referenceAssets = [
+    { assetUrl: "https://private.example/asset.bin", assetData: "binary-placeholder" }
+  ];
+
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+
+  assert.match(prompt.user, /густыми усами/);
+  assert.ok(payload.characterContext.identityRules.length > 0);
+  assert.equal(payload.characterContext.characters[0].name, "Петрович");
+  assert.doesNotMatch(prompt.user, /private\.example|reference-photo|asset\.bin|binary-placeholder/);
+  assert.equal(prompt.bundle.characterContext.characters[0].additionalReferences.length, 1);
+  assert.equal(prompt.bundle.characterContext.characters[0].referenceAssets.length, 1);
+});
+
 test("passes only explicitly selected characters", () => {
   const input = makeInput();
 
