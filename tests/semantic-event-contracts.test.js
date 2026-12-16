@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   SEMANTIC_EVENT_CONTRACT_VERSION,
+  SEMANTIC_EVENT_MODALITIES,
   SemanticEventContractError,
   validateSemanticEvent,
   validateSemanticEvents
@@ -105,4 +106,10 @@ test("rejects an empty event list and non-text unresolved references", () => {
   const event = makeEvent();
   event.unresolvedReferences = [null];
   assert.throws(() => validateSemanticEvent(event), /unresolvedReferences/);
+});
+
+test("exposes the controlled modality vocabulary used by the model schema", () => {
+  assert.ok(SEMANTIC_EVENT_MODALITIES.includes("request"));
+  assert.ok(SEMANTIC_EVENT_MODALITIES.includes("near_miss"));
+  assert.ok(SEMANTIC_EVENT_MODALITIES.includes("embeddedNegation") === false);
 });
