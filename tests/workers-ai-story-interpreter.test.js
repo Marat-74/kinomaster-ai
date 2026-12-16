@@ -156,7 +156,7 @@ test("builds a strict JSON schema for semantic event roles and modality", async 
   const interpreter = createWorkersAIStoryInterpreter({
     binding: {
       run: async (_model, input) => {
-        schema = input.response_format.json_schema;
+        schema = input.response_format;
         return { response: "{}" };
       }
     }
@@ -184,7 +184,7 @@ test("builds a strict JSON schema for semantic event roles and modality", async 
     responseFormat: { storyAnalysis: { semanticEvents: [event] } }
   });
 
-  const eventSchema = schema.properties.storyAnalysis.properties.semanticEvents.items;
+  const eventSchema = schema.json_schema.properties.storyAnalysis.properties.semanticEvents.items;
   assert.deepEqual(eventSchema.properties.actor.type, ["string", "null"]);
   assert.match(eventSchema.properties.actionConcept.pattern, /a-z0-9_/);
   assert.ok(eventSchema.properties.modality.enum.includes("request"));
