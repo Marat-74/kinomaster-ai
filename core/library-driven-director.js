@@ -912,6 +912,21 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
 
       const separators = /,\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)(?=[\s,;.!?]|$))|\s+и\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)(?=[\s,;.!?]|$))/giu;
       const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
+      if (parts.length === 1) {
+        const onlyPart = parts[0];
+        if (/(?:^|[\\s,;])(?:в сарай|в сарае|у сарая)(?=[\\s,;.!?]|$)/iu.test(onlyPart)) {
+          currentLocation = "В сарае";
+        } else if (/(?:^|[\\s,;])(?:во двор|во дворе|на дворе)(?=[\\s,;.!?]|$)/iu.test(onlyPart)) {
+          currentLocation = "Во дворе";
+        } else if (/^(?:отдал|отдала|передал|передала|вручил|вручила)/iu.test(onlyPart)
+          && currentLocation === "В сарае"
+          && findMentionedCharacters(onlyPart, selected).length) {
+          currentLocation = "Место передачи не уточнено";
+        }
+        beat.environment = { ...baseEnvironment, location: currentLocation };
+        rebuilt.push(beat);
+        continue;
+      }
       const originalActor = findFirstMentionedCharacter(sourceText)
         || selected.find(character => (beat.characterIds || []).includes(character.id))
         || null;
