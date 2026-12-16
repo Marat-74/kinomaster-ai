@@ -307,7 +307,7 @@ function makeEvent(unit, index, characters, previousEvents) {
   const actionSequence = orderedActionSequence(unit);
   const embeddedPropositions = extractEmbeddedPropositions(unit, actor, previousEvents, characters);
   const spatialReferences = inferSpatialReferences(unit);
-  const embeddedMarker = unit.match(/(?:,?\\s+)что\\s+/iu);
+  const embeddedMarker = unit.match(/(?:,?\s+)что\s+/iu);
   const topLevelText = embeddedMarker && embeddedMarker.index !== undefined
     ? unit.slice(0, embeddedMarker.index)
     : unit;
