@@ -278,7 +278,7 @@ test("phase-five ambiguity gold annotations preserve unresolved references and m
     assert.equal(item.text, canonical.get(item.id), `Source text mismatch for ${item.id}`);
     assert.ok(["mapped", "lexicon_gap"].includes(item.relationCoverage));
     if (item.gold.actor === null) {
-      assert.match(item.annotationNote, /неоднознач|не разреш|не имеют разреш/u);
+      assert.match(item.annotationNote, /неоднознач|не разреш|не выбирать/u);
     }
     const found = new Set(analyzeStoryMeaning(item.text).events.flatMap(event => event.actions.map(action => action.id)));
     for (const expectedId of item.expectedRelationIds) {
