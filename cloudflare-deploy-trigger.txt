@@ -2,3 +2,5 @@ Cloudflare Workers deployment trigger
 Branch: preview-secret-check
 Purpose: Trigger a fresh Preview build for the preview-secret-check branch only.
 Production: Do not deploy or modify.
+Requested fresh Preview build after semantic prompt/context fixes: 2026-12-16.
+Branch: preview-secret-check only.
