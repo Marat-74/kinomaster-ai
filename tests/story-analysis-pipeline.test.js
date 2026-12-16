@@ -200,6 +200,7 @@ test("passes embedded-negation scope from the local analyzer to the model", asyn
   assert.equal(event.negated, false);
   assert.equal(event.embeddedNegation, true);
   assert.equal(event.modality, "request");
+  assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
   assert.ok(user.semanticRelationRegistry.some(item => item.id === "speech.request"));
   assert.ok(user.semanticRelationRegistry.some(item => item.id === "transfer.give"));
 });
