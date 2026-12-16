@@ -2,7 +2,6 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { createCharacter } from "../core/engine-contracts.js";
 import { validateSemanticEvents } from "../core/semantic-event-contracts.js";
 
 const FIXTURE_COUNT = 5;
@@ -16,58 +15,6 @@ function readOption(name, fallback) {
 
 function hasFlag(name) {
   return process.argv.includes(name);
-}
-
-function makeCharacters() {
-  const petrovich = createCharacter({
-    name: "Петрович",
-    visualIdentity: {
-      appearanceDescription: "Крепкий мужчина с густыми усами и растрёпанными волосами",
-      bodyType: "Крепкий",
-      faceDescription: "Круглое лицо, густые усы",
-      clothing: ["клетчатая рубашка", "тёмные брюки", "домашние тапочки"],
-      colors: ["коричневый", "тёмный"],
-      distinctiveFeatures: ["густые усы"],
-      visualStyle: "мультяшный 3D"
-    },
-    personality: {
-      characterDescription: "Добрый, хитрый мужчина",
-      behavior: "Любит шутить и пирожки",
-      speakingStyle: "Разговорный русский",
-      emotionalTraits: ["добродушный", "хитрый"]
-    },
-    preferredVoice: "male_russian",
-    preferredLanguage: "ru",
-    negativeVisualConstraints: ["не менять усы"],
-    promptProfile: {
-      visualPrompt: "Сохранять внешность Петровича",
-      motionPrompt: "Естественные движения человека",
-      voicePrompt: "Мужской русский голос"
-    }
-  });
-
-  const kuzma = createCharacter({
-    name: "Кузьма",
-    visualIdentity: {
-      appearanceDescription: "Белый антропоморфный гусь",
-      bodyType: "Плотный",
-      faceDescription: "Белая голова и оранжевый клюв",
-      clothing: ["клетчатая кепка", "коричневый заплатанный жилет"],
-      colors: ["белый", "коричневый", "оранжевый"],
-      distinctiveFeatures: ["оранжевый клюв"],
-      visualStyle: "мультяшный 3D"
-    },
-    personality: {
-      characterDescription: "Озорной, хитрый гусь",
-      behavior: "Любит пирожки и приключения",
-      speakingStyle: "Весёлый разговорный русский",
-      emotionalTraits: ["любопытный", "озорной"]
-    },
-    preferredVoice: "young_male_russian",
-    preferredLanguage: "ru"
-  });
-
-  return [petrovich, kuzma];
 }
 
 async function loadGoldCases() {
@@ -88,8 +35,8 @@ function parseEndpoint(value) {
   if (!["http:", "https:"].includes(url.protocol)) {
     throw new Error("KINOMASTER_API_URL must use HTTP or HTTPS.");
   }
-  if (url.pathname.endsWith("/api/story/direct")) return url.toString();
-  return new URL("/api/story/direct", url.origin).toString();
+  if (url.pathname.endsWith("/api/story/semantic")) return url.toString();
+  return new URL("/api/story/semantic", url.origin).toString();
 }
 
 async function run() {
@@ -102,7 +49,7 @@ async function run() {
       "",
       "Options: --limit 1..100 (default 5), --offset 0..99 (default 0), --all, --delay-ms 0..60000 (default 1000),",
       "--output <path>, --dry-run, --help.",
-      "A live run sends one request per case to /api/story/direct and consumes model quota."
+      "A live run sends one request per case to /api/story/semantic and consumes model quota."
     ].join("\n"));
     return;
   }
@@ -144,8 +91,6 @@ async function run() {
   }
 
   const endpoint = parseEndpoint(apiUrlValue);
-  const characters = makeCharacters();
-  const selectedCharacterIds = characters.map(character => character.id);
   const semanticEvents = [];
   const requestResults = [];
 
@@ -163,12 +108,7 @@ async function run() {
         body: JSON.stringify({
           story: item.text,
           language: "ru",
-          targetDurationSeconds: 30,
-          visualStyle: "мультяшный 3D",
-          aspectRatio: "9:16",
-          characters,
-          selectedCharacterIds,
-          productionPreferences: { voiceLanguage: "ru" }
+          ...(item.context ? { context: item.context } : {})
         }),
         signal: AbortSignal.timeout(180000)
       });
