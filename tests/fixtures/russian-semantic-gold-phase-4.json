@@ -35,7 +35,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Кринж — оценка неловкого поведения или впечатления, не самостоятельное физическое действие.",
       "expectedRelationIds": [],
@@ -56,7 +57,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Имба — сильная положительная оценка; не игровое действие.",
       "expectedRelationIds": [],
@@ -77,7 +79,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Зачиллить — разговорное заимствование со значением спокойно отдыхать.",
       "expectedRelationIds": [],
@@ -98,7 +101,8 @@
         "manner": "на два пирожка",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Скам — обман/мошенничество; пирожки указывают цену или предмет сделки, не инструмент.",
       "expectedRelationIds": [],
@@ -119,7 +123,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Конструкция «не зашёл» выражает отрицательную оценку; actionConcept уже нормализован как dislike, поэтому отдельная грамматическая negation здесь false.",
       "expectedRelationIds": [],
@@ -140,7 +145,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Вайб — атмосфера или настроение, которое персонаж почувствовал.",
       "expectedRelationIds": [],
@@ -161,7 +167,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Закинул в чат — разговорное обозначение отправки; чат является адресатом/местом доставки.",
       "expectedRelationIds": [],
@@ -182,7 +189,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Фейл — оценка неудачи, а не физическое событие.",
       "expectedRelationIds": [],
@@ -203,7 +211,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Ливнул — сленговое обозначение ухода/выхода; со двора указывает источник.",
       "expectedRelationIds": [],
@@ -224,7 +233,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Заапрувил — одобрил; кража находится внутри содержания одобренной идеи и не считается совершённой.",
       "expectedRelationIds": [],
@@ -245,7 +255,8 @@
         "manner": "без агрессии",
         "negation": false,
         "modality": "request",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Токсик здесь обозначает агрессивное/вредное общение; просьба не означает, что оно уже прекращено.",
       "expectedRelationIds": [],
@@ -266,7 +277,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Затестил — проверил/опробовал; не означает гарантированный успех.",
       "expectedRelationIds": [],
@@ -287,7 +299,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Заруинил — сорвал или испортил; гогот является причиной/средством.",
       "expectedRelationIds": [],
@@ -308,7 +321,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Топ — высокая положительная оценка результата.",
       "expectedRelationIds": [],
@@ -329,7 +343,8 @@
         "manner": "намёком",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Фразеологизм означает осторожно прощупать возможность, а не буквальную рыбалку.",
       "expectedRelationIds": [],
@@ -350,7 +365,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Словил бан — получил запрет/блокировку; указывает источник запрета.",
       "expectedRelationIds": [],
@@ -371,7 +387,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Баг/фича — противопоставление недостатка и особенности; речевая переоценка.",
       "expectedRelationIds": [],
@@ -392,7 +409,8 @@
         "manner": "занудно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Душнить — чрезмерно придираться или занудно спорить.",
       "expectedRelationIds": [],
@@ -413,7 +431,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Апнул — повысил/улучшил; пирожок выступает причиной или средством.",
       "expectedRelationIds": [],
@@ -434,7 +453,8 @@
         "manner": "навязчиво",
         "negation": false,
         "modality": "command",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Форсить — активно и навязчиво продвигать/повторять тему; хорош выражает требование прекратить.",
       "expectedRelationIds": [],
