@@ -810,7 +810,69 @@ function repairScreenplaySemantics(interpretation, story, characters) {
   }
 }
 
-function normalizeScreenplayForProduction(interpretation, targetDurationSeconds) {
+function inferGroundedLocation(text, fallback = "Локация не указана") {
+  const value = String(text || "");
+  const candidates = [
+    { pattern: /(?:^|[\\s,;])(?:во двор|во дворе|на дворе)(?=[\\s,;.!?]|$)/iu, location: "Во дворе" },
+    { pattern: /(?:^|[\\s,;])(?:в сарай|в сарае)(?=[\\s,;.!?]|$)/iu, location: "В сарае" },
+    { pattern: /(?:^|[\\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\\s,;.!?]|$)/iu, location: "На кухне" },
+    { pattern: /(?:^|[\\s,;])(?:в дом|дома|в доме)(?=[\\s,;.!?]|$)/iu, location: "В доме" }
+  ];
+  const matches = candidates
+    .map(candidate => ({ ...candidate, index: value.search(candidate.pattern) }))
+    .filter(candidate => candidate.index >= 0)
+    .sort((a, b) => a.index - b.index);
+  return matches[0]?.location || fallback;
+}
+
+function sanitizeEnvironment(value, sourceText, fallbackLocation) {
+  const source = isObject(value) ? value : {};
+  const location = isText(source.location)
+    ? source.location.trim()
+    : inferGroundedLocation(sourceText, fallbackLocation);
+  const timeOfDay = isText(source.timeOfDay)
+    ? source.timeOfDay.trim()
+    : "Не указано";
+  const atmosphere = isText(source.atmosphere)
+    ? source.atmosphere.trim()
+    : "Не указано";
+  const visualDetails = Array.isArray(source.visualDetails)
+    ? source.visualDetails.filter(isText).map(item => item.trim())
+    : [];
+  const props = Array.isArray(source.props)
+    ? source.props.filter(isText).map(item => item.trim())
+    : [];
+  return { location, timeOfDay, atmosphere, visualDetails, ...(props.length ? { props } : {}) };
+}
+
+function normalizeScreenplayForProduction(interpretation, targetDurationSeconds, sourceStory = "") {
+  if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
+
+  // Remove malformed model fields (for example {",": null}) and retain only
+  // the supported, typed environment contract. Never invent time or weather.
+  const sourceTitle = cleanStoryTitle(sourceStory);
+  if (isText(interpretation.title)) {
+    interpretation.title = interpretation.title.replace(/^[\\s:;,.—–-]+/u, "").trim();
+  }
+  if (!isText(interpretation.title)) {
+    interpretation.title = sourceTitle;
+  }
+  let previousLocation = "Локация не указана";
+  for (const scene of interpretation.scenes) {
+    const sceneText = [
+      scene.description,
+      ...(Array.isArray(scene.beats) ? scene.beats.flatMap(beat => [beat.description, beat.action]) : [])
+    ].filter(isText).join(" ");
+    const inferredLocation = inferGroundedLocation(sceneText, previousLocation);
+    scene.environment = sanitizeEnvironment(scene.environment, sceneText, inferredLocation);
+    previousLocation = scene.environment.location;
+    for (const beat of scene.beats || []) {
+      const beatText = [beat.description, beat.action, ...(beat.dialogue || []).map(line => line?.text)]
+        .filter(isText).join(" ");
+      beat.environment = sanitizeEnvironment(beat.environment, beatText, scene.environment.location);
+    }
+  }
+
   // Попытка кражи — озорное/хитрое действие, а не отвращение.
   for (const scene of interpretation.scenes || []) {
     for (const beat of scene.beats || []) {
@@ -1436,7 +1498,8 @@ export async function directLibraryStory(input = {}, interpreter) {
 
       normalizeScreenplayForProduction(
         interpretation,
-        prompt.bundle.targetDurationSeconds
+        prompt.bundle.targetDurationSeconds,
+        prompt.bundle.story
       );
 
       const screenplay = createStructuredScreenplay(
