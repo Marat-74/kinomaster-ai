@@ -1,5 +1,6 @@
 
 import { createProject } from "./engine-contracts.js";
+import { validateSemanticEvents } from "./semantic-event-contracts.js";
 
 import {
   BEAT_TYPES,
@@ -258,6 +259,20 @@ export function buildDirectorPrompt(input = {}) {
 25. Для совместных действий показывай взаимодействие
     персонажей в одном пространстве, когда это уместно.
 
+26. В storyAnalysis.semanticEvents верни отдельную запись для каждого
+    самостоятельного сюжетного события в исходном порядке.
+27. Для каждого события укажи sourceText как точный фрагмент исходной истории,
+    actor, actionConcept, patient, recipient, source, destination, instrument,
+    manner, negation, embeddedNegation, modality и temporalOrder.
+28. Не смешивай actor с recipient: говорящий/исполнитель и адресат действия
+    должны быть разными ролями, когда это следует из текста.
+29. Если роль не выражена или местоимение нельзя разрешить по контексту,
+    укажи null и добавь объяснение в unresolvedReferences. Не угадывай.
+30. Разделяй отрицание основного события и отрицание внутри просьбы,
+    обещания или другой вложенной конструкции.
+31. Отличай просьбу, приказ, обещание, намерение, попытку и почти
+    наступившее событие от завершённого действия.
+
 НЕ ПРИДУМЫВАЙ:
 - новых персонажей, которых нет в списке;
 - необоснованные изменения внешности;
@@ -294,6 +309,25 @@ export function buildDirectorPrompt(input = {}) {
       conflict: "Главный конфликт",
       turningPoints: [
         "Важные поворотные моменты"
+      ],
+      semanticEvents: [
+        {
+          id: "EVT-001",
+          sourceText: "Точный фрагмент исходной истории",
+          actor: null,
+          actionConcept: "normalized.action_concept",
+          patient: null,
+          recipient: null,
+          source: null,
+          destination: null,
+          instrument: null,
+          manner: null,
+          negation: false,
+          embeddedNegation: false,
+          modality: "completed",
+          temporalOrder: 1,
+          unresolvedReferences: []
+        }
       ],
       ending: "Чем заканчивается история"
     },
@@ -414,6 +448,17 @@ function validateInterpretation(interpretation, characterIds) {
     throw new StoryDirectorError(
       "storyAnalysis.turningPoints must be an array"
     );
+  }
+
+  if (analysis.semanticEvents !== undefined) {
+    try {
+      analysis.semanticEvents = validateSemanticEvents(analysis.semanticEvents);
+    } catch (error) {
+      throw new StoryDirectorError(
+        "storyAnalysis.semanticEvents failed contract validation",
+        { cause: error.message, contractDetails: error.details || {} }
+      );
+    }
   }
 
   if (
@@ -691,12 +736,16 @@ export function createStructuredScreenplay(input, interpretation) {
     version: STORY_DIRECTOR_VERSION,
     project,
     screenplay,
+    semanticEvents: Array.isArray(interpretation.storyAnalysis.semanticEvents)
+      ? interpretation.storyAnalysis.semanticEvents
+      : [],
 
     directorNotes: [
       "История преобразована в структурированный сценарий.",
       "Сцены содержат отдельные сюжетные события и диалоги.",
       "Идентификаторы персонажей проверены.",
       "Причинно-следственный анализ сохранён в сценарии.",
+      "Структурированные события с ролями, полярностью и модальностью сохранены в metadata анализа.",
       "Планы, ракурсы и движения камеры сохранены в beats.",
       "Для отсутствующих настроек камеры применены значения по умолчанию.",
       "Внешняя генерация изображений и видео не запускалась."
