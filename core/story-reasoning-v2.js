@@ -178,7 +178,7 @@ function inferActor(text, mentions, previousEvents, characters) {
     }
   }
 
-  if (/^(?:но\\\\s+)?тот\\\\s+/iu.test(value)) {
+  if (/^(?:но\\s+)?тот\\s+/iu.test(value)) {
     const previous = [...previousEvents].reverse().find(event => event.lastMentionedCharacterId);
     const character = previous && characters.find(item => item.id === previous.lastMentionedCharacterId);
     if (character) return { actorCharacterId: character.id, actorName: character.name, actorAmbiguous: false };
@@ -194,20 +194,20 @@ function resolveStoryReferences(text, previousEvents, characters) {
   const value = String(text || "");
   const previousText = previousEvents.map(event => event.text || "").join(" ");
   const references = [];
-  if (/\\bе[её]\\b/iu.test(value) && /корзин/iu.test(previousText)) {
+  if (/\bе[её]\b/iu.test(value) && /корзин/iu.test(previousText)) {
     references.push({ pronoun: "её", referent: "корзина", kind: "object", evidence: "Корзина названа в предыдущем контексте." });
   }
-  if (/\\bих\\b/iu.test(value) && /яблок/iu.test(previousText)) {
+  if (/\bих\b/iu.test(value) && /яблок/iu.test(previousText)) {
     references.push({ pronoun: "их", referent: "яблоки", kind: "object", evidence: "Яблоки названы в предыдущем контексте." });
   }
-  if (/сосед[а-яё]*\\s*,?\\s*(?:потому что|так как)\\s+тот/iu.test(value)) {
+  if (/сосед[а-яё]*\s*,?\s*(?:потому что|так как)\s+тот/iu.test(value)) {
     references.push({ pronoun: "тот", referent: "сосед", kind: "entity", evidence: "Местоимение относится к соседу в той же причинной конструкции." });
-  } else if (/^(?:но\\s+)?тот\\s+/iu.test(value)) {
+  } else if (/^(?:но\s+)?тот\s+/iu.test(value)) {
     const previous = [...previousEvents].reverse().find(event => event.lastMentionedCharacterId);
     const character = previous && characters.find(item => item.id === previous.lastMentionedCharacterId);
     if (character) references.push({ pronoun: "тот", referent: character.name, characterId: character.id, kind: "character", evidence: "Последний явно названный участник предыдущего события." });
   }
-  if (/угостил[ао]?\\s+его\\b/iu.test(value) && /Кузьм/iu.test(previousText + " " + value)) {
+  if (/угостил[ао]?\s+его\b/iu.test(value) && /Кузьм/iu.test(previousText + " " + value)) {
     const kuzma = characters.find(item => /кузьм/iu.test(item.name));
     if (kuzma) references.push({ pronoun: "его", referent: kuzma.name, characterId: kuzma.id, kind: "character", evidence: "Получатель угощения — Кузьма, о котором говорится в основной части признания." });
   }
