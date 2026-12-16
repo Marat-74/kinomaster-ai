@@ -35,7 +35,8 @@
         "manner": null,
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Ты — обращение к Петровичу; уплёл = съел. Без меня — обстоятельство отсутствующего участника, не источник.",
       "expectedRelationIds": [
@@ -58,7 +59,8 @@
         "manner": null,
         "negation": true,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Отрицание относится к действию трогал. Исчезновение — отдельное утверждение с невыраженным субъектом; в этой версии оценивается основная реплика.",
       "expectedRelationIds": [
@@ -81,7 +83,8 @@
         "manner": "незаметно",
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Основное событие — уход Кузьмы; придаточное задаёт временной контекст.",
       "expectedRelationIds": [
@@ -104,7 +107,8 @@
         "manner": null,
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Оценивается первое событие; присутствие гуся — отдельное сообщение без явно выраженного действия.",
       "expectedRelationIds": [
@@ -127,7 +131,8 @@
         "manner": "полностью",
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Личность адресата не определяется по предложению; нельзя подставлять Петровича или Кузьму.",
       "expectedRelationIds": [
@@ -150,7 +155,8 @@
         "manner": null,
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": true
       },
       "annotationNote": "Содержание притворства сохранено как пропозиция, а не как буквальное отсутствие события.",
       "expectedRelationIds": [
@@ -173,7 +179,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 2
+        "temporalOrder": 2,
+        "embeddedNegation": false
       },
       "annotationNote": "Хотел рассердиться — нереализованное намерение; фактически состоявшееся главное действие — рассмеялся.",
       "expectedRelationIds": [
@@ -196,7 +203,8 @@
         "manner": "потихоньку/скрытно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Лавочка — конечная точка движения, не прямой объект воздействия.",
       "expectedRelationIds": [
@@ -219,7 +227,8 @@
         "manner": null,
         "negation": false,
         "modality": "request",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Императив обращён к собеседнику; говорящий — предполагаемый получатель.",
       "expectedRelationIds": [
@@ -242,7 +251,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 2
+        "temporalOrder": 2,
+        "embeddedNegation": false
       },
       "annotationNote": "Два последовательных события; размечено второе, смысловое событие ухода.",
       "expectedRelationIds": [
@@ -265,7 +275,8 @@
         "manner": "тайно/незаметно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 2
+        "temporalOrder": 2,
+        "embeddedNegation": false
       },
       "annotationNote": "Действие кражи следует после входа с другой стороны.",
       "expectedRelationIds": [
@@ -288,7 +299,8 @@
         "manner": null,
         "negation": false,
         "modality": "belief",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": true
       },
       "annotationNote": "Разметка использует заданный контекст серии, в котором он = Кузьма; без контекста местоимение не разрешается.",
       "expectedRelationIds": [
@@ -311,7 +323,8 @@
         "manner": "чуть не / почти",
         "negation": false,
         "modality": "near_miss",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Чуть не обозначает почти наступившее, но не подтверждённое завершение события.",
       "expectedRelationIds": [
@@ -334,7 +347,8 @@
         "manner": "быстро/резко",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "За бочку — направление/место укрытия.",
       "expectedRelationIds": [
@@ -357,7 +371,8 @@
         "manner": null,
         "negation": false,
         "modality": "command",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Исполнитель — адресат приказа, но его личность и предмет не названы.",
       "expectedRelationIds": [
@@ -380,7 +395,8 @@
         "manner": "тихо/невнятно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Речь направлена себе под нос; отдельный внешний получатель не задан.",
       "expectedRelationIds": [
@@ -403,7 +419,8 @@
         "manner": "разговорное: быстро/незаметно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Со двора — исходная точка, а не объект действия.",
       "expectedRelationIds": [
@@ -426,7 +443,8 @@
         "manner": null,
         "negation": false,
         "modality": "offer",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Держи — предложение/передача адресату; предметная сущность половины не определена.",
       "expectedRelationIds": [
@@ -449,7 +467,8 @@
         "manner": "как пить дать = уверенность говорящего",
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Устойчивое выражение усиливает уверенность, не является буквальным действием пить.",
       "expectedRelationIds": [
@@ -472,7 +491,8 @@
         "manner": "с трудом",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Еле указывает на трудность выполнения, а не на отрицание.",
       "expectedRelationIds": [
