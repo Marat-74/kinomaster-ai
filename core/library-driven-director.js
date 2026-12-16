@@ -343,16 +343,7 @@ function ensureStoryAnalysis(interpretation, story, characters) {
       analysis.goals.push(goal);
     }
     const characterName = getCharacterLabel(character);
-    const escapedName = characterName.replace(/[.*+?^$()|[\]\\]/g, "\\    const characterName = getCharacterLabel(character);
     goal.goal = characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
-    goal.motivation = "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";");
-    const explicitIntent = body.match(new RegExp(
-      "(?:^|[.!?;:]\\s*)" + escapedName + "\\s+(?:хочет|хотел|хотела|собирается|собирался|собиралась|намерен|намерена|планирует|решил|решила)\\s+[^.!?]*",
-      "iu"
-    ));
-    goal.goal = explicitIntent
-      ? explicitIntent[0].trim()
-      : characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
     const explicitCause = body.match(/[^.!?]*потому что[^.!?]*/iu);
     goal.motivation = explicitCause && normalizeText(explicitCause[0]).includes(normalizeText(characterName))
       ? "В исходном сюжете указано: " + explicitCause[0].trim()

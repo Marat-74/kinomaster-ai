@@ -252,17 +252,17 @@ function orderedActionSequence(text) {
 
 function extractEmbeddedPropositions(text, mainActor, previousEvents, characters) {
   const value = String(text || "");
-  const marker = value.match(/(?:,?\\s+)что\\s+/iu);
+  const marker = value.match(/(?:,?\s+)что\s+/iu);
   if (!marker || marker.index === undefined) return [];
   const embedded = value.slice(marker.index + marker[0].length).trim();
-  const parts = embedded.split(/\\s+(?:потому что|так как)\\s+/iu).filter(Boolean);
+  const parts = embedded.split(/\s+(?:потому что|так как)\s+/iu).filter(Boolean);
   return parts.map(part => {
     const sequence = orderedActionSequence(part);
     if (!sequence.length) return null;
     const mentions = characterMentions(part, characters);
     let actorCharacterId = null;
     let actorName = null;
-    if (/\\bтот\\b/iu.test(part) && /сосед/iu.test(value)) {
+    if (/\bтот\b/iu.test(part) && /сосед/iu.test(value)) {
       actorName = "сосед";
     } else if (/покормил[аи]?|покормит|накормил[аи]?/iu.test(part)
       && /кур/iu.test(part) && /покормили|накормлены/iu.test(part)) {
@@ -274,7 +274,7 @@ function extractEmbeddedPropositions(text, mainActor, previousEvents, characters
       actorCharacterId = mainActor.actorCharacterId;
       actorName = mainActor.actorName;
     }
-    const intention = /\\b(?:сначала|потом|затем)\\b/iu.test(part)
+    const intention = /\b(?:сначала|потом|затем)\b/iu.test(part)
       && /(?:покормит|принес[её]т|сделает|пойд[её]т)/iu.test(part);
     return {
       text: part,
@@ -291,8 +291,8 @@ function extractEmbeddedPropositions(text, mainActor, previousEvents, characters
 function inferSpatialReferences(text) {
   const value = String(text || "").toLocaleLowerCase("ru-RU");
   const locations = [];
-  if (/\\b(?:во двор|во дворе|двору|двор)\\b/iu.test(value)) locations.push("двор");
-  if (/\\b(?:в сарай|в сарае|из сарая|у сарая|сарай)\\b/iu.test(value)) locations.push("сарай");
+  if (/\b(?:во двор|во дворе|двору|двор)\b/iu.test(value)) locations.push("двор");
+  if (/\b(?:в сарай|в сарае|из сарая|у сарая|сарай)\b/iu.test(value)) locations.push("сарай");
   return [...new Set(locations)];
 }
 
