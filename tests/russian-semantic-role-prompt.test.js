@@ -13,6 +13,6 @@ test("director prompt defines canonical Russian speaker and addressee roles", ()
   assert.match(prompt.system, /addressee:ИМЯ/);
   assert.match(prompt.system, /addressee:unknown/);
   assert.match(prompt.system, /грамматическим субъектом является предмет или животное/);
-  assert.match(prompt.system, /без пояснений в скобках/);
+  assert.match(prompt.system, /короткими каноническими обозначениями/);
   assert.ok(Array.isArray(prompt.responseFormat.storyAnalysis.semanticEvents));
 });
