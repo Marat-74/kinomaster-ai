@@ -103,7 +103,7 @@ async function run() {
       "Options: --limit 1..100 (default 5), --all, --delay-ms 0..60000 (default 1000),",
       "--output <path>, --dry-run, --help.",
       "A live run sends one request per case to /api/story/direct and consumes model quota."
-    ].join("\\n"));
+    ].join("\n"));
     return;
   }
 
