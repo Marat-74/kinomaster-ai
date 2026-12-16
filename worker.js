@@ -76,11 +76,15 @@ function normalizeSemanticSourceText(value) {
 }
 
 function validateSemanticSourceCoverage(story, semanticEvents) {
-  const normalizedStory = normalizeSemanticSourceText(story);
+  const sourceSentences = new Set(
+    (String(story).match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\\s|$)|[^.!?…]+$/gu) || [])
+      .map(normalizeSemanticSourceText)
+      .filter(Boolean)
+  );
   for (const event of semanticEvents) {
     const source = normalizeSemanticSourceText(event.sourceText);
-    if (!source || !normalizedStory.includes(source)) {
-      throw new Error(`Semantic event ${event.id} cites text outside the original story.`);
+    if (!source || !sourceSentences.has(source)) {
+      throw new Error(`Semantic event ${event.id} must cite a complete original sentence.`);
     }
   }
 }
