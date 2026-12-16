@@ -62,7 +62,43 @@ function makeInterpretation() {
       }],
       conflict: "Кузьма сомневается, хватит ли пирожка на двоих.",
       turningPoints: ["Кузьма замечает Петровича."],
-      ending: "Герои делят пирожок."
+      ending: "Герои делят пирожок.",
+      semanticEvents: [
+        {
+          id: "EVT-001",
+          sourceText: "Кузьма нашёл пирожок во дворе.",
+          actor: "Кузьма",
+          actionConcept: "perception.find",
+          patient: "пирожок",
+          recipient: null,
+          source: null,
+          destination: "во дворе",
+          instrument: null,
+          manner: null,
+          negation: false,
+          embeddedNegation: false,
+          modality: "completed",
+          temporalOrder: 1,
+          unresolvedReferences: []
+        },
+        {
+          id: "EVT-002",
+          sourceText: "Кузьма решил поделиться им с Петровичем.",
+          actor: "Кузьма",
+          actionConcept: "transfer.give",
+          patient: "пирожок",
+          recipient: "Петрович",
+          source: null,
+          destination: null,
+          instrument: null,
+          manner: null,
+          negation: false,
+          embeddedNegation: false,
+          modality: "intention",
+          temporalOrder: 2,
+          unresolvedReferences: []
+        }
+      ]
     },
     scenes: [
       {
@@ -164,7 +200,7 @@ test("creates a validated multi-scene screenplay", () => {
   assert.equal(result.version, STORY_DIRECTOR_VERSION);
   assert.equal(result.project.language, "ru");
   assert.equal(result.project.status, "planning");
-  assert.equal(result.screenplay.scenes.length, 2);
+  assert.equal(result.screenplay.scenes.length, 2);\n  assert.equal(result.semanticEvents.length, 2);\n  assert.equal(result.semanticEvents[1].modality, "intention");
   assert.equal(result.screenplay.scenes[1].beats[0].dialogue.length, 2);
   assert.equal(
     result.screenplay.scenes[1].beats[0].dialogue[0].characterId,
@@ -248,5 +284,15 @@ test("rejects stories exceeding the length limit", async () => {
   await assert.rejects(
     () => directStory(input, async () => makeInterpretation()),
     RangeError
+  );
+});
+
+test("rejects malformed structured semantic events", () => {
+  const interpretation = makeInterpretation();
+  delete interpretation.storyAnalysis.semanticEvents[0].recipient;
+  assert.throws(
+    () => createStructuredScreenplay(makeInput(), interpretation),
+    error => error instanceof StoryDirectorError
+      && /semanticEvents failed contract validation/.test(error.message)
   );
 });
