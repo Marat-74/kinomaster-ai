@@ -882,11 +882,18 @@ function normalizeScreenplayForProduction(interpretation, targetDurationSeconds)
 function splitAndTrackSpatialBeats(interpretation, characters) {
   if (!Array.isArray(interpretation?.scenes)) return;
   const selected = Array.isArray(characters) ? characters : [];
-  const actionVerbs = "(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)";
+  const isExplicitSubject = (text, character) => {
+    const name = String(character?.name || "").trim();
+    if (!name) return false;
+    return new RegExp("^(?:(?:и|но|тогда|затем)\\\\s+)?" + name + "\\\\s+", "iu")
+      .test(normalizeText(text));
+  };
+
   for (const scene of interpretation.scenes) {
     const baseEnvironment = isObject(scene.environment) ? scene.environment : {};
     let currentLocation = String(baseEnvironment.location || "Локация не уточнена");
     const rebuilt = [];
+
     for (const beat of scene.beats || []) {
       const sourceText = String(beat.description || beat.action || "").trim();
       if (!sourceText || (Array.isArray(beat.dialogue) && beat.dialogue.length > 0)) {
@@ -895,7 +902,7 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
         continue;
       }
 
-      const separators = new RegExp(",\\\\s*(?=" + actionVerbs + "\\\\b)|\\\\s+и\\\\s+(?=" + actionVerbs + "\\\\b)", "giu");
+      const separators = /,\\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\\b)|\\s+и\\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\\b)/giu;
       const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
       const originalActor = findMentionedCharacters(sourceText, selected)[0]
         || selected.find(character => (beat.characterIds || []).includes(character.id))
@@ -905,9 +912,9 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
 
       for (let index = 0; index < parts.length; index += 1) {
         let part = parts[index];
-        const explicit = findMentionedCharacters(part, selected);
-        const actor = explicit[0] || originalActor;
-        if (actor && !explicit.length && !/^(?:он|она|они|тот|та|они)\\b/iu.test(part)) {
+        const explicitSubject = selected.find(character => isExplicitSubject(part, character));
+        const actor = explicitSubject || originalActor;
+        if (actor && !explicitSubject && !/^(?:он|она|они|тот|та)\\b/iu.test(part)) {
           part = actor.name + " " + part;
         }
 
@@ -925,7 +932,7 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
           ...findMentionedCharacters(part, selected).map(character => character.id),
           ...(Array.isArray(beat.characterIds) ? beat.characterIds.filter(id => !selected.some(character => character.id === id)) : [])
         ])];
-        const nextBeat = {
+        rebuilt.push({
           ...beat,
           ...(parts.length > 1 ? { id: typeof beat.id === "string" ? beat.id + "-part-" + (index + 1) : undefined } : {}),
           type: parts.length > 1 ? "action" : beat.type,
@@ -936,8 +943,7 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
           dialogue: [],
           camera: parts.length > 1 ? inferCamera(part, "action") : beat.camera,
           environment: { ...baseEnvironment, location: currentLocation }
-        };
-        rebuilt.push(nextBeat);
+        });
       }
     }
     scene.beats = rebuilt.map((beat, index) => ({ ...beat, sequence: index + 1 }));
