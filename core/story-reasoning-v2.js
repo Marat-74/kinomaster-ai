@@ -307,6 +307,11 @@ function makeEvent(unit, index, characters, previousEvents) {
   const actionSequence = orderedActionSequence(unit);
   const embeddedPropositions = extractEmbeddedPropositions(unit, actor, previousEvents, characters);
   const spatialReferences = inferSpatialReferences(unit);
+  const embeddedMarker = unit.match(/(?:,?\\s+)что\\s+/iu);
+  const topLevelText = embeddedMarker && embeddedMarker.index !== undefined
+    ? unit.slice(0, embeddedMarker.index)
+    : unit;
+  const topLevelActions = orderedActionSequence(topLevelText);
 
   return {
     id: "event-" + (index + 1),
@@ -317,6 +322,8 @@ function makeEvent(unit, index, characters, previousEvents) {
     ...actor,
     actions,
     action: actionSequence[0]?.action ?? "unspecified",
+    actionSequence,
+    topLevelActions,
     targetCharacterId,
     resolvedReferences,
     actionSequence,
@@ -377,7 +384,14 @@ function buildCharacterSummaries(characters, events) {
       eventIds: relatedEvents.map((event) => event.id),
       actions: [
         ...new Set(
-          performedEvents.flatMap((event) => event.actions)
+          performedEvents.flatMap((event) => [
+            ...(Array.isArray(event.topLevelActions)
+              ? event.topLevelActions.map(item => item.action)
+              : event.actions),
+            ...event.embeddedPropositions
+              .filter(proposition => proposition.actorCharacterId === character.id)
+              .flatMap(proposition => proposition.actions || [])
+          ])
         )
       ],
       emotions: [
