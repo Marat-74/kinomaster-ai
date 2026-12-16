@@ -41,6 +41,6 @@ test("does not match a trigger as a substring inside another word", () => {
 });
 
 test("provides reusable action concepts and a stable version", () => {
-  assert.equal(RUSSIAN_SEMANTIC_RELATIONS_VERSION, "0.1.0");
+  assert.equal(RUSSIAN_SEMANTIC_RELATIONS_VERSION, "0.2.0");
   assert.ok(getRussianActionConcepts().length >= 10);
 });
