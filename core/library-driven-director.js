@@ -877,7 +877,7 @@ function repairContradictorySceneSummaries(interpretation) {
       /(?:отдал|отдала|передал|передала|принес|принесла|выполнил|выполнила)/iu.test(text)
     ) || beatTexts[0];
     scene.title = titleSource
-      .replace(/^(?:тогда|затем|после этого)\\s+/iu, "")
+      .replace(/^(?:тогда|затем|после этого)\s+/iu, "")
       .replace(/[.!?…]+$/u, "")
       .slice(0, 80)
       .trim() || "Сцена";
