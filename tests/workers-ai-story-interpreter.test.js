@@ -184,7 +184,7 @@ test("builds a strict JSON schema for semantic event roles and modality", async 
     responseFormat: { storyAnalysis: { semanticEvents: [event] } }
   });
 
-  const eventSchema = schema.schema.properties.storyAnalysis.properties.semanticEvents.items;
+  const eventSchema = schema.properties.storyAnalysis.properties.semanticEvents.items;
   assert.deepEqual(eventSchema.properties.actor.type, ["string", "null"]);
   assert.match(eventSchema.properties.actionConcept.pattern, /a-z0-9_/);
   assert.ok(eventSchema.properties.modality.enum.includes("request"));
