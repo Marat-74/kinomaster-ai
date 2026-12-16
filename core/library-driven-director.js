@@ -813,10 +813,10 @@ function repairScreenplaySemantics(interpretation, story, characters) {
 function inferGroundedLocation(text, fallback = "Локация не указана") {
   const value = String(text || "");
   const candidates = [
-    { pattern: /(?:^|[\\s,;])(?:во двор|во дворе|на дворе)(?=[\\s,;.!?]|$)/iu, location: "Во дворе" },
-    { pattern: /(?:^|[\\s,;])(?:в сарай|в сарае)(?=[\\s,;.!?]|$)/iu, location: "В сарае" },
-    { pattern: /(?:^|[\\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\\s,;.!?]|$)/iu, location: "На кухне" },
-    { pattern: /(?:^|[\\s,;])(?:в дом|дома|в доме)(?=[\\s,;.!?]|$)/iu, location: "В доме" }
+    { pattern: /(?:^|[\s,;])(?:во двор|во дворе|на дворе)(?=[\s,;.!?]|$)/iu, location: "Во дворе" },
+    { pattern: /(?:^|[\s,;])(?:в сарай|в сарае)(?=[\s,;.!?]|$)/iu, location: "В сарае" },
+    { pattern: /(?:^|[\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\s,;.!?]|$)/iu, location: "На кухне" },
+    { pattern: /(?:^|[\s,;])(?:в дом|дома|в доме)(?=[\s,;.!?]|$)/iu, location: "В доме" }
   ];
   const matches = candidates
     .map(candidate => ({ ...candidate, index: value.search(candidate.pattern) }))
@@ -843,7 +843,7 @@ function sanitizeEnvironment(value, sourceText, fallbackLocation) {
           : /туман|дымк/iu.test(text) ? "Туманно"
             : "Не указано";
   const isGroundedDetail = item => {
-    const words = normalizeText(item).split(/\\s+/u).filter(word => word.length >= 4);
+    const words = normalizeText(item).split(/\s+/u).filter(word => word.length >= 4);
     return words.some(word => normalizedSource.includes(word));
   };
   const visualDetails = Array.isArray(source.visualDetails)
