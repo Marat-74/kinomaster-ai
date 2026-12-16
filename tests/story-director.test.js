@@ -83,7 +83,7 @@ function makeInterpretation() {
         },
         {
           id: "EVT-002",
-          sourceText: "Кузьма решил поделиться им с Петровичем.",
+          sourceText: "решил поделиться им с Петровичем",
           actor: "Кузьма",
           actionConcept: "transfer.give",
           patient: "пирожок",
