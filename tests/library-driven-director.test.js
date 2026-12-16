@@ -1132,3 +1132,35 @@ test("repairs malformed environment objects and strips punctuation from screenpl
     }
   }
 });
+
+
+test("replaces a scene summary that says refusal when its beats show task completion", async () => {
+  const input = makeInput();
+  input.story = "Кузьма побежал в сарай, взял корзину и отдал её Петровичу.";
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes = [{
+    title: "Кузьма не хочет выполнять просьбу Петровича",
+    description: "Кузьма не хочет выполнять просьбу Петровича.",
+    characterIds: [petrovich.id, kuzma.id],
+    durationSeconds: 30,
+    environment: { location: "Во дворе" },
+    beats: [{
+      type: "action",
+      description: input.story,
+      action: input.story,
+      characterIds: [petrovich.id, kuzma.id],
+      durationSeconds: 30,
+      emotion: "neutral",
+      dialogue: []
+    }],
+    continuity: []
+  }];
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  const scene = result.screenplay.scenes[0];
+  assert.equal(scene.description, input.story);
+  assert.doesNotMatch(scene.description, /не хочет/u);
+  assert.doesNotMatch(scene.title, /не хочет/u);
+  assert.match(scene.title, /отдал/u);
+});
