@@ -1168,7 +1168,6 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
         events: analysis.events.map(event => ({
           id: event.id,
           sequence: event.sequence,
-          sourceText: event.sourceText,
           negated: event.negated,
           embeddedNegation: event.embeddedNegation,
           modality: event.modality,
