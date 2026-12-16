@@ -186,11 +186,12 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex) {
     }
   }
 
+  const shotEnvironment = beat.environment ?? scene.environment ?? {};
   const visualPrompt = [
     `Описание сцены: ${scene.description}`,
     `Действие кадра: ${description}`,
     `Персонажи: ${characterIds.join(", ") || "не указаны"}`,
-    `Окружение: ${JSON.stringify(scene.environment ?? {})}`,
+    `Окружение: ${JSON.stringify(shotEnvironment)}`,
     "Сохранять утверждённый внешний вид персонажей и непрерывность сцены.",
     "Не добавлять события, которых нет в сценарии."
   ].join("\n");
@@ -200,6 +201,7 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex) {
     sequence,
     characterIds: [...characterIds],
     shotDescription: description,
+    environment: structuredClone(shotEnvironment),
     camera: normalizeCamera(beat.camera),
     durationSeconds,
     visualPrompt,

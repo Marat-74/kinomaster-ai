@@ -1032,3 +1032,40 @@ test("does not preserve unsupported model-invented goals or motives", async () =
   assert.match(kuzmaGoal.goal, /не сформулирована в исходном сюжете/u);
   assert.match(kuzmaGoal.motivation, /не указана в исходном сюжете/u);
 });
+
+
+test("splits a multi-action trip into ordered beats with per-beat locations", async () => {
+  const input = makeInput();
+  input.story = "Кузьма побежал в сарай, взял корзину и отдал её Петровичу.";
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes = [{
+    title: "Корзина",
+    description: input.story,
+    characterIds: [petrovich.id, kuzma.id],
+    durationSeconds: 30,
+    environment: { location: "Во дворе", timeOfDay: "День", atmosphere: "Комическая" },
+    beats: [{
+      id: "compound-basket-action",
+      type: "action",
+      description: input.story,
+      action: input.story,
+      characterIds: [petrovich.id, kuzma.id],
+      durationSeconds: 30,
+      emotion: "neutral",
+      dialogue: []
+    }],
+    continuity: []
+  }];
+  const result = await directLibraryStory(input, async () => interpretation);
+  const beats = result.screenplay.scenes.flatMap(scene => scene.beats);
+  assert.equal(beats.length, 3);
+  assert.match(beats[0].description, /побежал в сарай/u);
+  assert.match(beats[1].description, /взял корзину/u);
+  assert.match(beats[2].description, /отдал её Петровичу/u);
+  assert.equal(beats[0].environment.location, "В сарае");
+  assert.equal(beats[1].environment.location, "В сарае");
+  assert.equal(beats[2].environment.location, "Место передачи не уточнено");
+  assert.ok(beats[2].characterIds.includes(petrovich.id));
+  assert.ok(beats[2].characterIds.includes(kuzma.id));
+});

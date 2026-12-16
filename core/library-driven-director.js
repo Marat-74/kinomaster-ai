@@ -686,7 +686,10 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       }
       if (actor) {
         lastActorId = actor.id;
-        const participantIds = [actor.id];
+        const participantIds = [...new Set([
+          actor.id,
+          ...findMentionedCharacters(text, selected).map(character => character.id)
+        ])];
         for (const line of beat.dialogue || []) {
           const speaker = selected.find(character => character.id === line.characterId);
           if (speaker && !participantIds.includes(speaker.id)) participantIds.push(speaker.id);
@@ -874,6 +877,71 @@ function normalizeScreenplayForProduction(interpretation, targetDurationSeconds)
       beatAllocated = round(beatAllocated + beat.durationSeconds);
     });
   });
+}
+
+function splitAndTrackSpatialBeats(interpretation, characters) {
+  if (!Array.isArray(interpretation?.scenes)) return;
+  const selected = Array.isArray(characters) ? characters : [];
+  const actionVerbs = "(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)";
+  for (const scene of interpretation.scenes) {
+    const baseEnvironment = isObject(scene.environment) ? scene.environment : {};
+    let currentLocation = String(baseEnvironment.location || "Локация не уточнена");
+    const rebuilt = [];
+    for (const beat of scene.beats || []) {
+      const sourceText = String(beat.description || beat.action || "").trim();
+      if (!sourceText || (Array.isArray(beat.dialogue) && beat.dialogue.length > 0)) {
+        beat.environment = { ...baseEnvironment, location: currentLocation };
+        rebuilt.push(beat);
+        continue;
+      }
+
+      const separators = new RegExp(",\\\\s*(?=" + actionVerbs + "\\\\b)|\\\\s+и\\\\s+(?=" + actionVerbs + "\\\\b)", "giu");
+      const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
+      const originalActor = findMentionedCharacters(sourceText, selected)[0]
+        || selected.find(character => (beat.characterIds || []).includes(character.id))
+        || null;
+      const duration = Number(beat.durationSeconds);
+      const partDuration = Number.isFinite(duration) && duration > 0 ? duration / parts.length : undefined;
+
+      for (let index = 0; index < parts.length; index += 1) {
+        let part = parts[index];
+        const explicit = findMentionedCharacters(part, selected);
+        const actor = explicit[0] || originalActor;
+        if (actor && !explicit.length && !/^(?:он|она|они|тот|та|они)\\b/iu.test(part)) {
+          part = actor.name + " " + part;
+        }
+
+        if (/\\b(?:в сарай|в сарае|у сарая)\\b/iu.test(part)) {
+          currentLocation = "В сарае";
+        } else if (/\\b(?:во двор|во дворе|на дворе)\\b/iu.test(part)) {
+          currentLocation = "Во дворе";
+        } else if (index > 0 && /\\b(?:отдал|отдала|передал|передала|вручил|вручила)\\b/iu.test(part)
+          && findMentionedCharacters(part, selected).some(character => character.id !== actor?.id)) {
+          currentLocation = "Место передачи не уточнено";
+        }
+
+        const participants = [...new Set([
+          ...(actor ? [actor.id] : []),
+          ...findMentionedCharacters(part, selected).map(character => character.id),
+          ...(Array.isArray(beat.characterIds) ? beat.characterIds.filter(id => !selected.some(character => character.id === id)) : [])
+        ])];
+        const nextBeat = {
+          ...beat,
+          ...(parts.length > 1 ? { id: typeof beat.id === "string" ? beat.id + "-part-" + (index + 1) : undefined } : {}),
+          type: parts.length > 1 ? "action" : beat.type,
+          description: part,
+          action: part,
+          characterIds: participants.length ? participants : (beat.characterIds || []),
+          durationSeconds: partDuration ?? beat.durationSeconds,
+          dialogue: [],
+          camera: parts.length > 1 ? inferCamera(part, "action") : beat.camera,
+          environment: { ...baseEnvironment, location: currentLocation }
+        };
+        rebuilt.push(nextBeat);
+      }
+    }
+    scene.beats = rebuilt.map((beat, index) => ({ ...beat, sequence: index + 1 }));
+  }
 }
 
 function ensureFallbackScenes(interpretation, story, characters, targetDurationSeconds) {
@@ -1295,6 +1363,7 @@ export async function directLibraryStory(input = {}, interpreter) {
         selectedCharacters,
         prompt.bundle.targetDurationSeconds
       );
+      splitAndTrackSpatialBeats(interpretation, selectedCharacters);
       ensureObjectContinuity(interpretation, prompt.bundle.story);
 
       if (prompt.crossLanguageSourceEvents.length) {
@@ -1392,6 +1461,7 @@ export async function directLibraryStory(input = {}, interpreter) {
       prompt.bundle.targetDurationSeconds
     );
     repairScreenplaySemantics(fallbackInterpretation, prompt.bundle.story, selectedCharacters);
+    splitAndTrackSpatialBeats(fallbackInterpretation, selectedCharacters);
     ensureObjectContinuity(fallbackInterpretation, prompt.bundle.story);
     const remainingGaps = findStoryCoverageGaps(prompt.bundle.story, fallbackInterpretation);
 

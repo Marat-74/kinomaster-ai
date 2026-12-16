@@ -232,3 +232,16 @@ test("does not claim to generate media", () => {
     )
   );
 });
+
+
+test("uses a beat-specific environment in the production shot", () => {
+  const input = makeInput();
+  input.screenplay.scenes[0].beats[0].environment = {
+    location: "В сарае",
+    timeOfDay: "день"
+  };
+  const result = planScreenplayProduction(input);
+  const shot = result.scenes[0].shots[0];
+  assert.deepEqual(shot.environment, { location: "В сарае", timeOfDay: "день" });
+  assert.match(shot.visualPrompt, /"location":"В сарае"/u);
+});
