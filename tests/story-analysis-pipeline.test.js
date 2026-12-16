@@ -116,6 +116,34 @@ test("includes semantic analysis in the director input", () => {
   assert.ok(user.characterContext.characters.length === 2);
 });
 
+test("does not duplicate the semantic analysis JSON in the system prompt", () => {
+  const prompt = buildStoryAnalysisPipelinePrompt(makeInput());
+  const user = JSON.parse(prompt.user);
+
+  assert.equal(user.semanticAnalysis.events.length, 5);
+  assert.match(prompt.system, /передан в поле semanticAnalysis/i);
+  assert.doesNotMatch(prompt.system, /"eventCount"\s*:/);
+});
+
+test("keeps reference assets out of the model payload while retaining them for production", () => {
+  const input = makeInput();
+  input.characters[0].additionalReferences = [
+    { url: "https://private.example/petrovich.jpg", label: "portrait" }
+  ];
+  input.characters[0].referenceAssets = [
+    { assetUrl: "https://private.example/petrovich.bin" }
+  ];
+
+  const prompt = buildStoryAnalysisPipelinePrompt(input);
+  const user = JSON.parse(prompt.user);
+
+  assert.match(prompt.user, /густыми усами/);
+  assert.doesNotMatch(prompt.user, /private\.example|petrovich\.bin/);
+  assert.equal(prompt.bundle.characterContext.characters[0].additionalReferences.length, 1);
+  assert.equal(prompt.bundle.characterContext.characters[0].referenceAssets.length, 1);
+  assert.equal(user.semanticAnalysis.events.length, 5);
+});
+
 test("preserves the original story and selected characters", () => {
   const input = makeInput();
   const prompt = buildStoryAnalysisPipelinePrompt(input);
@@ -201,6 +229,6 @@ test("passes embedded-negation scope from the local analyzer to the model", asyn
   assert.equal(event.embeddedNegation, true);
   assert.equal(event.modality, "request");
   assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
-  assert.ok(user.semanticRelationRegistry.some(item => item.id === "speech.request"));
-  assert.ok(user.semanticRelationRegistry.some(item => item.id === "transfer.give"));
+  assert.equal(user.semanticRelationRegistry, undefined);
+  assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
 });
