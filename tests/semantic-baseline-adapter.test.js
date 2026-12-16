@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { evaluateSemanticEvents } from "../core/semantic-benchmark-evaluator.js";
 import { buildLocalSemanticBaselineEvents } from "../core/semantic-baseline-adapter.js";
@@ -40,4 +42,16 @@ test("builds a measurable 100-case local heuristic baseline without claiming mod
     modalityAccuracy: report.fieldMetrics.modality.accuracy,
     fieldMetrics: report.fieldMetrics
   }));
+});
+
+test("local baseline CLI prints a labeled 100-case report", () => {
+  const scriptPath = fileURLToPath(new URL("../scripts/evaluate-local-semantic-baseline.js", import.meta.url));
+  const result = spawnSync(process.execPath, [scriptPath], { encoding: "utf8" });
+
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.baseline, "local_heuristic_not_model_accuracy");
+  assert.equal(report.caseCount, 100);
+  assert.equal(report.eventMatching.eventRecall, 1);
+  assert.equal(report.fieldMetrics.actor.nonNullAccuracy, 0);
 });
