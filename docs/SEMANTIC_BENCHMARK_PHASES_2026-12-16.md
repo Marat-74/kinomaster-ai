@@ -82,6 +82,8 @@ The preliminary local semantic analysis now passes `embeddedNegation` to the dir
 
 Added protected `POST /api/story/semantic`. Unlike `/api/story/direct`, it does not require character profiles, generate a screenplay, or run production planning. It sends only the source text, optional context, and canonical semantic relation registry to the configured interpreter, then validates the returned event contract and requires each `sourceText` to match a complete original sentence in the submitted story (not merely a substring).
 
+The generated JSON Schema constrains the semantic event array to 1–200 items, requires positive integer temporal order, constrains unresolved-reference entries to non-empty strings, and applies the controlled modality enum and normalized action-ID pattern. The runtime contract remains the final validator.
+
 The model benchmark runner now uses this semantic-only endpoint. This isolates Russian semantic understanding from screenplay quality and character-library validation. The route is protected by the same `X-KinoMaster-Key` access control as other protected KinoMaster API routes.
 
 The gold fixtures were also cleaned up: unresolved pronouns without supplied context remain null, role values no longer contain editorial parentheses or slash-separated alternatives, and nested proposition values use a consistent `содержание:` prefix. The integrity test rejects future annotation commentary inside role values.
