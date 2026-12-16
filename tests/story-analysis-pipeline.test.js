@@ -181,3 +181,23 @@ test("does not start external generation", () => {
   assert.ok(prompt.responseFormat);
   assert.equal(prompt.bundle.story.length > 0, true);
 });
+
+test("passes embedded-negation scope from the local analyzer to the model", async () => {
+  const input = makeInput();
+  input.story = "Петрович попросил Кузьму не шуметь.";
+  let receivedPrompt;
+
+  await assert.rejects(
+    () => directStoryWithSemanticAnalysis(input, async prompt => {
+      receivedPrompt = prompt;
+      throw new Error("Intentional test stop");
+    }),
+    StoryAnalysisPipelineError
+  );
+
+  const user = JSON.parse(receivedPrompt.user);
+  const event = user.sourceSemanticAnalysis.events[0];
+  assert.equal(event.negated, false);
+  assert.equal(event.embeddedNegation, true);
+  assert.equal(event.modality, "request");
+});
