@@ -29,7 +29,7 @@
       "gold": {
         "actor": "Петрович",
         "actionConcept": "speech.say",
-        "patient": "содержание: он сегодня останется дома; референт он не разрешён",
+        "patient": "содержание: он сегодня останется дома",
         "recipient": "Кузьма",
         "source": null,
         "destination": null,
@@ -259,7 +259,7 @@
       "gold": {
         "actor": "Петрович",
         "actionConcept": "speech.say",
-        "patient": "утверждение: корзина пуста",
+        "patient": "содержание: корзина пуста",
         "recipient": null,
         "source": null,
         "destination": null,
@@ -284,7 +284,7 @@
         "patient": "гусь",
         "recipient": null,
         "source": null,
-        "destination": "к Петровичу (направление предполагается контекстом)",
+        "destination": "к Петровичу",
         "instrument": null,
         "manner": null,
         "negation": false,
@@ -393,7 +393,7 @@
       "gold": {
         "actor": "Кузьма",
         "actionConcept": "perception.notice",
-        "patient": "событие возвращения Петровича",
+        "patient": "возвращение Петровича",
         "recipient": null,
         "source": null,
         "destination": null,
@@ -415,7 +415,7 @@
       "gold": {
         "actor": "Петрович",
         "actionConcept": "perception.see",
-        "patient": "гусь (событие: спрятался за сараем)",
+        "patient": "содержание: гусь спрятался за сараем",
         "recipient": null,
         "source": null,
         "destination": null,
@@ -437,7 +437,7 @@
       "gold": {
         "actor": "Кузьма",
         "actionConcept": "speech.request",
-        "patient": "содержание просьбы: подождать у калитки",
+        "patient": "содержание: подождать у калитки",
         "recipient": "Петрович",
         "source": null,
         "destination": "у калитки",
@@ -461,7 +461,7 @@
       "gold": {
         "actor": "Петрович",
         "actionConcept": "speech.promise",
-        "patient": "содержание обещания: больше не сердиться",
+        "patient": "содержание: больше не сердиться",
         "recipient": "Кузьма",
         "source": null,
         "destination": null,
