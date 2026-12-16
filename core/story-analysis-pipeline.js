@@ -55,11 +55,9 @@ function buildSemanticAnalysis(bundle) {
   }
 }
 
-function buildAnalysisInstructions(analysis) {
+function buildAnalysisInstructions() {
   return [
-    "РЕЗУЛЬТАТ ПРЕДВАРИТЕЛЬНОГО СМЫСЛОВОГО АНАЛИЗА:",
-    JSON.stringify(analysis, null, 2),
-    "",
+    "РЕЗУЛЬТАТ ПРЕДВАРИТЕЛЬНОГО СМЫСЛОВОГО АНАЛИЗА ПЕРЕДАН В ПОЛЕ semanticAnalysis:",
     "ОБЯЗАТЕЛЬНО УЧТИ ЭТИ ПРАВИЛА:",
     "1. Предварительный анализ является подсказкой, а не безусловной истиной.",
     "2. Сверяй каждое событие с исходным текстом истории.",
@@ -113,7 +111,7 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
       buildAnalysisInstructions(semanticAnalysis)
     ].join("\n"),
     user: JSON.stringify({
-      ...directorPrompt.bundle,
+      ...JSON.parse(directorPrompt.user),
       semanticAnalysis
     }, null, 2),
     responseFormat: directorPrompt.responseFormat,
