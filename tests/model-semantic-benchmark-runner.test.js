@@ -32,3 +32,14 @@ test("model benchmark help explains that live runs consume model quota", () => {
   assert.match(result.stdout, /consumes model quota/);
   assert.match(result.stdout, /--all/);
 });
+
+test("model benchmark dry-run supports offset batches", () => {
+  const result = spawnSync(process.execPath, [scriptPath, "--dry-run", "--offset", "2", "--limit", "3"], {
+    encoding: "utf8"
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.selectedCases.map(item => item.id), ["RU-003", "RU-004", "RU-005"]);
+  assert.equal(report.requestCount, 3);
+});
