@@ -82,9 +82,9 @@ The preliminary local semantic analysis now passes `embeddedNegation` to the dir
 
 The evaluator now exposes `evaluateSemanticEvents(goldCases, semanticEvents)`. It aligns model events to gold cases by normalized exact source sentence. If multiple events share a sentence, a unique action-concept match can disambiguate them; otherwise the case remains explicitly ambiguous rather than guessed.
 
-The result reports both field-level accuracy and event-level precision/recall, plus unmatched gold cases and extra model events. This prevents a model from appearing accurate merely by omitting difficult events.
+The result reports field-level accuracy and event-level precision/recall, including strict `eventPrecision` and annotation-aware `annotatedEventPrecision`, plus unmatched gold cases and extra model events. This prevents a model from appearing accurate merely by omitting difficult events.
 
-A CLI runner is available: `npm run evaluate:semantic-benchmark -- model-events.json`. The input may be either a raw event array or an API response object containing `semanticEvents`. The runner validates the events, loads all 100 gold cases, prints the full report, and exits non-zero if any gold case is unmatched or any field mismatch remains.
+A CLI runner is available: `npm run evaluate:semantic-benchmark -- model-events.json`. The input may be either a raw event array or an API response object containing `semanticEvents`. If the object also contains `requestResults`, the evaluator scores only the case IDs included in that run, so five-case batches are not incorrectly scored against all 100 examples. The runner validates the events, loads the applicable gold cases, prints the full report, and exits non-zero if any requested gold case is unmatched or any field mismatch remains.
 
 The evaluator reports two precision values:
 
