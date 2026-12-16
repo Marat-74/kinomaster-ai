@@ -667,8 +667,7 @@ test("splits Russian story sentences and clauses into independent coverage event
     "Петрович смотрит ему вслед и недоумённо качает головой."
   ].join(" ");
   const prompt = buildLibraryDrivenDirectorPrompt(input);
-  const payload = JSON.parse(prompt.user);
-  const events = payload.sourceEventChecklist.map(event => event.text);
+  const events = prompt.sourceSemanticAnalysis.events.map(event => event.text);
 
   assert.ok(events.some(event => /второй пирожок/.test(event)));
   assert.ok(events.some(event => /сердито поворачивается/.test(event)));
