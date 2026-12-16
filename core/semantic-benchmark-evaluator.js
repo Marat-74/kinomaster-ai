@@ -1,15 +1,6 @@
 const SCALAR_FIELDS = [
-  "actor",
-  "actionConcept",
-  "patient",
-  "recipient",
-  "source",
-  "destination",
-  "instrument",
-  "manner",
-  "negation",
-  "modality",
-  "temporalOrder"
+  "actor", "actionConcept", "patient", "recipient", "source", "destination",
+  "instrument", "manner", "negation", "modality", "temporalOrder"
 ];
 
 function normalize(value) {
@@ -17,12 +8,8 @@ function normalize(value) {
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
     throw new TypeError("Semantic benchmark values must be scalar strings, numbers, booleans, or null.");
   }
-  return String(value)
-    .normalize("NFC")
-    .toLocaleLowerCase("ru")
-    .replace(/ё/gu, "е")
-    .replace(/\\s+/gu, " ")
-    .trim();
+  return String(value).normalize("NFC").toLocaleLowerCase("ru")
+    .replace(/ё/gu, "е").replace(/\s+/gu, " ").trim();
 }
 
 function emptyFieldStats() {
@@ -30,16 +17,13 @@ function emptyFieldStats() {
 }
 
 function finishStats(stats) {
-  return {
-    ...stats,
-    accuracy: stats.total === 0 ? 0 : Number((stats.correct / stats.total).toFixed(4))
-  };
+  return { ...stats, accuracy: stats.total === 0 ? 0 : Number((stats.correct / stats.total).toFixed(4)) };
 }
 
 /**
- * Evaluates structured semantic annotations without pretending that legacy
- * free-text labels are machine-comparable. A null gold value means that the
- * annotation intentionally leaves the field unresolved or ambiguous.
+ * Evaluates structured semantic annotations. A null gold value explicitly
+ * means unresolved/ambiguous. Missing prediction fields are always failures.
+ * Legacy free-text gold labels are skipped, never assigned fake accuracy.
  */
 export function evaluateSemanticCases(cases) {
   if (!Array.isArray(cases)) throw new TypeError("cases must be an array.");
@@ -55,15 +39,15 @@ export function evaluateSemanticCases(cases) {
     const category = String(item?.category ?? "uncategorized");
     const gold = item?.gold;
     const predicted = item?.predicted;
-
     const missingFields = SCALAR_FIELDS.filter(field =>
       !gold || !Object.prototype.hasOwnProperty.call(gold, field)
     );
+
     if (missingFields.length) {
       annotationErrors.push({ id, code: "structured_gold_fields_missing", fields: missingFields });
       continue;
     }
-    if (!predicted || typeof predicted !== "object") {
+    if (!predicted || typeof predicted !== "object" || Array.isArray(predicted)) {
       annotationErrors.push({ id, code: "prediction_missing" });
       continue;
     }
@@ -75,13 +59,12 @@ export function evaluateSemanticCases(cases) {
 
     const caseFailures = [];
     for (const field of SCALAR_FIELDS) {
+      const hasPrediction = Object.prototype.hasOwnProperty.call(predicted, field);
       let expected;
       let actual;
       try {
         expected = normalize(gold[field]);
-        actual = normalize(
-          Object.prototype.hasOwnProperty.call(predicted, field) ? predicted[field] : null
-        );
+        actual = hasPrediction ? normalize(predicted[field]) : Symbol("missing");
       } catch (error) {
         annotationErrors.push({ id, code: "invalid_scalar_value", field, message: error.message });
         continue;
@@ -96,7 +79,7 @@ export function evaluateSemanticCases(cases) {
         caseFailures.push({
           field,
           expected: gold[field],
-          actual: Object.prototype.hasOwnProperty.call(predicted, field) ? predicted[field] : null
+          actual: hasPrediction ? predicted[field] : "[missing]"
         });
       }
     }
