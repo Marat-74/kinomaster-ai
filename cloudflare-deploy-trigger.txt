@@ -2,7 +2,7 @@ Cloudflare Workers deployment trigger
 Branch: preview-secret-check
 Purpose: Trigger a fresh Preview build for the preview-secret-check branch only.
 Production: Do not deploy or modify.
-Requested fresh Preview build after verified Russian semantic actor fixes, malformed environment cleanup, source-grounded location/time/weather fields, title cleanup, and stable actor ownership across split action beats: 2026-12-16.
-Tested code commit: 0cfb1ff23fea58b748c7c6adb1fbeac096fb87a1.
-Full test suite: 274 passed, 0 failed.
+Requested fresh Preview build after verified scene summary contradiction repair, source-grounded environment fields, and stable actor attribution across split action beats: 2026-12-16.
+Tested code commit: fe1d2a562a38a1ac074f2e55e542538c0be283b6.
+Full test suite: 275 passed, 0 failed.
 Branch: preview-secret-check only.
