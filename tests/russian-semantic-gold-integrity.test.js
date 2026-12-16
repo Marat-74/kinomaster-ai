@@ -36,6 +36,13 @@ test("all 100 Russian gold annotations have canonical, internally consistent sem
     assert.equal(typeof item.gold.embeddedNegation, "boolean", `${item.id}: embeddedNegation must be boolean`);
     assert.ok(Number.isInteger(item.gold.temporalOrder) && item.gold.temporalOrder > 0, `${item.id}: invalid temporalOrder`);
 
+    for (const role of ["actor", "patient", "recipient", "source", "destination", "instrument", "manner"]) {
+      const value = item.gold[role];
+      if (typeof value === "string") {
+        assert.doesNotMatch(value, /[()\\/;]/u, `${item.id}: ${role} must not contain annotation commentary or alternative labels`);
+      }
+    }
+
     if (item.relationCoverage === "mapped") {
       assert.ok(item.expectedRelationIds.length > 0, `${item.id}: mapped case must declare a relation ID`);
       assert.equal(item.gold.actionConcept, item.expectedRelationIds[0], `${item.id}: mapped action must use canonical relation ID`);
