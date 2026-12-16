@@ -21,6 +21,7 @@ const completeGold = {
   instrument: null,
   manner: null,
   negation: false,
+  embeddedNegation: false,
   modality: "asserted",
   temporalOrder: "1"
 };
@@ -302,6 +303,7 @@ test("scores model semantic events against gold cases through exact source-text 
     instrument: null,
     manner: null,
     negation: false,
+    embeddedNegation: false,
     modality: "completed",
     temporalOrder: 1
   };
@@ -355,4 +357,20 @@ test("does not fuzzy-guess unmatched or duplicate source events", () => {
   ]);
   assert.equal(duplicate.matching.ambiguousCases, 1);
   assert.equal(duplicate.cases[0].predicted, null);
+});
+
+test("scores main-event and embedded negation independently", () => {
+  const result = evaluateSemanticCases([{
+    id: "T-EMBEDDED-NEGATION",
+    category: "scope",
+    gold: { ...completeGold, negation: false, embeddedNegation: true },
+    predicted: { ...completeGold, negation: false, embeddedNegation: false }
+  }]);
+
+  assert.equal(result.fieldMetrics.negation.accuracy, 1);
+  assert.equal(result.fieldMetrics.embeddedNegation.accuracy, 0);
+  assert.deepEqual(
+    result.failures[0].mismatches.map(item => item.field),
+    ["embeddedNegation"]
+  );
 });
