@@ -108,7 +108,7 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
     system: [
       directorPrompt.system,
       "",
-      buildAnalysisInstructions(semanticAnalysis)
+      buildAnalysisInstructions()
     ].join("\n"),
     user: JSON.stringify({
       ...JSON.parse(directorPrompt.user),
@@ -153,9 +153,7 @@ export async function directStoryWithSemanticAnalysis(
           system: [
             directorPrompt.system,
             "",
-            buildAnalysisInstructions(
-              pipelinePrompt.semanticAnalysis
-            )
+            buildAnalysisInstructions()
           ].join("\n"),
 
           user: JSON.stringify({
