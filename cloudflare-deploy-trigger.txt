@@ -8,3 +8,5 @@ Full test suite: 275 passed, 0 failed.
 Story Reasoning V2: 12 passed, 0 failed.
 Library Director Interpreter Integration: 8 passed, 0 failed.
 Branch: preview-secret-check only.
+
+Fresh Preview rebuild requested after duplicate actionSequence property cleanup. Code commit: 20b95d91d896984399176a75736cd8e778a53deb. Branch: preview-secret-check only. Production: do not deploy or modify.
