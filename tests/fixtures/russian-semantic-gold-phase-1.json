@@ -40,7 +40,8 @@
       "annotationNote": "Ты — обращение к Петровичу; уплёл = съел. Без меня — обстоятельство отсутствующего участника, не источник.",
       "expectedRelationIds": [
         "consumption.eat"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-002",
@@ -60,7 +61,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Отрицание относится к действию трогал. Исчезновение — отдельное утверждение с невыраженным субъектом; в этой версии оценивается основная реплика.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-003",
@@ -82,7 +84,8 @@
       "annotationNote": "Основное событие — уход Кузьмы; придаточное задаёт временной контекст.",
       "expectedRelationIds": [
         "movement.depart"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-004",
@@ -102,7 +105,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Оценивается первое событие; присутствие гуся — отдельное сообщение без явно выраженного действия.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-005",
@@ -124,7 +128,8 @@
       "annotationNote": "Личность адресата не определяется по предложению; нельзя подставлять Петровича или Кузьму.",
       "expectedRelationIds": [
         "consumption.eat"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-006",
@@ -144,7 +149,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Содержание притворства сохранено как пропозиция, а не как буквальное отсутствие события.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-007",
@@ -164,7 +170,8 @@
         "temporalOrder": 2
       },
       "annotationNote": "Хотел рассердиться — нереализованное намерение; фактически состоявшееся главное действие — рассмеялся.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-008",
@@ -186,7 +193,8 @@
       "annotationNote": "Лавочка — конечная точка движения, не прямой объект воздействия.",
       "expectedRelationIds": [
         "movement.approach"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-009",
@@ -208,7 +216,8 @@
       "annotationNote": "Императив обращён к собеседнику; говорящий — предполагаемый получатель.",
       "expectedRelationIds": [
         "transfer.give"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-010",
@@ -230,7 +239,8 @@
       "annotationNote": "Два последовательных события; размечено второе, смысловое событие ухода.",
       "expectedRelationIds": [
         "movement.depart"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-011",
@@ -252,7 +262,8 @@
       "annotationNote": "Действие кражи следует после входа с другой стороны.",
       "expectedRelationIds": [
         "transfer.take"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-012",
@@ -272,7 +283,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Разметка использует заданный контекст серии, в котором он = Кузьма; без контекста местоимение не разрешается.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-013",
@@ -292,7 +304,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Чуть не обозначает почти наступившее, но не подтверждённое завершение события.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-014",
@@ -312,7 +325,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "За бочку — направление/место укрытия.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-015",
@@ -332,7 +346,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Исполнитель — адресат приказа, но его личность и предмет не названы.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-016",
@@ -352,7 +367,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Речь направлена себе под нос; отдельный внешний получатель не задан.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-017",
@@ -374,7 +390,8 @@
       "annotationNote": "Со двора — исходная точка, а не объект действия.",
       "expectedRelationIds": [
         "movement.depart"
-      ]
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-018",
@@ -394,7 +411,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Держи — предложение/передача адресату; предметная сущность половины не определена.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-019",
@@ -414,7 +432,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Устойчивое выражение усиливает уверенность, не является буквальным действием пить.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-020",
@@ -434,7 +453,8 @@
         "temporalOrder": 1
       },
       "annotationNote": "Еле указывает на трудность выполнения, а не на отрицание.",
-      "expectedRelationIds": []
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     }
   ]
 }
