@@ -285,9 +285,11 @@ export function buildDirectorPrompt(input = {}) {
 
 26. В storyAnalysis.semanticEvents верни отдельную запись для каждого
     самостоятельного сюжетного события в исходном порядке.
-27. Для каждого события укажи sourceText как точный фрагмент исходной истории,
-    actor, actionConcept, patient, recipient, source, destination, instrument,
-    manner, negation, embeddedNegation, modality и temporalOrder.
+27. Для каждого события укажи sourceText как полное исходное предложение
+    или самостоятельную часть истории, содержащую это событие. Если в одном
+    предложении несколько событий, их записи могут ссылаться на один sourceText.
+    Затем укажи actor, actionConcept, patient, recipient, source, destination,
+    instrument, manner, negation, embeddedNegation, modality и temporalOrder.
 28. Не смешивай actor с recipient: говорящий/исполнитель и адресат действия
     должны быть разными ролями, когда это следует из текста.
 29. Если роль не выражена или местоимение нельзя разрешить по контексту,
