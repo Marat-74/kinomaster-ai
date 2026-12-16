@@ -26,7 +26,7 @@
       "category": "ambiguity_context",
       "text": "Петрович сказал Кузьме, что он сегодня останется дома.",
       "gold": {
-        "actor": null,
+        "actor": "Петрович",
         "actionConcept": "speech.say",
         "patient": "содержание: он сегодня останется дома; референт он не разрешён",
         "recipient": "Кузьма",
@@ -38,7 +38,7 @@
         "modality": "asserted",
         "temporalOrder": 1
       },
-      "annotationNote": "Местоимение «он» может относиться к Петровичу или Кузьме; не выбирать референт без дополнительного контекста.",
+      "annotationNote": "Actor речевого действия «сказать» — Петрович; неоднозначно только местоимение «он» внутри содержания высказывания (оно может относиться к Петровичу или Кузьме).",
       "expectedRelationIds": [],
       "relationCoverage": "lexicon_gap"
     },
@@ -91,7 +91,7 @@
       "category": "ambiguity_context",
       "text": "Гусь догнал Петровича, потому что он забыл кепку.",
       "gold": {
-        "actor": null,
+        "actor": "гусь",
         "actionConcept": "movement.catch_up",
         "patient": "Петрович",
         "recipient": null,
@@ -103,7 +103,7 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "annotationNote": "Субъект местоимения «он» в причинной части неоднозначен; actor оставлен null, а не угадан.",
+      "annotationNote": "Actor действия «догнать» — гусь, patient — Петрович; неоднозначно только местоимение «он» в причинной части о том, кто забыл кепку.",
       "expectedRelationIds": [],
       "relationCoverage": "lexicon_gap"
     },
