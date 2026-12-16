@@ -1,0 +1,404 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "KinoMaster Russian Semantic Gold Annotations — Phase 1",
+  "language": "ru",
+  "sourceFixture": "tests/fixtures/russian-understanding-benchmark.json",
+  "annotationScope": "RU-001..RU-020; one explicitly selected primary event per case unless the annotation note says otherwise",
+  "fields": [
+    "actor",
+    "actionConcept",
+    "patient",
+    "recipient",
+    "source",
+    "destination",
+    "instrument",
+    "manner",
+    "negation",
+    "modality",
+    "temporalOrder"
+  ],
+  "nullPolicy": "null means the role is not expressed or is not applicable in the selected primary event; it does not mean the parser failed.",
+  "actorPolicy": "Use speaker/addressee roles when identity is not recoverable. Resolve pronouns to named characters only when the benchmark context explicitly supplies that identity.",
+  "cases": [
+    {
+      "id": "RU-001",
+      "category": "colloquial",
+      "text": "Петрович, ты чего опять пирожки без меня уплёл?",
+      "gold": {
+        "actor": "addressee:Петрович",
+        "actionConcept": "eat",
+        "patient": "пирожки",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Ты — обращение к Петровичу; уплёл = съел. Без меня — обстоятельство отсутствующего участника, не источник."
+    },
+    {
+      "id": "RU-002",
+      "category": "colloquial",
+      "text": "Да я их не трогал, они сами пропали.",
+      "gold": {
+        "actor": "speaker",
+        "actionConcept": "touch",
+        "patient": "пирожки (контекстный референт их)",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": true,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Отрицание относится к действию трогал. Исчезновение — отдельное утверждение с невыраженным субъектом; в этой версии оценивается основная реплика."
+    },
+    {
+      "id": "RU-003",
+      "category": "colloquial",
+      "text": "Кузьма смылся, пока Петрович отвернулся.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "leave_unnoticed",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "незаметно",
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Основное событие — уход Кузьмы; придаточное задаёт временной контекст."
+    },
+    {
+      "id": "RU-004",
+      "category": "colloquial",
+      "text": "Петрович присел передохнуть, а гусь уже тут как тут.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "sit_down",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Оценивается первое событие; присутствие гуся — отдельное сообщение без явно выраженного действия."
+    },
+    {
+      "id": "RU-005",
+      "category": "colloquial",
+      "text": "Ну ты даёшь, опять всю корзину умял!",
+      "gold": {
+        "actor": "addressee:unknown",
+        "actionConcept": "eat",
+        "patient": "всё содержимое корзины",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "полностью",
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Личность адресата не определяется по предложению; нельзя подставлять Петровича или Кузьму."
+    },
+    {
+      "id": "RU-006",
+      "category": "colloquial",
+      "text": "Кузьма сделал вид, что ничего не произошло.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "pretend",
+        "patient": "что ничего не произошло",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Содержание притворства сохранено как пропозиция, а не как буквальное отсутствие события."
+    },
+    {
+      "id": "RU-007",
+      "category": "colloquial",
+      "text": "Петрович хотел было рассердиться, да рассмеялся.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "laugh",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 2
+      },
+      "annotationNote": "Хотел рассердиться — нереализованное намерение; фактически состоявшееся главное действие — рассмеялся."
+    },
+    {
+      "id": "RU-008",
+      "category": "colloquial",
+      "text": "Гусь потихоньку подкрался к лавочке.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "approach_stealthily",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": "лавочка",
+        "instrument": null,
+        "manner": "потихоньку/скрытно",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Лавочка — конечная точка движения, не прямой объект воздействия."
+    },
+    {
+      "id": "RU-009",
+      "category": "colloquial",
+      "text": "Да ладно тебе, поделись кусочком.",
+      "gold": {
+        "actor": "addressee:unknown",
+        "actionConcept": "share",
+        "patient": "кусочек",
+        "recipient": "speaker",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "request",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Императив обращён к собеседнику; говорящий — предполагаемый получатель."
+    },
+    {
+      "id": "RU-010",
+      "category": "colloquial",
+      "text": "Петрович махнул рукой и пошёл домой.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "go",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": "домой",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 2
+      },
+      "annotationNote": "Два последовательных события; размечено второе, смысловое событие ухода."
+    },
+    {
+      "id": "RU-011",
+      "category": "colloquial",
+      "text": "Кузьма зашёл с другой стороны и стащил пирожок.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "steal",
+        "patient": "пирожок",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "тайно/незаметно",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 2
+      },
+      "annotationNote": "Действие кражи следует после входа с другой стороны."
+    },
+    {
+      "id": "RU-012",
+      "category": "colloquial",
+      "text": "Он-то думал, что его никто не заметит.",
+      "gold": {
+        "actor": "Кузьма (контекстный референт он)",
+        "actionConcept": "think",
+        "patient": "что его никто не заметит",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "belief",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Разметка использует заданный контекст серии, в котором он = Кузьма; без контекста местоимение не разрешается."
+    },
+    {
+      "id": "RU-013",
+      "category": "colloquial",
+      "text": "Петрович чуть не подавился от неожиданности.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "nearly_choke",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "чуть не / почти",
+        "negation": false,
+        "modality": "near_miss",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Чуть не обозначает почти наступившее, но не подтверждённое завершение события."
+    },
+    {
+      "id": "RU-014",
+      "category": "colloquial",
+      "text": "Гусь юркнул за бочку.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "hide",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": "за бочку",
+        "instrument": null,
+        "manner": "быстро/резко",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "За бочку — направление/место укрытия."
+    },
+    {
+      "id": "RU-015",
+      "category": "colloquial",
+      "text": "А ну верни на место!",
+      "gold": {
+        "actor": "addressee:unknown",
+        "actionConcept": "return",
+        "patient": "предмет (не указан)",
+        "recipient": null,
+        "source": null,
+        "destination": "на исходное место",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "command",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Исполнитель — адресат приказа, но его личность и предмет не названы."
+    },
+    {
+      "id": "RU-016",
+      "category": "colloquial",
+      "text": "Петрович буркнул что-то себе под нос.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "mutter",
+        "patient": "неразборчивое высказывание",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "тихо/невнятно",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Речь направлена себе под нос; отдельный внешний получатель не задан."
+    },
+    {
+      "id": "RU-017",
+      "category": "colloquial",
+      "text": "Кузьма слинял со двора.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "escape",
+        "patient": null,
+        "recipient": null,
+        "source": "двор",
+        "destination": null,
+        "instrument": null,
+        "manner": "разговорное: быстро/незаметно",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Со двора — исходная точка, а не объект действия."
+    },
+    {
+      "id": "RU-018",
+      "category": "colloquial",
+      "text": "Да не вопрос, держи половину.",
+      "gold": {
+        "actor": "speaker",
+        "actionConcept": "hand_over",
+        "patient": "половина (предмет/доля не уточнены)",
+        "recipient": "addressee",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "offer",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Держи — предложение/передача адресату; предметная сущность половины не определена."
+    },
+    {
+      "id": "RU-019",
+      "category": "colloquial",
+      "text": "Гусь опять хитрит, как пить дать.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "deceive_or_scheme",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "как пить дать = уверенность говорящего",
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Устойчивое выражение усиливает уверенность, не является буквальным действием пить."
+    },
+    {
+      "id": "RU-020",
+      "category": "colloquial",
+      "text": "Петрович еле сдержал улыбку.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "suppress_smile",
+        "patient": "улыбка",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "с трудом",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Еле указывает на трудность выполнения, а не на отрицание."
+    }
+  ]
+}
