@@ -62,15 +62,15 @@ test("распознаёт альтернативные имена персон�
   assert.equal(result.events[0].actorCharacterId, "petrovich");
 });
 
-test("не угадывает исполнителя, если в событии два персонажа", () => {
+test("определяет исполнителя по грамматическому субъекту, даже если упомянут второй персонаж", () => {
   const result = reasonAboutStory({
     text: "Петрович замечает Кузьму.",
     characters
   });
 
-  assert.equal(result.events[0].actorCharacterId, null);
-  assert.equal(result.events[0].actorAmbiguous, true);
-  assert.equal(result.analysis.needsDeeperInterpretation, true);
+  assert.deepEqual(result.events[0].characterIds, ["petrovich", "kuzma"]);
+  assert.equal(result.events[0].actorCharacterId, "petrovich");
+  assert.equal(result.events[0].actorAmbiguous, false);
 });
 
 test("создаёт связь последовательности событий по временному маркеру", () => {
