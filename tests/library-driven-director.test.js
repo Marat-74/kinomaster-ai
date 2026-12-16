@@ -1107,7 +1107,7 @@ test("preserves an explicitly stated character goal from the source story", asyn
 test("repairs malformed environment objects and strips punctuation from screenplay titles", async () => {
   const input = makeInput();
   const interpretation = makeInterpretation(input);
-  interpretation.title = ": Кузьма и корзина";
+  interpretation.title = "  : Кузьма и корзина";
   interpretation.scenes[0].environment = { ",": null };
   for (const beat of interpretation.scenes[0].beats) {
     beat.environment = { ",": null };
