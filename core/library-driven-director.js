@@ -1157,6 +1157,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
           sequence: event.sequence,
           sourceText: event.sourceText,
           negated: event.negated,
+          embeddedNegation: event.embeddedNegation,
           modality: event.modality,
           actions: event.actions.map(action => ({
             id: action.id,
