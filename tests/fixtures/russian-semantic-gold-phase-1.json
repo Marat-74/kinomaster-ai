@@ -27,7 +27,7 @@
       "text": "Петрович, ты чего опять пирожки без меня уплёл?",
       "gold": {
         "actor": "addressee:Петрович",
-        "actionConcept": "eat",
+        "actionConcept": "consumption.eat",
         "patient": "пирожки",
         "recipient": null,
         "source": null,
@@ -51,7 +51,7 @@
       "text": "Да я их не трогал, они сами пропали.",
       "gold": {
         "actor": "speaker",
-        "actionConcept": "touch",
+        "actionConcept": "contact.touch",
         "patient": "пирожки (контекстный референт их)",
         "recipient": null,
         "source": null,
@@ -75,7 +75,7 @@
       "text": "Кузьма смылся, пока Петрович отвернулся.",
       "gold": {
         "actor": "Кузьма",
-        "actionConcept": "leave_unnoticed",
+        "actionConcept": "movement.depart",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -99,7 +99,7 @@
       "text": "Петрович присел передохнуть, а гусь уже тут как тут.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "sit_down",
+        "actionConcept": "posture.sit",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -123,7 +123,7 @@
       "text": "Ну ты даёшь, опять всю корзину умял!",
       "gold": {
         "actor": "addressee:unknown",
-        "actionConcept": "eat",
+        "actionConcept": "consumption.eat",
         "patient": "всё содержимое корзины",
         "recipient": null,
         "source": null,
@@ -147,7 +147,7 @@
       "text": "Кузьма сделал вид, что ничего не произошло.",
       "gold": {
         "actor": "Кузьма",
-        "actionConcept": "pretend",
+        "actionConcept": "deception.pretend",
         "patient": "что ничего не произошло",
         "recipient": null,
         "source": null,
@@ -171,7 +171,7 @@
       "text": "Петрович хотел было рассердиться, да рассмеялся.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "laugh",
+        "actionConcept": "emotion.laugh",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -195,7 +195,7 @@
       "text": "Гусь потихоньку подкрался к лавочке.",
       "gold": {
         "actor": "гусь",
-        "actionConcept": "approach_stealthily",
+        "actionConcept": "movement.approach",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -219,7 +219,7 @@
       "text": "Да ладно тебе, поделись кусочком.",
       "gold": {
         "actor": "addressee:unknown",
-        "actionConcept": "share",
+        "actionConcept": "transfer.give",
         "patient": "кусочек",
         "recipient": "speaker",
         "source": null,
@@ -243,7 +243,7 @@
       "text": "Петрович махнул рукой и пошёл домой.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "go",
+        "actionConcept": "movement.depart",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -267,7 +267,7 @@
       "text": "Кузьма зашёл с другой стороны и стащил пирожок.",
       "gold": {
         "actor": "Кузьма",
-        "actionConcept": "steal",
+        "actionConcept": "transfer.take",
         "patient": "пирожок",
         "recipient": null,
         "source": null,
@@ -291,7 +291,7 @@
       "text": "Он-то думал, что его никто не заметит.",
       "gold": {
         "actor": "Кузьма (контекстный референт он)",
-        "actionConcept": "think",
+        "actionConcept": "cognition.think",
         "patient": "что его никто не заметит",
         "recipient": null,
         "source": null,
@@ -315,7 +315,7 @@
       "text": "Петрович чуть не подавился от неожиданности.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "nearly_choke",
+        "actionConcept": "physiology.choke",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -339,7 +339,7 @@
       "text": "Гусь юркнул за бочку.",
       "gold": {
         "actor": "гусь",
-        "actionConcept": "hide",
+        "actionConcept": "concealment.hide",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -363,7 +363,7 @@
       "text": "А ну верни на место!",
       "gold": {
         "actor": "addressee:unknown",
-        "actionConcept": "return",
+        "actionConcept": "transfer.give",
         "patient": "предмет (не указан)",
         "recipient": null,
         "source": null,
@@ -387,7 +387,7 @@
       "text": "Петрович буркнул что-то себе под нос.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "mutter",
+        "actionConcept": "speech.mutter",
         "patient": "неразборчивое высказывание",
         "recipient": null,
         "source": null,
@@ -411,7 +411,7 @@
       "text": "Кузьма слинял со двора.",
       "gold": {
         "actor": "Кузьма",
-        "actionConcept": "escape",
+        "actionConcept": "movement.depart",
         "patient": null,
         "recipient": null,
         "source": "двор",
@@ -435,7 +435,7 @@
       "text": "Да не вопрос, держи половину.",
       "gold": {
         "actor": "speaker",
-        "actionConcept": "hand_over",
+        "actionConcept": "transfer.give",
         "patient": "половина (предмет/доля не уточнены)",
         "recipient": "addressee",
         "source": null,
@@ -459,7 +459,7 @@
       "text": "Гусь опять хитрит, как пить дать.",
       "gold": {
         "actor": "гусь",
-        "actionConcept": "deceive_or_scheme",
+        "actionConcept": "deception.trick",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -483,7 +483,7 @@
       "text": "Петрович еле сдержал улыбку.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "suppress_smile",
+        "actionConcept": "emotion.suppress_smile",
         "patient": "улыбка",
         "recipient": null,
         "source": null,
