@@ -1,0 +1,78 @@
+name: Model Semantic Benchmark (Preview Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: "Starting case offset (0 = RU-001)"
+        required: false
+        default: "0"
+        type: string
+      limit:
+        description: "Number of cases to run (1–100; default 5)"
+        required: false
+        default: "5"
+        type: string
+      run_all:
+        description: "Run all remaining cases from offset (uses model quota)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  semantic-benchmark:
+    if: github.ref == 'refs/heads/preview-secret-check'
+    runs-on: ubuntu-latest
+    env:
+      KINOMASTER_API_URL: ${{ secrets.KINOMASTER_API_URL }}
+      KINOMASTER_ACCESS_KEY: ${{ secrets.KINOMASTER_ACCESS_KEY }}
+      BENCHMARK_OFFSET: ${{ inputs.offset }}
+      BENCHMARK_LIMIT: ${{ inputs.limit }}
+      BENCHMARK_RUN_ALL: ${{ inputs.run_all }}
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview-secret-check
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check preview credentials
+        run: |
+          if [ -z "$KINOMASTER_API_URL" ] || [ -z "$KINOMASTER_ACCESS_KEY" ]; then
+            echo "::error::Set repository secrets KINOMASTER_API_URL and KINOMASTER_ACCESS_KEY to the PREVIEW Worker endpoint and its access key."
+            exit 1
+          fi
+
+      - name: Run semantic model benchmark
+        id: run-benchmark
+        run: |
+          if [ "$BENCHMARK_RUN_ALL" = "true" ]; then
+            npm run benchmark:model-semantic -- --offset "$BENCHMARK_OFFSET" --all --output model-semantic-events.json
+          else
+            npm run benchmark:model-semantic -- --offset "$BENCHMARK_OFFSET" --limit "$BENCHMARK_LIMIT" --output model-semantic-events.json
+          fi
+
+      - name: Evaluate model output
+        if: always()
+        run: |
+          if [ -f model-semantic-events.json ]; then
+            npm run evaluate:semantic-benchmark -- model-semantic-events.json > semantic-benchmark-report.json || echo "Model evaluation reported mismatches; see the report artifact."
+          fi
+
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinomaster-semantic-benchmark-results
+          path: |
+            model-semantic-events.json
+            semantic-benchmark-report.json
+          if-no-files-found: warn
+          retention-days: 14
