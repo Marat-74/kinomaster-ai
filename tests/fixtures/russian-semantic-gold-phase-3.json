@@ -35,7 +35,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Идиома означает молчать; язык и зубы не являются буквальными объектами.",
       "expectedRelationIds": [],
@@ -56,7 +57,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Лапша на ушах — состояние обманутого человека; буквальное действие отсутствует.",
       "expectedRelationIds": [],
@@ -77,7 +79,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Взять себя в руки означает восстановить самообладание.",
       "expectedRelationIds": [],
@@ -98,7 +101,8 @@
         "manner": "длительно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Петрович — объект обмана; нос не является объектом физического перемещения.",
       "expectedRelationIds": [],
@@ -119,7 +123,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Устойчивое выражение обозначает сильное удивление.",
       "expectedRelationIds": [],
@@ -140,7 +145,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "В контексте идиома означает удержаться от ответа, а не физически укусить язык.",
       "expectedRelationIds": [],
@@ -161,7 +167,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Выйти из себя означает разозлиться.",
       "expectedRelationIds": [],
@@ -182,7 +189,8 @@
         "manner": "ради еды",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Пирожок обозначает мотив/цель рискованного поведения, а не затронутый объект; в текущей схеме нет отдельного поля для мотива.",
       "expectedRelationIds": [],
@@ -203,7 +211,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Большие глаза — выразительный признак удивления; отдельное физическое увеличение глаз не подразумевается.",
       "expectedRelationIds": [],
@@ -224,7 +233,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Запомнить; нос не является местом буквальной зарубки.",
       "expectedRelationIds": [],
@@ -245,7 +255,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "В переносном смысле — оказаться в неловком положении; буквальная лужа не обязательна.",
       "expectedRelationIds": [],
@@ -266,7 +277,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Найти общий язык — наладить взаимопонимание.",
       "expectedRelationIds": [],
@@ -287,7 +299,8 @@
         "manner": "небрежно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Спустя рукава описывает небрежный способ работы.",
       "expectedRelationIds": [],
@@ -308,7 +321,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Устойчивое обозначение сильной радости; пространственного перемещения нет.",
       "expectedRelationIds": [],
@@ -329,7 +343,8 @@
         "manner": "уклончиво",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Означает говорить намёками или избегать прямого вопроса.",
       "expectedRelationIds": [],
@@ -350,7 +365,8 @@
         "manner": "настороженно",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Идиома означает быть внимательным и настороже.",
       "expectedRelationIds": [],
@@ -371,7 +387,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Переносный смысл — перестать обращать внимание или отказаться от дальнейших усилий.",
       "expectedRelationIds": [],
@@ -392,7 +409,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Обманывать словами; лапша не является физическим объектом действия.",
       "expectedRelationIds": [],
@@ -413,7 +431,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Сильная радость, а не буквальное отделение от себя.",
       "expectedRelationIds": [],
@@ -434,7 +453,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Попасть впросак означает оказаться в затруднительном положении.",
       "expectedRelationIds": [],
