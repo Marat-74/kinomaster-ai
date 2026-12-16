@@ -89,7 +89,7 @@ test("semantic-only route rejects events not grounded in the submitted story", a
 
   const payload = await response.json();
   assert.equal(response.status, 502);
-  assert.match(payload.details, /outside the original story/);
+  assert.match(payload.details, /complete original sentence/);
 });
 
 test("semantic-only route rejects malformed request bodies", async () => {
