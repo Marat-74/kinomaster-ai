@@ -6,6 +6,7 @@ on:
       - preview-secret-check
     paths:
       - "package.json"
+      - "worker.js"
       - "core/**"
       - "tests/**"
       - ".github/workflows/preview-engine-tests.yml"
