@@ -181,6 +181,7 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
   let matchedCases = 0;
   let unmatchedCases = 0;
   let ambiguousCases = 0;
+  const matchedEventIndexes = new Set();
 
   const cases = goldCases.map(item => {
     const key = normalizeSourceText(item?.text);
@@ -197,6 +198,8 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
 
     matchedCases += 1;
     const event = candidates[0];
+    const eventIndex = semanticEvents.indexOf(event);
+    if (eventIndex >= 0) matchedEventIndexes.add(eventIndex);
     const predicted = Object.fromEntries(
       SCALAR_FIELDS.map(field => [field, event[field]])
     );
@@ -215,7 +218,12 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
       modelEventCount: semanticEvents.length,
       matchedCases,
       unmatchedCases,
-      ambiguousCases
+      ambiguousCases,
+      eventRecall: goldCases.length === 0 ? 0 : Number((matchedCases / goldCases.length).toFixed(4)),
+      eventPrecision: semanticEvents.length === 0 ? 0 : Number((matchedEventIndexes.size / semanticEvents.length).toFixed(4)),
+      extraModelEvents: semanticEvents
+        .filter((event, index) => !matchedEventIndexes.has(index))
+        .map(event => ({ id: event?.id ?? null, sourceText: event?.sourceText ?? null }))
     }
   };
 }
