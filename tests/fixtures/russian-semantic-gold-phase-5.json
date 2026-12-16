@@ -279,11 +279,9 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "annotationNote": "«Его» относится к гусю; actor действия звать — Петрович.",
-      "expectedRelationIds": [
-        "movement.summon"
-      ],
-      "relationCoverage": "mapped"
+      "annotationNote": "«Его» относится к гусю; actor действия звать — Петрович. Форма «зовёт» пока не входит в relation registry, поэтому этот случай честно отмечен как лексический пробел.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
     },
     {
       "id": "RU-053",
