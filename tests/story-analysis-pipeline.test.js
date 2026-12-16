@@ -302,11 +302,12 @@ test("keeps the director prompt compact without discarding the full API analysis
   const user = JSON.parse(prompt.user);
 
   assert.equal(user.sourceSemanticAnalysis, undefined);
+  assert.equal(user.sourceEventChecklist, undefined);
   assert.equal(user.semanticAnalysis.events.length, prompt.semanticAnalysis.events.length);
   assert.equal(user.semanticAnalysis.events[0].text, undefined);
   assert.equal(user.semanticAnalysis.events[0].resolvedReferences.length, 0);
   assert.equal(prompt.semanticAnalysis.source.text, input.story);
-  assert.equal(prompt.semanticAnalysis.events[0].text, prompt.semanticAnalysis.events[0].text);
+  assert.match(prompt.semanticAnalysis.events[0].text, /Петрович/);
   assert.equal(prompt.semanticAnalysis.characters.length, 2);
 });
 
@@ -336,6 +337,7 @@ test("keeps a longer Russian story inside a bounded director input", () => {
 
   assert.equal(user.semanticAnalysis.events.length, prompt.semanticAnalysis.events.length);
   assert.equal(user.sourceSemanticAnalysis, undefined);
+  assert.equal(user.sourceEventChecklist, undefined);
   assert.ok(prompt.user.length < 18000, `director user payload too large: ${prompt.user.length}`);
   assert.equal(prompt.semanticAnalysis.source.text, input.story);
 });
