@@ -87,8 +87,9 @@ test("builds semantic analysis from the complete story", () => {
   assert.equal(prompt.reasoningVersion, "2.1");
   assert.equal(prompt.semanticAnalysis.events.length, 5);
   assert.equal(prompt.semanticAnalysis.analysis.eventCount, 5);
-  assert.equal(prompt.semanticAnalysis.source.text, undefined);
+  assert.equal(prompt.semanticAnalysis.source.text, makeInput().story);
   assert.equal(prompt.semanticAnalysis.source.unitCount, 5);
+  assert.equal(JSON.parse(prompt.user).semanticAnalysis.source.text, undefined);
 });
 
 test("recognizes actions and emotions in the story", () => {
