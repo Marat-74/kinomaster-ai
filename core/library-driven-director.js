@@ -1386,6 +1386,8 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     responseFormat,
     // Internal-only legacy pass enriches polarity; it is not duplicated in the model prompt.
     sourceSemanticAnalysis: analyzeStoryMeaning(bundle.story),
+    // Internal-only event units preserve sentence/clause coverage without prompt duplication.
+    sourceEventUnits: extractStoryEventUnits(bundle.story),
     bundle,
     languageContext: russianLanguageContext,
     crossLanguageSourceEvents
