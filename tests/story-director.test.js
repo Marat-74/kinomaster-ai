@@ -204,7 +204,9 @@ test("creates a validated multi-scene screenplay", () => {
   assert.equal(result.version, STORY_DIRECTOR_VERSION);
   assert.equal(result.project.language, "ru");
   assert.equal(result.project.status, "planning");
-  assert.equal(result.screenplay.scenes.length, 2);\n  assert.equal(result.semanticEvents.length, 2);\n  assert.equal(result.semanticEvents[1].modality, "intention");
+  assert.equal(result.screenplay.scenes.length, 2);
+  assert.equal(result.semanticEvents.length, 2);
+  assert.equal(result.semanticEvents[1].modality, "intention");
   assert.equal(result.screenplay.scenes[1].beats[0].dialogue.length, 2);
   assert.equal(
     result.screenplay.scenes[1].beats[0].dialogue[0].characterId,
