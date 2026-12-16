@@ -412,3 +412,17 @@ test("disambiguates multiple events from one source sentence by action concept",
   assert.equal(result.cases[0].predictionMatch, "exact_source_action_match");
   assert.equal(result.cases[0].predicted.actionConcept, "posture.sit");
 });
+
+test("mapped gold action concepts use canonical semantic registry IDs", () => {
+  for (const phase of [1, 2]) {
+    const fixture = JSON.parse(readFileSync(
+      new URL(`./fixtures/russian-semantic-gold-phase-${phase}.json`, import.meta.url),
+      "utf8"
+    ));
+    for (const item of fixture.cases) {
+      assert.equal(item.relationCoverage, "mapped", item.id);
+      assert.equal(item.expectedRelationIds.length, 1, item.id);
+      assert.equal(item.gold.actionConcept, item.expectedRelationIds[0], item.id);
+    }
+  }
+});
