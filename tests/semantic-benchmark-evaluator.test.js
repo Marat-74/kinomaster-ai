@@ -323,6 +323,9 @@ test("scores model semantic events against gold cases through exact source-text 
   }], [event]);
 
   assert.equal(result.eventMatching.matchedCases, 1);
+  assert.equal(result.eventMatching.eventRecall, 1);
+  assert.equal(result.eventMatching.eventPrecision, 1);
+  assert.equal(result.eventMatching.extraModelEvents.length, 0);
   assert.equal(result.evaluatedCases, 1);
   assert.equal(result.failureCount, 0);
   assert.equal(result.fieldMetrics.recipient.accuracy, 1);
@@ -349,6 +352,9 @@ test("does not fuzzy-guess unmatched or duplicate source events", () => {
     ...gold
   }]);
   assert.equal(unmatched.matching.unmatchedCases, 1);
+  assert.equal(unmatched.matching.eventRecall, 0);
+  assert.equal(unmatched.matching.eventPrecision, 0);
+  assert.equal(unmatched.matching.extraModelEvents.length, 1);
   assert.equal(unmatched.cases[0].predicted, null);
 
   const duplicate = buildSemanticPredictionCases([item], [
