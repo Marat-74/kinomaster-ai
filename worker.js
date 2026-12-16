@@ -17,6 +17,20 @@ function json(data, status = 200, headers = {}) {
   });
 }
 
+function imageToBase64(image) {
+  const bytes = image instanceof Uint8Array
+    ? image
+    : new Uint8Array(image);
+  let binary = "";
+  const chunkSize = 0x8000;
+
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+
+  return btoa(binary);
+}
+
 function checkAccess(request, env) {
   const expectedKey = typeof env?.KINOMASTER_ACCESS_KEY === "string"
     ? env.KINOMASTER_ACCESS_KEY.trim()
