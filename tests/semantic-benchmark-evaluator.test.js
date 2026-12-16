@@ -88,6 +88,20 @@ test("legacy free-text gold labels are skipped instead of producing false accura
   assert.ok(SEMANTIC_BENCHMARK_FIELDS.includes("recipient"));
 });
 
+test("missing prediction field is not treated as an intentional null", () => {
+  const predicted = { ...completeGold };
+  delete predicted.patient;
+  const result = evaluateSemanticCases([{
+    id: "T-4",
+    category: "missing",
+    gold: completeGold,
+    predicted
+  }]);
+
+  assert.equal(result.fieldMetrics.patient.accuracy, 0);
+  assert.equal(result.failures[0].mismatches[0].actual, "[missing]");
+});
+
 test("empty benchmark returns finite zero metrics", () => {
   const result = evaluateSemanticCases([]);
   assert.equal(result.evaluatedCases, 0);
