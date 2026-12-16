@@ -66,7 +66,7 @@ function makeInterpretation() {
       semanticEvents: [
         {
           id: "EVT-001",
-          sourceText: "Кузьма нашёл пирожок во дворе.",
+          sourceText: "Кузьма нашёл пирожок во дворе и решил поделиться им с Петровичем.",
           actor: "Кузьма",
           actionConcept: "perception.find",
           patient: "пирожок",
@@ -83,7 +83,7 @@ function makeInterpretation() {
         },
         {
           id: "EVT-002",
-          sourceText: "решил поделиться им с Петровичем",
+          sourceText: "Кузьма нашёл пирожок во дворе и решил поделиться им с Петровичем.",
           actor: "Кузьма",
           actionConcept: "transfer.give",
           patient: "пирожок",
