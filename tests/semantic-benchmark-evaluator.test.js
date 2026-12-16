@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   evaluateSemanticCases,
-  SEMANTIC_BENCHMARK_FIELDS
+  SEMANTIC_BENCHMARK_FIELDS,
+  validateSemanticGoldCases
 } from "../core/semantic-benchmark-evaluator.js";
 
 const completeGold = {
@@ -107,4 +109,21 @@ test("empty benchmark returns finite zero metrics", () => {
   assert.equal(result.evaluatedCases, 0);
   assert.equal(result.failureCount, 0);
   assert.equal(result.fieldMetrics.actor.accuracy, 0);
+});
+
+test("phase-one Russian gold annotations have complete fields and unique IDs", () => {
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-1.json", import.meta.url),
+    "utf8"
+  ));
+  const result = validateSemanticGoldCases(fixture.cases);
+
+  assert.equal(fixture.schemaVersion, "1.0.0");
+  assert.equal(fixture.cases.length, 20);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.equal(result.uniqueCaseCount, 20);
+  assert.deepEqual(
+    fixture.cases.map(item => item.id),
+    Array.from({ length: 20 }, (_, index) => `RU-${String(index + 1).padStart(3, "0")}`)
+  );
 });
