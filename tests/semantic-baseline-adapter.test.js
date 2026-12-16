@@ -27,6 +27,9 @@ test("builds a measurable 100-case local heuristic baseline without claiming mod
   assert.equal(report.skippedCases, 0);
   assert.ok(report.fieldMetrics.actor.accuracy >= 0);
   assert.ok(report.fieldMetrics.embeddedNegation.accuracy >= 0);
+  assert.equal(report.fieldMetrics.recipient.nonNullAccuracy, 0);
+  assert.equal(report.fieldMetrics.recipient.nullAccuracy, 1);
+  assert.equal(report.fieldMetrics.recipient.predictedNullRate, 1);
   console.log("Local heuristic baseline (not model accuracy):", JSON.stringify({
     eventRecall: report.eventMatching.eventRecall,
     eventPrecision: report.eventMatching.eventPrecision,
