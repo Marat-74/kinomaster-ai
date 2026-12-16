@@ -7,6 +7,38 @@ import { StoryJobDurableObject } from "./core/story-job-object.js";
 
 export { StoryJobDurableObject };
 
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      ...headers
+    }
+  });
+}
+
+function checkAccess(request, env) {
+  const expectedKey = typeof env?.KINOMASTER_ACCESS_KEY === "string"
+    ? env.KINOMASTER_ACCESS_KEY.trim()
+    : "";
+  if (!expectedKey) {
+    return {
+      ok: false,
+      response: json({ error: "Ключ доступа KinoMaster не настроен" }, 503)
+    };
+  }
+
+  const suppliedKey = request.headers.get("X-KinoMaster-Key") || "";
+  if (!suppliedKey || suppliedKey !== expectedKey) {
+    return {
+      ok: false,
+      response: json({ error: "Требуется действительный ключ доступа KinoMaster" }, 401)
+    };
+  }
+
+  return { ok: true };
+}
+
 const DEFAULT_STORY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 function getStoryProvider(env) {
