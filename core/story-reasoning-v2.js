@@ -195,10 +195,10 @@ function resolveStoryReferences(text, previousEvents, characters) {
   const value = String(text || "");
   const previousText = previousEvents.map(event => event.text || "").join(" ");
   const references = [];
-  if (/\bе[её]\b/iu.test(value) && /корзин/iu.test(previousText)) {
+  if (/(?:^|[\s,;])е[её](?=[\s,;.!?]|$)/iu.test(value) && /корзин/iu.test(previousText)) {
     references.push({ pronoun: "её", referent: "корзина", kind: "object", evidence: "Корзина названа в предыдущем контексте." });
   }
-  if (/\bих\b/iu.test(value) && /яблок/iu.test(previousText)) {
+  if (/(?:^|[\s,;])их(?=[\s,;.!?]|$)/iu.test(value) && /яблок/iu.test(previousText)) {
     references.push({ pronoun: "их", referent: "яблоки", kind: "object", evidence: "Яблоки названы в предыдущем контексте." });
   }
   if (/сосед[а-яё]*\s*,?\s*(?:потому что|так как)\s+тот/iu.test(value)) {
@@ -208,7 +208,7 @@ function resolveStoryReferences(text, previousEvents, characters) {
     const character = previous && characters.find(item => item.id === previous.lastMentionedCharacterId);
     if (character) references.push({ pronoun: "тот", referent: character.name, characterId: character.id, kind: "character", evidence: "Последний явно названный участник предыдущего события." });
   }
-  if (/угостил[ао]?\s+его\b/iu.test(value) && /Кузьм/iu.test(previousText + " " + value)) {
+  if (/угостил[ао]?\s+его(?=[\s,;.!?]|$)/iu.test(value) && /Кузьм/iu.test(previousText + " " + value)) {
     const kuzma = characters.find(item => /кузьм/iu.test(item.name));
     if (kuzma) references.push({ pronoun: "его", referent: kuzma.name, characterId: kuzma.id, kind: "character", evidence: "Получатель угощения — Кузьма, о котором говорится в основной части признания." });
   }
@@ -262,7 +262,7 @@ function extractEmbeddedPropositions(text, mainActor, previousEvents, characters
     const mentions = characterMentions(part, characters);
     let actorCharacterId = null;
     let actorName = null;
-    if (/\bтот\b/iu.test(part) && /сосед/iu.test(value)) {
+    if (/(?:^|[\s,;])тот(?=[\s,;.!?]|$)/iu.test(part) && /сосед/iu.test(value)) {
       actorName = "сосед";
     } else if (/покормил[аи]?|покормит|накормил[аи]?/iu.test(part)
       && /кур/iu.test(part) && /покормили|накормлены/iu.test(part)) {
@@ -274,7 +274,7 @@ function extractEmbeddedPropositions(text, mainActor, previousEvents, characters
       actorCharacterId = mainActor.actorCharacterId;
       actorName = mainActor.actorName;
     }
-    const intention = /\b(?:сначала|потом|затем)\b/iu.test(part)
+    const intention = /(?:^|[\s,;])(?:сначала|потом|затем)(?=[\s,;.!?]|$)/iu.test(part)
       && /(?:покормит|принес[её]т|сделает|пойд[её]т)/iu.test(part);
     return {
       text: part,
@@ -291,8 +291,8 @@ function extractEmbeddedPropositions(text, mainActor, previousEvents, characters
 function inferSpatialReferences(text) {
   const value = String(text || "").toLocaleLowerCase("ru-RU");
   const locations = [];
-  if (/\b(?:во двор|во дворе|двору|двор)\b/iu.test(value)) locations.push("двор");
-  if (/\b(?:в сарай|в сарае|из сарая|у сарая|сарай)\b/iu.test(value)) locations.push("сарай");
+  if (/(?:^|[\s,;])(?:во двор|во дворе|двору|двор)(?=[\s,;.!?]|$)/iu.test(value)) locations.push("двор");
+  if (/(?:^|[\s,;])(?:в сарай|в сарае|из сарая|у сарая|сарай)(?=[\s,;.!?]|$)/iu.test(value)) locations.push("сарай");
   return [...new Set(locations)];
 }
 

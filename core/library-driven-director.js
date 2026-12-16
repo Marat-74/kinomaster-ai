@@ -686,10 +686,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       }
       if (actor) {
         lastActorId = actor.id;
-        const participantIds = [...new Set([
-          actor.id,
-          ...findMentionedCharacters(text, selected).map(character => character.id)
-        ])];
+        const participantIds = [actor.id];
         for (const line of beat.dialogue || []) {
           const speaker = selected.find(character => character.id === line.characterId);
           if (speaker && !participantIds.includes(speaker.id)) participantIds.push(speaker.id);
@@ -913,7 +910,7 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
         continue;
       }
 
-      const separators = /,\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\b)|\s+и\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)\b)/giu;
+      const separators = /,\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)(?=[\s,;.!?]|$))|\s+и\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|поднял[аи]?|ун[её]с[лаи]?)(?=[\s,;.!?]|$))/giu;
       const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
       const originalActor = findFirstMentionedCharacter(sourceText)
         || selected.find(character => (beat.characterIds || []).includes(character.id))
@@ -925,15 +922,15 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
         let part = parts[index];
         const explicitSubject = selected.find(character => isExplicitSubject(part, character));
         const actor = explicitSubject || originalActor;
-        if (actor && !explicitSubject && !/^(?:он|она|они|тот|та)\b/iu.test(part)) {
+        if (actor && !explicitSubject && !/^(?:он|она|они|тот|та)(?=[\s,;.!?]|$)/iu.test(part)) {
           part = actor.name + " " + part;
         }
 
-        if (/\b(?:в сарай|в сарае|у сарая)\b/iu.test(part)) {
+        if (/(?:^|[\s,;])(?:в сарай|в сарае|у сарая)(?=[\s,;.!?]|$)/iu.test(part)) {
           currentLocation = "В сарае";
-        } else if (/\b(?:во двор|во дворе|на дворе)\b/iu.test(part)) {
+        } else if (/(?:^|[\s,;])(?:во двор|во дворе|на дворе)(?=[\s,;.!?]|$)/iu.test(part)) {
           currentLocation = "Во дворе";
-        } else if (index > 0 && /\b(?:отдал|отдала|передал|передала|вручил|вручила)\b/iu.test(part)
+        } else if (index > 0 && /(?:^|[\s,;])(?:отдал|отдала|передал|передала|вручил|вручила)(?=[\s,;.!?]|$)/iu.test(part)
           && findMentionedCharacters(part, selected).some(character => character.id !== actor?.id)) {
           currentLocation = "Место передачи не уточнено";
         }
