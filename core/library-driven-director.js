@@ -891,7 +891,7 @@ function normalizeScreenplayForProduction(interpretation, targetDurationSeconds,
   // the supported, typed environment contract. Never invent time or weather.
   const sourceTitle = cleanStoryTitle(sourceStory);
   if (isText(interpretation.title)) {
-    interpretation.title = interpretation.title.replace(/^[\\s:;,.—–-]+/u, "").trim();
+    interpretation.title = interpretation.title.replace(/^[\s:;,.—–-]+/u, "").trim();
   }
   if (!isText(interpretation.title)) {
     interpretation.title = sourceTitle;
