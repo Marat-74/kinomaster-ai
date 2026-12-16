@@ -86,6 +86,13 @@ The result reports both field-level accuracy and event-level precision/recall, p
 
 A CLI runner is available: `npm run evaluate:semantic-benchmark -- model-events.json`. The input may be either a raw event array or an API response object containing `semanticEvents`. The runner validates the events, loads all 100 gold cases, prints the full report, and exits non-zero if any gold case is unmatched or any field mismatch remains.
 
+The evaluator reports two precision values:
+
+- `eventPrecision` is strict: every emitted event is counted, including additional events from the same source sentence.
+- `annotatedEventPrecision` excludes additional same-sentence events only when a unique action-concept match identifies the one primary event annotated in the gold case. Those additional events are listed separately in `additionalSameSourceEvents`. Events from source sentences absent from the gold set remain false positives in `extraModelEvents`.
+
+This distinction is necessary because the 100-case gold set annotates one selected primary event per example, while the director is instructed to return every independent event in a sentence. Strict precision remains visible; the adjusted metric avoids treating unannotated but source-grounded secondary events as automatically wrong.
+
 **No end-to-end model accuracy is claimed yet.** The contract, API output, source grounding, and scoring adapter are now connected and tested; the next step is to run actual model-generated events on the 100 gold cases and inspect the resulting metrics.
 
 ## Local heuristic baseline
