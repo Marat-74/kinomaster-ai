@@ -3,6 +3,8 @@
 import { directStoryWithSemanticAnalysis } from "./core/story-analysis-pipeline.js";
 import { planScreenplayProduction } from "./core/screenplay-production-planner.js";
 import { createStoryInterpreterProviderFromEnv } from "./core/story-interpreter-provider.js";
+import { buildSemanticBenchmarkPrompt } from "./core/semantic-benchmark-prompt.js";
+import { validateSemanticEvents } from "./core/semantic-event-contracts.js";
 import { StoryJobDurableObject } from "./core/story-job-object.js";
 
 export { StoryJobDurableObject };
@@ -61,6 +63,26 @@ function getStoryProvider(env) {
 
 function getStoryModel(env) {
   return env.STORY_AI_MODEL || DEFAULT_STORY_MODEL;
+}
+
+function normalizeSemanticSourceText(value) {
+  return String(value ?? "")
+    .normalize("NFC")
+    .toLocaleLowerCase("ru")
+    .replace(/ё/gu, "е")
+    .replace(/[^\\p{L}\\p{N}\\s]/gu, " ")
+    .replace(/\\s+/gu, " ")
+    .trim();
+}
+
+function validateSemanticSourceCoverage(story, semanticEvents) {
+  const normalizedStory = normalizeSemanticSourceText(story);
+  for (const event of semanticEvents) {
+    const source = normalizeSemanticSourceText(event.sourceText);
+    if (!source || !normalizedStory.includes(source)) {
+      throw new Error(`Semantic event ${event.id} cites text outside the original story.`);
+    }
+  }
 }
 
 function isStoryProviderConfigured(env) {
@@ -125,6 +147,7 @@ export default {
       url.pathname === "/api/video/status" ||
       url.pathname === "/api/image/generate" ||
       url.pathname === "/api/story/direct" ||
+      url.pathname === "/api/story/semantic" ||
       url.pathname === "/api/story/jobs" ||
       url.pathname.startsWith("/api/story/jobs/")
     ) {
@@ -189,6 +212,71 @@ export default {
     }
 
     // ИИ-РЕЖИССЁР: СЮЖЕТ -> СТРУКТУРИРОВАННЫЙ СЦЕНАРИЙ
+    if (url.pathname === "/api/story/semantic") {
+      if (request.method !== "POST") {
+        return json({ error: "Разрешён только POST" }, 405);
+      }
+
+      if (!isStoryProviderConfigured(env)) {
+        return json({ error: "Не настроен поставщик ИИ для семантического анализа", provider: getStoryProvider(env) }, 503);
+      }
+
+      let body;
+      try {
+        const rawBody = await request.text();
+        if (rawBody.length > 30000) return json({ error: "Запрос слишком большой" }, 413);
+        body = JSON.parse(rawBody);
+      } catch {
+        return json({ error: "Некорректный JSON запроса" }, 400);
+      }
+
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({ error: "Тело запроса должно быть объектом" }, 400);
+      }
+
+      const story = typeof body.story === "string" ? body.story.trim() : "";
+      const context = typeof body.context === "string" ? body.context.trim() : "";
+      if (!story) return json({ error: "Не задан исходный текст для анализа" }, 400);
+      if (story.length > 20000) return json({ error: "Исходный текст слишком длинный (максимум 20 000 символов)" }, 413);
+      if (context.length > 5000) return json({ error: "Контекст слишком длинный (максимум 5 000 символов)" }, 413);
+
+      try {
+        const prompt = buildSemanticBenchmarkPrompt({
+          story,
+          language: body.language || "ru",
+          context
+        });
+        const storyInterpreter = createStoryInterpreterProviderFromEnv(env);
+        const rawResult = await storyInterpreter.interpret(prompt);
+        let interpretation = rawResult;
+
+        if (typeof interpretation === "string") {
+          try {
+            interpretation = JSON.parse(interpretation);
+          } catch {
+            throw new Error("ИИ вернул некорректный JSON семантического анализа.");
+          }
+        }
+
+        const semanticEvents = validateSemanticEvents(interpretation?.semanticEvents);
+        validateSemanticSourceCoverage(story, semanticEvents);
+
+        return json({
+          ok: true,
+          provider: storyInterpreter.lastUsedProvider || storyInterpreter.provider,
+          model: storyInterpreter.lastUsedModel || storyInterpreter.model,
+          semanticEvents
+        });
+      } catch (error) {
+        return json({
+          error: "Не удалось выполнить семантический анализ исходного текста",
+          details: String(error?.details?.cause || error?.message || error),
+          provider: getStoryProvider(env),
+          model: getStoryModel(env)
+        }, 502);
+      }
+    }
+
     if (url.pathname === "/api/story/direct") {
       if (request.method !== "POST") {
         return json({ error: "Разрешён только POST" }, 405);
