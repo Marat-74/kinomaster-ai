@@ -83,7 +83,7 @@ function extractOriginalSemanticSentences(story) {
 
   for (const fragment of fragments) {
     const part = fragment.trim();
-    const isDialogueAttribution = /^—\s*(?:сказал[аи]?|спросил[аи]?|ответил[аи]?|добавил[аи]?|заметил[аи]?|улыбнул[аи]?|рассмеял(?:ся|ась)|прошептал[аи]?|крикнул[аи]?|пояснил[аи]?)\b/iu.test(part);
+    const isDialogueAttribution = /^—\s*(?:сказал[аи]?|спросил[аи]?|ответил[аи]?|добавил[аи]?|заметил[аи]?|улыбнул[аи]?|рассмеял(?:ся|ась)|прошептал[аи]?|крикнул[аи]?|пояснил[аи]?)(?=\s|[.!?…]|$)/iu.test(part);
     if (isDialogueAttribution && sentences.length > 0) {
       sentences[sentences.length - 1] += ` ${part}`;
     } else {
