@@ -10,6 +10,8 @@ import {
   directStoryWithSemanticAnalysis
 } from "../core/story-analysis-pipeline.js";
 
+import { reasonAboutStory } from "../core/story-reasoning-v2.js";
+
 function makeCharacters() {
   const petrovich = createCharacter({
     name: "Петрович",
@@ -236,4 +238,57 @@ test("passes embedded-negation scope from the local analyzer to the model", asyn
   assert.equal(user.sourceSemanticAnalysis.events[0].sourceText, undefined);
   assert.equal(user.semanticRelationRegistry, undefined);
   assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
+});
+
+
+test("resolves actors, separates action ownership, and grounds pronouns in the complete Petrovich-Kuzma story", () => {
+  const [petrovich, kuzma] = makeCharacters();
+  const story = [
+    "Петрович позвал Кузьму во двор и попросил принести корзину из сарая.",
+    "Кузьма сказал, что сначала покормит кур, а потом принесёт её.",
+    "Петрович рассердился и ответил, что кур уже покормили.",
+    "Тогда Кузьма побежал в сарай, взял корзину и отдал её Петровичу.",
+    "Но тот обнаружил, что корзина пустая, и спросил, куда делись яблоки.",
+    "Кузьма признался, что отнёс их соседу, потому что тот вчера угостил его пирожками."
+  ].join(" ");
+  const analysis = reasonAboutStory({
+    text: story,
+    language: "ru",
+    characters: [
+      { id: petrovich.id, name: petrovich.name },
+      { id: kuzma.id, name: kuzma.name }
+    ]
+  });
+
+  assert.equal(analysis.events.length, 6);
+  assert.equal(analysis.events[0].actorCharacterId, petrovich.id);
+  assert.equal(analysis.events[1].actorCharacterId, kuzma.id);
+  assert.equal(analysis.events[2].actorCharacterId, petrovich.id);
+  assert.equal(analysis.events[3].actorCharacterId, kuzma.id);
+  assert.equal(analysis.events[4].actorCharacterId, petrovich.id);
+  assert.equal(analysis.events[5].actorCharacterId, kuzma.id);
+
+  assert.deepEqual(analysis.events[3].actionSequence.map(item => item.action), [
+    "running", "taking_object", "giving_object"
+  ]);
+  assert.ok(analysis.events[1].embeddedPropositions[0].actions.includes("feeding"));
+  assert.ok(analysis.events[1].embeddedPropositions[0].actions.includes("carrying_object"));
+  assert.ok(analysis.events[5].resolvedReferences.some(ref =>
+    ref.pronoun === "их" && ref.referent === "яблоки"
+  ));
+  assert.ok(analysis.events[5].resolvedReferences.some(ref =>
+    ref.pronoun === "тот" && ref.referent === "сосед"
+  ));
+  assert.ok(analysis.events[5].resolvedReferences.some(ref =>
+    ref.pronoun === "его" && ref.characterId === kuzma.id
+  ));
+
+  const petrovichSummary = analysis.characters.find(character => character.id === petrovich.id);
+  const kuzmaSummary = analysis.characters.find(character => character.id === kuzma.id);
+  assert.ok(petrovichSummary.actions.includes("requesting"));
+  assert.ok(petrovichSummary.actions.includes("discovering"));
+  assert.ok(!petrovichSummary.actions.includes("running"));
+  assert.ok(kuzmaSummary.actions.includes("running"));
+  assert.ok(kuzmaSummary.actions.includes("taking_object"));
+  assert.ok(!kuzmaSummary.actions.includes("discovering"));
 });
