@@ -179,3 +179,22 @@ test("resolves actors, action chains and object references in the KinoMaster Pre
   assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "тот" && ref.referent === "сосед"));
   assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "его" && ref.referent === "Кузьма"));
 });
+
+
+test("separates reported intentions and passive facts from the speaker's own actions", async () => {
+  const { reasonAboutStory } = await import("../core/story-reasoning-v2.js");
+  const story = "Петрович позвал Кузьму во двор и попросил принести корзину из сарая. Кузьма сказал, что сначала покормит кур, а потом принесёт её. Петрович рассердился и ответил, что кур уже покормили. Тогда Кузьма побежал в сарай, взял корзину и отдал её Петровичу. Но тот обнаружил, что корзина пустая, и спросил, куда делись яблоки. Кузьма признался, что отнёс их соседу, потому что тот вчера угостил его пирожками.";
+  const result = reasonAboutStory({ text: story, language: "ru", characters: [
+    { id: "petrovich", name: "Петрович", aliases: [] },
+    { id: "kuzma", name: "Кузьма", aliases: [] }
+  ]});
+  const events = result.events;
+  assert.ok(events[1].embeddedPropositions.some(p => p.actions.includes("feeding") && p.modality === "intention"));
+  assert.ok(events[1].embeddedPropositions.some(p => p.actions.includes("carrying_object") && p.modality === "intention"));
+  assert.ok(events[2].embeddedPropositions.some(p => p.actions.includes("feeding") && p.actorCharacterId === null));
+  assert.deepEqual(events[3].actionSequence.map(item => item.action).filter(action =>
+    ["running", "taking_object", "giving_object"].includes(action)
+  ), ["running", "taking_object", "giving_object"]);
+  assert.ok(events[3].spatialReferences.includes("сарай"));
+  assert.ok(events[5].embeddedPropositions.some(p => p.actorName === "сосед" && p.actions.includes("treating")));
+});

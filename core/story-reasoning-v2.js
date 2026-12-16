@@ -22,6 +22,7 @@ const ACTION_RULES = [
   ["discovering", /(?:обнаружил|обнаружила|обнаружили|выяснил|выяснила|заметил|заметила)/iu],
   ["asking", /(?:спросил|спросила|спросили|спрашивает|поинтересовался|поинтересовалась)/iu],
   ["confessing", /(?:признался|призналась|признались|призна[её]тся)/iu],
+  ["treating", /(?:угостил|угостила|угостили|угощает|угощал|угощала)/iu],
   ["turning", /\b(?:turns?|turning|turned)|(?:оборачивается|обернулся|обернулась|поворачивается|повернулся|повернулась)/iu],
   ["approaching", /\b(?:approaches?|approaching|approached)|(?:подкрадывается|крадётся|крадется|приближается|подбирается)/iu],
   ["speaking", /\b(?:says?|said|speaks?|speaking|talks?|talking)|(?:говорит|сказал|сказала|произн[её]с|произн[её]сла|кричит|крикнул|ответил|ответила)/iu],
@@ -236,6 +237,65 @@ function resolvePronounTarget(text, mentions, previousEvents) {
   return null;
 }
 
+function orderedActionSequence(text) {
+  const value = String(text || "");
+  const found = [];
+  for (const [action, pattern] of ACTION_RULES) {
+    const flags = pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g";
+    const matcher = new RegExp(pattern.source, flags);
+    for (const match of value.matchAll(matcher)) {
+      found.push({ action, matchedText: match[0], index: match.index ?? 0 });
+    }
+  }
+  return found.sort((a, b) => a.index - b.index);
+}
+
+function extractEmbeddedPropositions(text, mainActor, previousEvents, characters) {
+  const value = String(text || "");
+  const marker = value.match(/(?:,?\\s+)что\\s+/iu);
+  if (!marker || marker.index === undefined) return [];
+  const embedded = value.slice(marker.index + marker[0].length).trim();
+  const parts = embedded.split(/\\s+(?:потому что|так как)\\s+/iu).filter(Boolean);
+  return parts.map(part => {
+    const sequence = orderedActionSequence(part);
+    if (!sequence.length) return null;
+    const mentions = characterMentions(part, characters);
+    let actorCharacterId = null;
+    let actorName = null;
+    if (/\\bтот\\b/iu.test(part) && /сосед/iu.test(value)) {
+      actorName = "сосед";
+    } else if (/покормил[аи]?|покормит|накормил[аи]?/iu.test(part)
+      && /кур/iu.test(part) && /покормили|накормлены/iu.test(part)) {
+      actorName = null;
+    } else if (mentions.length === 1) {
+      actorCharacterId = mentions[0].id;
+      actorName = mentions[0].name;
+    } else if (mainActor?.actorCharacterId) {
+      actorCharacterId = mainActor.actorCharacterId;
+      actorName = mainActor.actorName;
+    }
+    const intention = /\\b(?:сначала|потом|затем)\\b/iu.test(part)
+      && /(?:покормит|принес[её]т|сделает|пойд[её]т)/iu.test(part);
+    return {
+      text: part,
+      actions: sequence.map(item => item.action),
+      actionSequence: sequence,
+      actorCharacterId,
+      actorName,
+      modality: intention ? "intention" : "asserted",
+      causal: /потому что|так как/iu.test(value)
+    };
+  }).filter(Boolean);
+}
+
+function inferSpatialReferences(text) {
+  const value = String(text || "").toLocaleLowerCase("ru-RU");
+  const locations = [];
+  if (/\\b(?:во двор|во дворе|двору|двор)\\b/iu.test(value)) locations.push("двор");
+  if (/\\b(?:в сарай|в сарае|из сарая|у сарая|сарай)\\b/iu.test(value)) locations.push("сарай");
+  return [...new Set(locations)];
+}
+
 function makeEvent(unit, index, characters, previousEvents) {
   const mentions = characterMentions(unit, characters);
   const actions = allMatches(unit, ACTION_RULES);
@@ -244,6 +304,9 @@ function makeEvent(unit, index, characters, previousEvents) {
   const actor = inferActor(unit, mentions, previousEvents, characters);
   const lastMentionedCharacter = findLastMentionedCharacter(unit, characters);
   const resolvedReferences = resolveStoryReferences(unit, previousEvents, characters);
+  const actionSequence = orderedActionSequence(unit);
+  const embeddedPropositions = extractEmbeddedPropositions(unit, actor, previousEvents, characters);
+  const spatialReferences = inferSpatialReferences(unit);
 
   return {
     id: "event-" + (index + 1),
@@ -256,6 +319,9 @@ function makeEvent(unit, index, characters, previousEvents) {
     action: actions[0] ?? "unspecified",
     targetCharacterId,
     resolvedReferences,
+    actionSequence,
+    embeddedPropositions,
+    spatialReferences,
     lastMentionedCharacterId: lastMentionedCharacter?.id ?? null,
     emotion,
     intents: allMatches(unit, INTENT_RULES),

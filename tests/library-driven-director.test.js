@@ -1017,3 +1017,18 @@ test("repairs title-only scenes, actor IDs, pronouns and dialogue attribution", 
   assert.ok(result.screenplay.scenes.flatMap(scene => scene.beats)
     .some(beat => /Кузьма незаметно меняет корзины местами/u.test(beat.description || "")));
 });
+
+
+test("does not preserve unsupported model-invented goals or motives", async () => {
+  const input = makeInput();
+  const interpretation = makeInterpretation(input);
+  interpretation.storyAnalysis.goals = [
+    { characterId: input.characters[1].id, goal: "Кузьма хочет завладеть пирожками и избежать поимки.", motivation: "Он жадный." }
+  ];
+  const result = await directLibraryStory(input, async () => interpretation);
+  const kuzmaGoal = result.screenplay.metadata.analysis.goals.find(item =>
+    item.characterId === input.characters[1].id
+  );
+  assert.match(kuzmaGoal.goal, /не сформулирована в исходном сюжете/u);
+  assert.match(kuzmaGoal.motivation, /не указана в исходном сюжете/u);
+});
