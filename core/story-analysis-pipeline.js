@@ -274,12 +274,18 @@ export async function directStoryWithSemanticAnalysis(
     throw new StoryAnalysisPipelineError(
       "The semantic analysis and directing pipeline failed",
       {
-        cause: error instanceof Error
-          ? error.message
-          : String(error),
+        // Preserve the director/provider failure instead of replacing it with
+        // the generic pipeline wrapper message. The job status UI exposes this
+        // cause so real Workers AI failures can be diagnosed without secrets.
+        cause: error?.details?.cause
+          || (error instanceof Error ? error.message : String(error)),
         directorError:
           error instanceof LibraryDrivenDirectorError
             ? error.code
+            : null,
+        directorAttempts:
+          Number.isInteger(error?.details?.attempts)
+            ? error.details.attempts
             : null
       }
     );
