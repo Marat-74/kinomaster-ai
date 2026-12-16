@@ -97,7 +97,7 @@ Latest baseline results:
 | Field | Overall accuracy | Accuracy on non-null gold cases |
 |---|---:|---:|
 | Actor | 1% | 0% (0/99) |
-| Action concept | 8% | 8% (8/100) |
+| Action concept | 37% | 37% (37/100) |
 | Patient | 34% | 0% (0/66) |
 | Recipient | 88% | 0% (0/12) |
 | Source | 88% | 0% (0/12) |
@@ -108,6 +108,8 @@ Latest baseline results:
 | Embedded negation | 96% | 96% |
 | Modality | 17% | 17% |
 | Temporal order | 97% | 97% |
+
+The action-concept baseline increased to 37% after correcting gold labels to canonical registry IDs; the analyzer itself did not change.
 
 The high overall scores for patient/recipient/source/destination/instrument/manner are caused by the heuristic predicting null for every one of those roles. Their non-null accuracy is therefore 0%. Actor is also null in all 100 predictions, matching only the one gold case where the actor is genuinely unresolved. Event precision and recall are both 100% only because the adapter emits one source-aligned record per test sentence; this is not evidence of correct event understanding.
 
