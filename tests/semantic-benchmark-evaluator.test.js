@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  evaluateSemanticCases,
+  SEMANTIC_BENCHMARK_FIELDS
+} from "../core/semantic-benchmark-evaluator.js";
+
+const completeGold = {
+  actor: "Кузьма",
+  actionConcept: "убежать",
+  patient: null,
+  recipient: null,
+  source: "от хозяина",
+  destination: null,
+  instrument: null,
+  manner: null,
+  negation: false,
+  modality: "asserted",
+  temporalOrder: "1"
+};
+
+test("semantic evaluator scores every declared field and normalizes Russian text", () => {
+  const result = evaluateSemanticCases([{
+    id: "T-1",
+    category: "roles",
+    gold: completeGold,
+    predicted: {
+      ...completeGold,
+      actor: " КУЗЬМА ",
+      actionConcept: "УБЕЖАТЬ",
+      source: "от хозяина"
+    }
+  }]);
+
+  assert.equal(result.evaluatedCases, 1);
+  assert.equal(result.skippedCases, 0);
+  assert.equal(result.fieldMetrics.actor.accuracy, 1);
+  assert.equal(result.fieldMetrics.actionConcept.accuracy, 1);
+  assert.equal(result.fieldMetrics.source.accuracy, 1);
+  assert.equal(result.failureCount, 0);
+});
+
+test("semantic evaluator detects participant, direction, negation and modality swaps", () => {
+  const result = evaluateSemanticCases([{
+    id: "T-2",
+    category: "contrastive",
+    gold: completeGold,
+    predicted: {
+      ...completeGold,
+      actor: "Петрович",
+      source: "к хозяину",
+      negation: true,
+      modality: "intention"
+    }
+  }]);
+
+  assert.equal(result.failureCount, 1);
+  assert.deepEqual(
+    result.failures[0].mismatches.map(item => item.field),
+    ["actor", "source", "negation", "modality"]
+  );
+  assert.equal(result.fieldMetrics.actor.accuracy, 0);
+  assert.equal(result.fieldMetrics.actionConcept.accuracy, 1);
+});
+
+test("explicit null preserves unresolved or ambiguous annotations", () => {
+  const result = evaluateSemanticCases([{
+    id: "T-3",
+    category: "ambiguity",
+    gold: { ...completeGold, actor: null },
+    predicted: { ...completeGold, actor: null }
+  }]);
+
+  assert.equal(result.fieldMetrics.actor.accuracy, 1);
+});
+
+test("legacy free-text gold labels are skipped instead of producing false accuracy", () => {
+  const result = evaluateSemanticCases([{
+    id: "RU-001",
+    category: "colloquial",
+    gold: { actor: "Петрович", action: "съесть", target: "пирожки" },
+    predicted: { actor: "Петрович" }
+  }]);
+
+  assert.equal(result.evaluatedCases, 0);
+  assert.equal(result.skippedCases, 1);
+  assert.equal(result.annotationErrors[0].code, "structured_gold_fields_missing");
+  assert.ok(SEMANTIC_BENCHMARK_FIELDS.includes("recipient"));
+});
+
+test("empty benchmark returns finite zero metrics", () => {
+  const result = evaluateSemanticCases([]);
+  assert.equal(result.evaluatedCases, 0);
+  assert.equal(result.failureCount, 0);
+  assert.equal(result.fieldMetrics.actor.accuracy, 0);
+});
