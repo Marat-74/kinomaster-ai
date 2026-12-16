@@ -5,6 +5,8 @@ import { analyzeStoryMeaning } from "../core/story-semantic-analyzer.js";
 import { analyzeRussianText } from "../core/russian-language-core.js";
 import {
   evaluateSemanticCases,
+  evaluateSemanticEvents,
+  buildSemanticPredictionCases,
   SEMANTIC_BENCHMARK_FIELDS,
   validateSemanticGoldCases
 } from "../core/semantic-benchmark-evaluator.js";
@@ -286,4 +288,71 @@ test("phase-five ambiguity gold annotations preserve unresolved references and m
     }
   }
   assert.deepEqual(misses, []);
+});
+
+test("scores model semantic events against gold cases through exact source-text alignment", () => {
+  const text = "Петрович дал Кузьме пирожок.";
+  const gold = {
+    actor: "Петрович",
+    actionConcept: "transfer.give",
+    patient: "пирожок",
+    recipient: "Кузьма",
+    source: null,
+    destination: null,
+    instrument: null,
+    manner: null,
+    negation: false,
+    modality: "completed",
+    temporalOrder: 1
+  };
+  const event = {
+    id: "EVT-001",
+    sourceText: "  ПЕТРОВИЧ дал Кузьме пирожок! ",
+    ...gold,
+    embeddedNegation: false,
+    unresolvedReferences: []
+  };
+  const result = evaluateSemanticEvents([{
+    id: "RU-TEST-001",
+    category: "role_test",
+    text,
+    gold,
+    annotationNote: "Simple transfer frame."
+  }], [event]);
+
+  assert.equal(result.eventMatching.matchedCases, 1);
+  assert.equal(result.evaluatedCases, 1);
+  assert.equal(result.failureCount, 0);
+  assert.equal(result.fieldMetrics.recipient.accuracy, 1);
+  assert.deepEqual(result.unmatchedSourceCases, []);
+});
+
+test("does not fuzzy-guess unmatched or duplicate source events", () => {
+  const gold = {
+    actor: null, actionConcept: "movement.catch_up", patient: null,
+    recipient: null, source: null, destination: "у ворот",
+    instrument: null, manner: null, negation: false,
+    modality: "completed", temporalOrder: 1
+  };
+  const item = {
+    id: "RU-TEST-002",
+    category: "ambiguity_test",
+    text: "Он догнал его у ворот.",
+    gold,
+    annotationNote: "Unresolved pronouns."
+  };
+  const unmatched = buildSemanticPredictionCases([item], [{
+    id: "EVT-OTHER",
+    sourceText: "Кузьма убежал.",
+    ...gold
+  }]);
+  assert.equal(unmatched.matching.unmatchedCases, 1);
+  assert.equal(unmatched.cases[0].predicted, null);
+
+  const duplicate = buildSemanticPredictionCases([item], [
+    { id: "EVT-1", sourceText: item.text, ...gold },
+    { id: "EVT-2", sourceText: item.text, ...gold }
+  ]);
+  assert.equal(duplicate.matching.ambiguousCases, 1);
+  assert.equal(duplicate.cases[0].predicted, null);
 });
