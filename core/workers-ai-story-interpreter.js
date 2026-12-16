@@ -46,10 +46,16 @@ function estimateInputTokens(system, user, schema) {
  */
 function buildResponseSchema(example, path = []) {
   if (Array.isArray(example)) {
+    const field = path[path.length - 1];
     const sample = example.find(item => item !== undefined && item !== null);
+    const isSemanticEvents = field === "semanticEvents";
+    const isUnresolvedReferences = field === "unresolvedReferences" && path.includes("semanticEvents");
     return {
       type: "array",
-      items: sample === undefined ? {} : buildResponseSchema(sample, [...path, "[]"])
+      ...(isSemanticEvents ? { minItems: 1, maxItems: 200 } : {}),
+      items: isUnresolvedReferences
+        ? { type: "string", minLength: 1 }
+        : sample === undefined ? {} : buildResponseSchema(sample, [...path, "[]"])
     };
   }
 
@@ -87,6 +93,9 @@ function buildResponseSchema(example, path = []) {
           enum: [...SEMANTIC_EVENT_MODALITIES]
         };
       }
+      if (field === "id" || field === "sourceText") {
+        return { type: "string", minLength: 1 };
+      }
     }
     if (field === "emotion") {
       return {
@@ -120,7 +129,13 @@ function buildResponseSchema(example, path = []) {
     return { type: "string" };
   }
 
-  if (typeof example === "number") return { type: "number" };
+  if (typeof example === "number") {
+    const field = path[path.length - 1];
+    if (path.includes("semanticEvents") && field === "temporalOrder") {
+      return { type: "integer", minimum: 1 };
+    }
+    return { type: "number" };
+  }
   if (typeof example === "boolean") return { type: "boolean" };
   if (example === null) {
     const field = path[path.length - 1];
