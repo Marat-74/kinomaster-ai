@@ -792,7 +792,7 @@ test("keeps title headings and comma-linked Russian clauses out of false missing
   ].join("\n");
 
   const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
-  const events = payload.sourceEventChecklist.map(event => event.text);
+  const events = prompt.sourceSemanticAnalysis.events.map(event => event.text);
 
   assert.ok(!events.some(event => /Тестовый сюжет для KinoMaster AI/u.test(event)));
   assert.ok(events.some(event => /корзина, которую Петрович оставил возле лавочки/u.test(event)));
@@ -807,7 +807,7 @@ test("keeps relative clauses together and excludes standalone dialogue attributi
   const input = makeInput();
   input.story = "Рядом стояла корзина с пирожками, которую Петрович оставил возле лавочки. Петрович крикнул: «Кузьма, стой!» — возмутился Петрович.";
   const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
-  const events = payload.sourceEventChecklist.map(event => event.text);
+  const events = prompt.sourceSemanticAnalysis.events.map(event => event.text);
 
   assert.ok(events.some(event => /корзина с пирожками, которую Петрович оставил возле лавочки/u.test(event)));
   assert.ok(!events.some(event => /^—?\\s*возмутился Петрович/u.test(event)));
