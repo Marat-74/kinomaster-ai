@@ -181,6 +181,20 @@ test("resolves actors, action chains and object references in the KinoMaster Pre
   assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "их" && ref.referent === "яблоки"));
   assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "тот" && ref.referent === "сосед"));
   assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "его" && ref.referent === "Кузьма"));
+
+  const petrovichSummary = result.characters.find(character => character.id === "petrovich");
+  const kuzmaSummary = result.characters.find(character => character.id === "kuzma");
+  assert.ok(petrovichSummary.actions.includes("requesting"));
+  assert.ok(petrovichSummary.actions.includes("anger"));
+  assert.ok(!petrovichSummary.actions.includes("feeding"));
+  assert.ok(!petrovichSummary.actions.includes("running"));
+  assert.ok(kuzmaSummary.actions.includes("running"));
+  assert.ok(kuzmaSummary.actions.includes("taking_object"));
+  assert.ok(kuzmaSummary.actions.includes("giving_object"));
+  assert.ok(!kuzmaSummary.actions.includes("feeding"));
+  assert.ok(kuzmaSummary.intentions.includes("feeding"));
+  assert.ok(kuzmaSummary.intentions.includes("carrying_object"));
+  assert.deepEqual(result.analysis.unresolvedEvents, []);
 });
 
 
