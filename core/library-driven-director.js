@@ -830,7 +830,9 @@ function sanitizeEnvironment(value, sourceText, fallbackLocation) {
   const text = String(sourceText || "");
   const normalizedSource = normalizeText(text);
   // Environment facts must be grounded in the story, not merely supplied by the model.
-  const location = inferGroundedLocation(text, fallbackLocation);
+  const location = source.location === "Место передачи не уточнено"
+    ? source.location
+    : inferGroundedLocation(text, fallbackLocation);
   const timeOfDay = /(?:утр|рассвет)/iu.test(text) ? "Утро"
     : /(?:дн[её]м|день|дневн|среди бела дня)/iu.test(text) ? "День"
       : /(?:вечер|закат)/iu.test(text) ? "Вечер"
