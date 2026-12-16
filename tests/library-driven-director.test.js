@@ -267,8 +267,11 @@ test("includes universal directing requirements", () => {
   assert.match(prompt.system, /костей, суставов/);
 });
 
-test("requires an event-by-event source checklist in the directing prompt", () => {
+test("uses the story itself as the Russian event source without a duplicate checklist", () => {
   const prompt = buildLibraryDrivenDirectorPrompt(makeInput());
+  const payload = JSON.parse(prompt.user);
+  assert.equal(payload.sourceEventChecklist, undefined);
+  assert.match(payload.story, /Петрович сидит на лавочке/);
   assert.match(prompt.system, /полный реестр исходных событий/);
   assert.match(prompt.system, /каждое событие в конкретный beat/);
   assert.match(prompt.system, /Финальную сцену разбирай особенно внимательно/);
@@ -303,7 +306,9 @@ test("provides an ordered semantic source map to the director", () => {
   input.story = "Кузьма пугается, хватает пирожок и убегает.";
   const prompt = buildLibraryDrivenDirectorPrompt(input);
   const payload = JSON.parse(prompt.user);
-  const events = payload.sourceSemanticAnalysis.events;
+  const events = prompt.sourceSemanticAnalysis.events;
+
+  assert.equal(payload.sourceSemanticAnalysis, undefined);
 
   assert.ok(events.length >= 3);
   assert.ok(events.some(event => event.actions.some(action => action.id === "emotion.fear")));
