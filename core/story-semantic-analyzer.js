@@ -1,6 +1,6 @@
 import { analyzeRussianSemanticRelations } from "./russian-semantic-relations.js";
 
-export const STORY_SEMANTIC_ANALYZER_VERSION = "0.1.1";
+export const STORY_SEMANTIC_ANALYZER_VERSION = "0.1.2";
 
 const PRODUCTION_LINE = /^(?:сцена должна|покажи эмоции|сохраняй|сохранять|все реплики должны)/iu;
 const CLAUSE_SPLIT = /[,;]+|\s+и\s+(?=(?:(?:он|она|они|персонаж|гусь|герой|петрович|кузьма|[А-ЯЁ][а-яё]+)\s+)?(?:не\s+)?(?:ест|съел|съела|съели|[а-яё-]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют|ался|алась|ались|ил|ила|или))(?=[\s,;:.!?)]|$))/iu;
@@ -96,6 +96,7 @@ export function analyzeStoryMeaning(story) {
         sourceText: clause,
         actions: orderedActions,
         negated: detectNegation(clause),
+        embeddedNegation: hasEmbeddedNegation(clause),
         modality: detectModality(clause),
         interpretationGuidance: [
           "Preserve the event's actor and affected participant/object.",
@@ -124,12 +125,14 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
   const sourceActions = findActionRelations(sourceEventText);
   const candidateSegments = splitSentences(candidateText).flatMap(splitClauses);
   const sourceNegated = detectNegation(sourceEventText);
+  const sourceEmbeddedNegation = hasEmbeddedNegation(sourceEventText);
   const sourceModality = detectModality(sourceEventText);
   const matchingSegment = candidateSegments.find(segment => {
     const ids = findActionRelations(segment).map(action => action.id);
     return sourceActions.length > 0
       && sourceActions.every(action => ids.includes(action.id))
       && detectNegation(segment) === sourceNegated
+      && hasEmbeddedNegation(segment) === sourceEmbeddedNegation
       && detectModality(segment) === sourceModality;
   }) || candidateSegments.find(segment => {
     const ids = findActionRelations(segment).map(action => action.id);
@@ -145,6 +148,7 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
   const candidateSegment = matchingSegment || oppositeSegment || candidateText;
   const candidateActions = findActionRelations(candidateSegment);
   const candidateNegated = detectNegation(candidateSegment);
+  const candidateEmbeddedNegation = hasEmbeddedNegation(candidateSegment);
   const candidateModality = detectModality(candidateSegment);
 
   const missingActions = sourceActions.filter(sourceAction =>
@@ -161,6 +165,7 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
   if (missingActions.length) mismatches.push("action_concept_mismatch");
   if (oppositeActions.length) mismatches.push("opposite_action_detected");
   if (sourceNegated !== candidateNegated) mismatches.push("negation_mismatch");
+  if (sourceEmbeddedNegation !== candidateEmbeddedNegation) mismatches.push("embedded_negation_mismatch");
   if (sourceModality !== candidateModality) mismatches.push("modality_mismatch");
 
   return {
@@ -171,6 +176,8 @@ export function compareStoryEventMeaning(sourceEventText, candidateText) {
     oppositeActions: oppositeActions.map(item => item.id),
     sourceNegated,
     candidateNegated,
+    sourceEmbeddedNegation,
+    candidateEmbeddedNegation,
     sourceModality,
     candidateModality,
     mismatches
