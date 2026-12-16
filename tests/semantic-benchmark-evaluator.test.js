@@ -156,3 +156,20 @@ test("phase-one mapped action concepts are recognized by the current semantic an
   assert.equal(mapped.length + gaps.length, fixture.cases.length);
   assert.deepEqual(misses, []);
 });
+
+test("phase-two Russian morphology gold annotations have complete fields and unique IDs", () => {
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-2.json", import.meta.url),
+    "utf8"
+  ));
+  const result = validateSemanticGoldCases(fixture.cases);
+
+  assert.equal(fixture.schemaVersion, "1.0.0");
+  assert.equal(fixture.cases.length, 20);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.equal(result.uniqueCaseCount, 20);
+  assert.deepEqual(
+    fixture.cases.map(item => item.id),
+    Array.from({ length: 20 }, (_, index) => `RU-${String(index + 21).padStart(3, "0")}`)
+  );
+});
