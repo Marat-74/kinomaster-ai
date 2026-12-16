@@ -117,11 +117,11 @@
         "destination": null,
         "instrument": null,
         "manner": null,
-        "negation": true,
+        "negation": false,
         "modality": "completed",
         "temporalOrder": 1
       },
-      "annotationNote": "Не зашёл в данном контексте означает не понравился; отрицание включено в конструкцию оценки.",
+      "annotationNote": "Конструкция «не зашёл» выражает отрицательную оценку; actionConcept уже нормализован как dislike, поэтому отдельная грамматическая negation здесь false.",
       "expectedRelationIds": [],
       "relationCoverage": "lexicon_gap"
     },
