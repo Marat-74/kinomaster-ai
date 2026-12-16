@@ -86,6 +86,8 @@ function compactSemanticAnalysisForPrompt(analysis) {
     emotion: event.emotion ?? null,
     intents: event.intents || [],
     negated: Boolean(event.negated),
+    embeddedNegation: Boolean(event.embeddedNegation),
+    modality: event.modality ?? "asserted",
     temporalMarkers: event.temporalMarkers || [],
     causalMarkers: event.causalMarkers || []
   }));
@@ -225,20 +227,27 @@ export async function directStoryWithSemanticAnalysis(
     const result = await directLibraryStory(
       input,
       async directorPrompt => {
+        // directLibraryStory receives the same compact prompt that was
+        // measured and tested above. Do not append a second semantic object.
         return interpreter({
-          system: [
-            directorPrompt.system,
-            "",
-            buildAnalysisInstructions()
-          ].join("\n"),
-
-          user: JSON.stringify({
-            ...JSON.parse(directorPrompt.user),
-            semanticAnalysis: pipelinePrompt.promptSemanticAnalysis
-          }, null, 2),
-
+          system: directorPrompt.system,
+          user: directorPrompt.user,
           responseFormat: directorPrompt.responseFormat
         });
+      },
+      {
+        system: pipelinePrompt.system,
+        user: JSON.stringify((() => {
+          const {
+            sourceSemanticAnalysis: _legacyAnalysis,
+            sourceEventChecklist: _legacyChecklist,
+            ...directorUser
+          } = JSON.parse(pipelinePrompt.user);
+          return {
+            ...directorUser,
+            semanticAnalysis: pipelinePrompt.promptSemanticAnalysis
+          };
+        })(), null, 2)
       }
     );
 
