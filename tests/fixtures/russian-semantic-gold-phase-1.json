@@ -61,8 +61,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Отрицание относится к действию трогал. Исчезновение — отдельное утверждение с невыраженным субъектом; в этой версии оценивается основная реплика.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "contact.touch"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-003",
@@ -105,8 +107,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Оценивается первое событие; присутствие гуся — отдельное сообщение без явно выраженного действия.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "posture.sit"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-005",
@@ -149,8 +153,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Содержание притворства сохранено как пропозиция, а не как буквальное отсутствие события.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "deception.pretend"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-007",
@@ -170,8 +176,10 @@
         "temporalOrder": 2
       },
       "annotationNote": "Хотел рассердиться — нереализованное намерение; фактически состоявшееся главное действие — рассмеялся.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "emotion.laugh"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-008",
@@ -283,8 +291,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Разметка использует заданный контекст серии, в котором он = Кузьма; без контекста местоимение не разрешается.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "cognition.think"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-013",
@@ -304,8 +314,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Чуть не обозначает почти наступившее, но не подтверждённое завершение события.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "physiology.choke"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-014",
@@ -325,8 +337,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "За бочку — направление/место укрытия.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "concealment.hide"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-015",
@@ -346,8 +360,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Исполнитель — адресат приказа, но его личность и предмет не названы.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "transfer.give"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-016",
@@ -367,8 +383,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Речь направлена себе под нос; отдельный внешний получатель не задан.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "speech.mutter"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-017",
@@ -411,8 +429,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Держи — предложение/передача адресату; предметная сущность половины не определена.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "transfer.give"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-019",
@@ -432,8 +452,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Устойчивое выражение усиливает уверенность, не является буквальным действием пить.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "deception.trick"
+      ],
+      "relationCoverage": "mapped"
     },
     {
       "id": "RU-020",
@@ -453,8 +475,10 @@
         "temporalOrder": 1
       },
       "annotationNote": "Еле указывает на трудность выполнения, а не на отрицание.",
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap"
+      "expectedRelationIds": [
+        "emotion.suppress_smile"
+      ],
+      "relationCoverage": "mapped"
     }
   ]
 }
