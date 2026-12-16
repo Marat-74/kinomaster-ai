@@ -38,21 +38,11 @@ function buildSemanticAnalysis(bundle) {
   }));
 
   try {
-    const analysis = reasonAboutStory({
+    return reasonAboutStory({
       text: bundle.story,
       language: bundle.language,
       characters
     });
-
-    // The original story is already present in the director payload. Do not
-    // repeat it inside semanticAnalysis.source as a second full copy.
-    return {
-      ...analysis,
-      source: {
-        language: analysis.source?.language ?? bundle.language,
-        unitCount: analysis.source?.unitCount ?? analysis.events?.length ?? 0
-      }
-    };
   } catch (error) {
     throw new StoryAnalysisPipelineError(
       "Could not analyze the story semantically",
@@ -63,6 +53,17 @@ function buildSemanticAnalysis(bundle) {
       }
     );
   }
+}
+
+function compactSemanticAnalysisForPrompt(analysis) {
+  return {
+    ...analysis,
+    // The original story is already a top-level prompt field.
+    source: {
+      language: analysis.source?.language ?? "auto",
+      unitCount: analysis.source?.unitCount ?? analysis.events?.length ?? 0
+    }
+  };
 }
 
 function buildAnalysisInstructions() {
@@ -111,6 +112,7 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
   const semanticAnalysis = buildSemanticAnalysis(
     directorPrompt.bundle
   );
+  const promptSemanticAnalysis = compactSemanticAnalysisForPrompt(semanticAnalysis);
 
   return {
     version: STORY_ANALYSIS_PIPELINE_VERSION,
@@ -122,11 +124,12 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
     ].join("\n"),
     user: JSON.stringify({
       ...JSON.parse(directorPrompt.user),
-      semanticAnalysis
+      semanticAnalysis: promptSemanticAnalysis
     }, null, 2),
     responseFormat: directorPrompt.responseFormat,
     bundle: directorPrompt.bundle,
-    semanticAnalysis
+    semanticAnalysis,
+    promptSemanticAnalysis
   };
 }
 
@@ -168,7 +171,7 @@ export async function directStoryWithSemanticAnalysis(
 
           user: JSON.stringify({
             ...JSON.parse(directorPrompt.user),
-            semanticAnalysis: pipelinePrompt.semanticAnalysis
+            semanticAnalysis: pipelinePrompt.promptSemanticAnalysis
           }, null, 2),
 
           responseFormat: directorPrompt.responseFormat
