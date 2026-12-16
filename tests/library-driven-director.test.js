@@ -807,8 +807,9 @@ test("keeps title headings and comma-linked Russian clauses out of false missing
 test("keeps relative clauses together and excludes standalone dialogue attribution fragments", () => {
   const input = makeInput();
   input.story = "Рядом стояла корзина с пирожками, которую Петрович оставил возле лавочки. Петрович крикнул: «Кузьма, стой!» — возмутился Петрович.";
-  const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
-  const events = prompt.sourceSemanticAnalysis.events.map(event => event.text);
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+  const events = prompt.sourceEventUnits;
 
   assert.ok(events.some(event => /корзина с пирожками, которую Петрович оставил возле лавочки/u.test(event)));
   assert.ok(!events.some(event => /^—?\\s*возмутился Петрович/u.test(event)));
