@@ -55,7 +55,7 @@ export function validateSemanticEvent(event, index = 0) {
     requireText(event[field], `${path}.${field}`);
   }
 
-  if (!/^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$/u.test(event.actionConcept)) {
+  if (!/^[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)*$/u.test(event.actionConcept)) {
     throw new SemanticEventContractError(
       `${path}.actionConcept must be a normalized semantic ID`,
       { index, field: "actionConcept" }
