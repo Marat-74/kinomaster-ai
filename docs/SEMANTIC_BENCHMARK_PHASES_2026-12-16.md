@@ -51,6 +51,14 @@ Coverage checks show:
 
 **Important:** these are lexical coverage checks, not semantic-understanding accuracy. A phrase match does not prove correct actor, patient, direction, intent, or story interpretation. The phase 3–5 cases remain marked as relation-registry gaps where no corresponding action-frame relation is mapped.
 
+## Gold annotation alignment and live-run harness
+
+The mapped action concepts in phases 1 and 2 have been aligned to the exact canonical IDs in the semantic relation registry. Previously, several gold entries used shorthand labels such as `eat`, `hide`, and `request` while the model prompt required canonical IDs such as `consumption.eat`, `concealment.hide`, and `speech.request`. That mismatch would have falsely penalized correct model output. A regression test now enforces canonical alignment for every mapped case in these two phases.
+
+Added `scripts/run-model-semantic-benchmark.js` and the npm command `npm run benchmark:model-semantic`. It sends one case per request to `/api/story/direct`, validates each returned `semanticEvents` array, prefixes event IDs with the gold case ID, and writes model events plus per-request provider/model and error metadata. It is sequential by default and starts with only five cases. Use `--all` only when intentionally running the complete 100-case benchmark. The `--dry-run` and `--help` modes make no network calls and require no credentials.
+
+A live run requires `KINOMASTER_API_URL` and `KINOMASTER_ACCESS_KEY` as environment variables. The access key is never embedded in source or printed. Each live request consumes the configured model provider's quota; no live benchmark requests have been launched automatically.
+
 ## Model-produced semantic event contract
 
 Added `core/semantic-event-contracts.js`, contract version `1.0.0`. The AI director response now includes `storyAnalysis.semanticEvents`; the Worker API also exposes the validated array at top-level as `semanticEvents`.
