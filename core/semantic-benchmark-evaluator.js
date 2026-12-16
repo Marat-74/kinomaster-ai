@@ -248,7 +248,7 @@ export function evaluateSemanticEvents(goldCases, semanticEvents) {
     ...evaluateSemanticCases(adapted.cases),
     eventMatching: adapted.matching,
     unmatchedSourceCases: adapted.cases
-      .filter(item => item.predictionMatch !== "exact_source_match")
+      .filter(item => !["exact_source_match", "exact_source_action_match"].includes(item.predictionMatch))
       .map(item => ({ id: item.id, status: item.predictionMatch }))
   };
 }
