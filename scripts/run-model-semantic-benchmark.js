@@ -100,7 +100,7 @@ async function run() {
       "  KINOMASTER_API_URL=... KINOMASTER_ACCESS_KEY=... node scripts/run-model-semantic-benchmark.js --limit 5",
       "  KINOMASTER_API_URL=... KINOMASTER_ACCESS_KEY=... node scripts/run-model-semantic-benchmark.js --all",
       "",
-      "Options: --limit 1..100 (default 5), --all, --delay-ms 0..60000 (default 1000),",
+      "Options: --limit 1..100 (default 5), --offset 0..99 (default 0), --all, --delay-ms 0..60000 (default 1000),",
       "--output <path>, --dry-run, --help.",
       "A live run sends one request per case to /api/story/direct and consumes model quota."
     ].join("\n"));
@@ -111,17 +111,21 @@ async function run() {
   const limit = hasFlag("--all")
     ? 100
     : Number(readOption("--limit", String(DEFAULT_LIMIT)));
+  const offset = Number(readOption("--offset", "0"));
   const delayMs = Number(readOption("--delay-ms", String(DEFAULT_DELAY_MS)));
 
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
     throw new Error("--limit must be an integer from 1 to 100.");
+  }
+  if (!Number.isInteger(offset) || offset < 0 || offset > 99) {
+    throw new Error("--offset must be an integer from 0 to 99.");
   }
   if (!Number.isInteger(delayMs) || delayMs < 0 || delayMs > 60000) {
     throw new Error("--delay-ms must be an integer from 0 to 60000.");
   }
 
   const goldCases = await loadGoldCases();
-  const selectedCases = goldCases.slice(0, limit);
+  const selectedCases = goldCases.slice(offset, hasFlag("--all") ? undefined : offset + limit);
 
   if (hasFlag("--dry-run")) {
     console.log(JSON.stringify({
