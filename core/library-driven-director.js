@@ -11,7 +11,10 @@ import {
 // Russian Language Core enriches story interpretation with contextual, open-vocabulary language guidance.
 import { buildRussianLanguageContext } from "./russian-language-core.js";
 import { analyzeStoryMeaning, compareStoryEventMeaning } from "./story-semantic-analyzer.js";
-import { getRussianActionConcepts } from "./russian-semantic-relations.js";
+import {
+  getRussianActionConcepts,
+  RUSSIAN_SEMANTIC_RELATIONS_VERSION
+} from "./russian-semantic-relations.js";
 
 export const LIBRARY_DRIVEN_DIRECTOR_VERSION = "1.9";
 
@@ -1149,6 +1152,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
           }))
       }
     } : {}),
+    semanticRelationRegistryVersion: RUSSIAN_SEMANTIC_RELATIONS_VERSION,
     semanticRelationRegistry: getRussianActionConcepts(),
     sourceSemanticAnalysis: (() => {
       const analysis = analyzeStoryMeaning(bundle.story);
