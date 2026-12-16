@@ -1,0 +1,454 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "KinoMaster Russian Semantic Gold Annotations — Phase 2",
+  "language": "ru",
+  "sourceFixture": "tests/fixtures/russian-understanding-benchmark.json",
+  "annotationScope": "RU-021..RU-040; morphology and grammatical role cases",
+  "fields": [
+    "actor",
+    "actionConcept",
+    "patient",
+    "recipient",
+    "source",
+    "destination",
+    "instrument",
+    "manner",
+    "negation",
+    "modality",
+    "temporalOrder"
+  ],
+  "nullPolicy": "null means role not expressed or not applicable in the selected primary event; it does not mean parser failure.",
+  "actorPolicy": "Use the grammatical actor even when it is inanimate. Distinguish actor, affected entity, recipient, source and destination.",
+  "cases": [
+    {
+      "id": "RU-021",
+      "category": "morphology_cases",
+      "text": "Петрович дал Кузьме пирожок.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "transfer.give",
+        "patient": "пирожок",
+        "recipient": "Кузьма",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [
+        "transfer.give"
+      ],
+      "relationCoverage": "mapped",
+      "annotationNote": "Дательный падеж Кузьме обозначает получателя; пирожок — передаваемый объект."
+    },
+    {
+      "id": "RU-022",
+      "category": "morphology_cases",
+      "text": "Кузьма выхватил у Петровича корзину.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "transfer.take",
+        "patient": "корзина",
+        "recipient": null,
+        "source": "Петрович",
+        "destination": null,
+        "instrument": null,
+        "manner": "резко/быстро",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [
+        "transfer.take"
+      ],
+      "relationCoverage": "mapped",
+      "annotationNote": "У Петровича — источник/предыдущий владелец, а не получатель."
+    },
+    {
+      "id": "RU-023",
+      "category": "morphology_cases",
+      "text": "Петрович накрыл корзину полотенцем.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "cover",
+        "patient": "корзина",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": "полотенце",
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Полотенцем — инструмент/покрывающий материал; корзина — затронутый объект."
+    },
+    {
+      "id": "RU-024",
+      "category": "morphology_cases",
+      "text": "Гусь спрятался под старой скамейкой.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "hide",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": "под скамейкой",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [
+        "concealment.hide"
+      ],
+      "relationCoverage": "mapped",
+      "annotationNote": "Под старой скамейкой нормализовано до места под скамейкой."
+    },
+    {
+      "id": "RU-025",
+      "category": "morphology_cases",
+      "text": "Пирожок выпал из корзины на землю.",
+      "gold": {
+        "actor": "пирожок",
+        "actionConcept": "fall",
+        "patient": null,
+        "recipient": null,
+        "source": "корзина",
+        "destination": "земля",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Грамматический субъект — пирожок; из корзины и на землю кодируют исходную и конечную точки."
+    },
+    {
+      "id": "RU-026",
+      "category": "morphology_cases",
+      "text": "Петрович подозвал гуся к себе.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "summon",
+        "patient": "гусь",
+        "recipient": "Петрович",
+        "source": null,
+        "destination": "к Петровичу",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Гусь — перемещаемый/приглашаемый участник; к себе — направление к говорящему субъекту."
+    },
+    {
+      "id": "RU-027",
+      "category": "morphology_cases",
+      "text": "Кузьма убежал от сердитого хозяина.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "movement.depart",
+        "patient": null,
+        "recipient": null,
+        "source": "хозяин",
+        "destination": null,
+        "instrument": null,
+        "manner": "быстро",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [
+        "movement.depart"
+      ],
+      "relationCoverage": "mapped",
+      "annotationNote": "От хозяина — источник/точка удаления."
+    },
+    {
+      "id": "RU-028",
+      "category": "morphology_cases",
+      "text": "Петрович посмотрел на гуся исподлобья.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "look",
+        "patient": "гусь",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "исподлобья",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "На гуся — объект восприятия; исподлобья — манера взгляда."
+    },
+    {
+      "id": "RU-029",
+      "category": "morphology_cases",
+      "text": "Гусь принёс Петровичу найденную кепку.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "bring",
+        "patient": "кепка",
+        "recipient": "Петрович",
+        "source": null,
+        "destination": "к Петровичу",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Петровичу — получатель; кепка — переносимый объект."
+    },
+    {
+      "id": "RU-030",
+      "category": "morphology_cases",
+      "text": "Петрович попросил Кузьму не шуметь.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "request",
+        "patient": "Кузьма",
+        "recipient": "Кузьма",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "request",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Отрицание относится к содержанию просьбы (не шуметь), а не к факту просьбы."
+    },
+    {
+      "id": "RU-031",
+      "category": "morphology_cases",
+      "text": "Кузьма положил пирожок рядом с чашкой.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "put",
+        "patient": "пирожок",
+        "recipient": null,
+        "source": null,
+        "destination": "рядом с чашкой",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Рядом с чашкой — место назначения, а не получатель."
+    },
+    {
+      "id": "RU-032",
+      "category": "morphology_cases",
+      "text": "Петрович достал из кармана ключи.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "retrieve",
+        "patient": "ключи",
+        "recipient": null,
+        "source": "карман",
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Из кармана — исходная точка извлечения; ключи — затронутый объект."
+    },
+    {
+      "id": "RU-033",
+      "category": "morphology_cases",
+      "text": "Кузьма толкнул корзину к двери.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "contact.push",
+        "patient": "корзина",
+        "recipient": null,
+        "source": null,
+        "destination": "к двери",
+        "instrument": null,
+        "manner": "толчком",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [
+        "contact.push"
+      ],
+      "relationCoverage": "mapped",
+      "annotationNote": "К двери — направление перемещения затронутого объекта."
+    },
+    {
+      "id": "RU-034",
+      "category": "morphology_cases",
+      "text": "Петрович снял с гуся клетчатую кепку.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "remove",
+        "patient": "кепка",
+        "recipient": null,
+        "source": "гусь",
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "С гуся — источник/носитель предмета; кепка — снимаемый объект."
+    },
+    {
+      "id": "RU-035",
+      "category": "morphology_cases",
+      "text": "Кепка слетела с головы Кузьмы.",
+      "gold": {
+        "actor": "кепка",
+        "actionConcept": "fall_off",
+        "patient": null,
+        "recipient": null,
+        "source": "голова Кузьмы",
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Грамматический субъект — кепка, не Кузьма; с головы Кузьмы — исходная точка."
+    },
+    {
+      "id": "RU-036",
+      "category": "morphology_cases",
+      "text": "Петрович укрыл гуся своим старым шарфом.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "cover",
+        "patient": "гусь",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": "шарф",
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Шарф — инструмент/покрывающий материал, гусь — затронутый участник."
+    },
+    {
+      "id": "RU-037",
+      "category": "morphology_cases",
+      "text": "Кузьма обменял пирожок на яблоко.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "exchange",
+        "patient": "пирожок",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Пирожок — отдаваемая сторона обмена; яблоко — встречное получение. Нужна отдельная двусторонняя схема обмена."
+    },
+    {
+      "id": "RU-038",
+      "category": "morphology_cases",
+      "text": "Петрович вернулся с огорода к лавочке.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "movement.return",
+        "patient": null,
+        "recipient": null,
+        "source": "огород",
+        "destination": "лавочка",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "С огорода — исходная точка; к лавочке — конечная точка."
+    },
+    {
+      "id": "RU-039",
+      "category": "morphology_cases",
+      "text": "Гусь клюнул кусочек хлеба у Петровича из руки.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "peck",
+        "patient": "кусочек хлеба",
+        "recipient": null,
+        "source": "рука Петровича",
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "У Петровича из руки указывает на источник/место, откуда взята еда."
+    },
+    {
+      "id": "RU-040",
+      "category": "morphology_cases",
+      "text": "Петрович поставил чашку перед Кузьмой.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "put",
+        "patient": "чашка",
+        "recipient": null,
+        "source": null,
+        "destination": "перед Кузьмой",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap",
+      "annotationNote": "Перед Кузьмой — пространственная конечная позиция чашки."
+    }
+  ]
+}
