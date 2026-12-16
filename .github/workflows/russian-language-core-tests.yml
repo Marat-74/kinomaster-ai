@@ -48,4 +48,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run Russian language and semantic benchmark tests
-        run: node --test tests/russian-morphology.test.js tests/russian-language-core.test.js tests/russian-youth-slang.test.js tests/russian-lexicon-registry.test.js tests/russian-semantic-relations.test.js tests/story-semantic-analyzer.test.js tests/library-driven-director.test.js tests/russian-understanding-benchmark.test.js tests/semantic-benchmark-evaluator.test.js
+        run: node --test tests/russian-morphology.test.js tests/russian-language-core.test.js tests/russian-youth-slang.test.js tests/russian-lexicon-registry.test.js tests/russian-semantic-relations.test.js tests/story-semantic-analyzer.test.js tests/library-driven-director.test.js tests/russian-understanding-benchmark.test.js tests/semantic-benchmark-evaluator.test.js tests/semantic-event-contracts.test.js
