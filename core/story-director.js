@@ -50,6 +50,30 @@ function isPositive(value) {
   return Number.isFinite(value) && value > 0;
 }
 
+function normalizeSemanticSourceText(value) {
+  return String(value ?? "")
+    .normalize("NFC")
+    .toLocaleLowerCase("ru")
+    .replace(/ё/gu, "е")
+    .replace(/[^\\p{L}\\p{N}\\s]/gu, " ")
+    .replace(/\\s+/gu, " ")
+    .trim();
+}
+
+function validateSemanticEventSourceCoverage(story, semanticEvents) {
+  const normalizedStory = normalizeSemanticSourceText(story);
+  for (const event of semanticEvents) {
+    const source = normalizeSemanticSourceText(event.sourceText);
+    if (!source || !normalizedStory.includes(source)) {
+      throw new StoryDirectorError(
+        "A semantic event sourceText is not grounded in the original story",
+        { eventId: event.id, sourceText: event.sourceText }
+      );
+    }
+  }
+}
+
+
 function requireObject(value, name) {
   if (!isObject(value)) {
     throw new StoryDirectorError(`${name} must be an object`);
@@ -699,6 +723,9 @@ export function createStructuredScreenplay(input, interpretation) {
   const characterIds = validateCharacters(characters);
 
   validateInterpretation(interpretation, characterIds);
+  if (Array.isArray(interpretation.storyAnalysis.semanticEvents)) {
+    validateSemanticEventSourceCoverage(input.story, interpretation.storyAnalysis.semanticEvents);
+  }
 
   const language = input.language || "ru";
 
