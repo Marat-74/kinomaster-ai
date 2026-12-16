@@ -172,7 +172,7 @@ function inferActor(text, mentions, previousEvents, characters) {
       .map(name => String(name).toLocaleLowerCase("ru-RU"));
     for (const name of nominativeNames) {
       const escaped = escapeRegExp(name);
-      const pattern = new RegExp("(^|[\\\\s,;:])(?:и\\\\s+|но\\\\s+|тогда\\\\s+)?"+escaped+"\\\\s+(?=[а-яё-]+)", "iu");
+      const pattern = new RegExp("(^|[\\s,;:])(?:и\\s+|но\\s+|тогда\\s+)?"+escaped+"\\s+(?=[а-яё-]+)", "iu");
       if (pattern.test(value)) {
         return { actorCharacterId: character.id, actorName: character.name, actorAmbiguous: false };
       }
