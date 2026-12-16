@@ -122,7 +122,7 @@ const groups = [
     opposites:["кричать","крикнуть","орать","заорать"],
     frames:["speaker produces quiet speech"] },
   { id:"contact.push", concept:"apply_force_away", category:"physical_action",
-    synonyms:["толкнуть","толкать","оттолкнуть","отталкивать","пихнуть","пихать"],
+    synonyms:["толкнуть","толкнул","толкнула","толкнули","толкать","оттолкнуть","отталкивать","пихнуть","пихать"],
     opposites:["притянуть","подтянуть","потянуть к себе"],
     frames:["agent applies force to move an entity away"] },
   { id:"contact.pull", concept:"apply_force_toward", category:"physical_action",
