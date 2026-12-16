@@ -272,6 +272,7 @@ export default {
           project: result.project,
           screenplay: result.screenplay,
           semanticAnalysis: result.semanticAnalysis,
+          semanticEvents: result.semanticEvents || [],
           productionPlan,
           productionReady: true,
           mediaGenerationStarted: false,
