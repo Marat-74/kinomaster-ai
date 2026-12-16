@@ -832,7 +832,7 @@ function sanitizeEnvironment(value, sourceText, fallbackLocation) {
   // Environment facts must be grounded in the story, not merely supplied by the model.
   const location = inferGroundedLocation(text, fallbackLocation);
   const timeOfDay = /(?:утр|рассвет)/iu.test(text) ? "Утро"
-    : /(?:дн[её]м|дневн|среди бела дня)/iu.test(text) ? "День"
+    : /(?:дн[её]м|день|дневн|среди бела дня)/iu.test(text) ? "День"
       : /(?:вечер|закат)/iu.test(text) ? "Вечер"
         : /(?:ночью|ночн|полноч)/iu.test(text) ? "Ночь"
           : "Не указано";
