@@ -139,7 +139,7 @@
         "actor": "Петрович",
         "actionConcept": "summon",
         "patient": "гусь",
-        "recipient": "Петрович",
+        "recipient": null,
         "source": null,
         "destination": "к Петровичу",
         "instrument": null,
@@ -224,7 +224,7 @@
       "gold": {
         "actor": "Петрович",
         "actionConcept": "request",
-        "patient": "Кузьма",
+        "patient": "содержание просьбы: не шуметь",
         "recipient": "Кузьма",
         "source": null,
         "destination": null,
@@ -236,7 +236,7 @@
       },
       "expectedRelationIds": [],
       "relationCoverage": "lexicon_gap",
-      "annotationNote": "Отрицание относится к содержанию просьбы (не шуметь), а не к факту просьбы."
+      "annotationNote": "Кузьма — адресат просьбы; содержание просьбы — не шуметь. Отрицание относится к вложенному действию, не к самому акту просьбы."
     },
     {
       "id": "RU-031",
