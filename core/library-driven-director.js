@@ -343,10 +343,7 @@ function ensureStoryAnalysis(interpretation, story, characters) {
       analysis.goals.push(goal);
     }
     const characterName = getCharacterLabel(character);
-    const explicitIntent = body.match(/(?:^|[.!?;:]\\s*)[^.!?;:]{0,80}\\b(?:хочет|хотел|хотела|собирается|собирался|собиралась|намерен|намерена|планирует|решил|решила)\\b[^.!?]*/iu);
-    goal.goal = explicitIntent
-      ? explicitIntent[0].trim()
-      : characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
+    goal.goal = characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
     goal.motivation = "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";
   }
   analysis.goals = analysis.goals.filter(item => item && selected.some(character => character.id === item.characterId));
