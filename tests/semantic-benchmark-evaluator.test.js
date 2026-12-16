@@ -380,3 +380,35 @@ test("scores main-event and embedded negation independently", () => {
     ["embeddedNegation"]
   );
 });
+
+test("disambiguates multiple events from one source sentence by action concept", () => {
+  const item = {
+    id: "RU-TEST-MULTI",
+    category: "multi_event",
+    text: "Петрович сидит во дворе и предлагает Кузьме пирожок.",
+    gold: {
+      actor: "Петрович",
+      actionConcept: "posture.sit",
+      patient: null,
+      recipient: null,
+      source: null,
+      destination: "во дворе",
+      instrument: null,
+      manner: null,
+      negation: false,
+      embeddedNegation: false,
+      modality: "completed",
+      temporalOrder: 1
+    },
+    annotationNote: "Two events share one source sentence."
+  };
+  const sharedSource = item.text;
+  const result = buildSemanticPredictionCases([item], [
+    { id: "EVT-1", sourceText: sharedSource, ...item.gold },
+    { id: "EVT-2", sourceText: sharedSource, ...item.gold, actionConcept: "transfer.give" }
+  ]);
+
+  assert.equal(result.matching.matchedCases, 1);
+  assert.equal(result.cases[0].predictionMatch, "exact_source_action_match");
+  assert.equal(result.cases[0].predicted.actionConcept, "posture.sit");
+});
