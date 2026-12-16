@@ -1,3 +1,8 @@
+import {
+  SEMANTIC_EVENT_MODALITIES,
+  SEMANTIC_EVENT_ROLE_FIELDS
+} from "./semantic-event-contracts.js";
+
 export const WORKERS_AI_STORY_INTERPRETER_VERSION = "1.4";
 
 export class WorkersAIStoryInterpreterError extends Error {
@@ -66,6 +71,23 @@ function buildResponseSchema(example, path = []) {
 
   if (typeof example === "string") {
     const field = path[path.length - 1];
+    if (path.includes("semanticEvents")) {
+      if (SEMANTIC_EVENT_ROLE_FIELDS.includes(field)) {
+        return { type: ["string", "null"] };
+      }
+      if (field === "actionConcept") {
+        return {
+          type: "string",
+          pattern: "^[a-z][a-z0-9_]*(?:[.][a-z][a-z0-9_]*)*$"
+        };
+      }
+      if (field === "modality") {
+        return {
+          type: "string",
+          enum: [...SEMANTIC_EVENT_MODALITIES]
+        };
+      }
+    }
     if (field === "emotion") {
       return {
         type: "string",
