@@ -1,5 +1,11 @@
 export const SEMANTIC_EVENT_CONTRACT_VERSION = "1.0.0";
 
+export const SEMANTIC_EVENT_MODALITIES = Object.freeze([
+  "completed", "asserted", "attempt", "intention", "possibility",
+  "request", "requested", "offer", "promise", "warning", "command",
+  "belief", "near_miss", "unknown"
+]);
+
 export const SEMANTIC_EVENT_ROLE_FIELDS = Object.freeze([
   "actor",
   "patient",
@@ -47,6 +53,20 @@ export function validateSemanticEvent(event, index = 0) {
 
   for (const field of ["id", "sourceText", "actionConcept", "modality"]) {
     requireText(event[field], `${path}.${field}`);
+  }
+
+  if (!/^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$/u.test(event.actionConcept)) {
+    throw new SemanticEventContractError(
+      `${path}.actionConcept must be a normalized semantic ID`,
+      { index, field: "actionConcept" }
+    );
+  }
+
+  if (!SEMANTIC_EVENT_MODALITIES.includes(event.modality)) {
+    throw new SemanticEventContractError(
+      `${path}.modality is not a supported semantic modality`,
+      { index, field: "modality", value: event.modality }
+    );
   }
 
   for (const field of SEMANTIC_EVENT_ROLE_FIELDS) {
