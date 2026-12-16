@@ -64,7 +64,6 @@ function compactSemanticAnalysisForPrompt(analysis) {
     actorAmbiguous: Boolean(event.actorAmbiguous),
     characterIds: Array.isArray(event.characterIds) ? event.characterIds : [],
     action: event.action ?? "unspecified",
-    topLevelActions: (event.topLevelActions || []).map(item => item.action).filter(Boolean),
     actionSequence: (event.actionSequence || []).map(item => ({
       action: item.action,
       object: item.object ?? item.target ?? null
@@ -97,13 +96,6 @@ function compactSemanticAnalysisForPrompt(analysis) {
       language: analysis.source?.language ?? "auto",
       unitCount: analysis.source?.unitCount ?? events.length
     },
-    characters: (analysis.characters || []).map(character => ({
-      id: character.id,
-      name: character.name,
-      actions: character.actions || [],
-      intentions: character.intentions || [],
-      emotions: character.emotions || []
-    })),
     events,
     relationships: (analysis.relationships || []).map(item => ({
       fromEventId: item.fromEventId,
@@ -180,8 +172,15 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
     user: JSON.stringify((() => {
       const {
         sourceSemanticAnalysis: _duplicateLegacyAnalysis,
+        sourceEventChecklist: _duplicateRussianEventChecklist,
         ...directorUser
       } = JSON.parse(directorPrompt.user);
+      // For Russian stories the original story itself is the event checklist.
+      // Keep the explicit checklist only for cross-language directing, where
+      // source-event IDs are needed for translation coverage validation.
+      if (directorPrompt.crossLanguageSourceEvents.length) {
+        directorUser.sourceEventChecklist = _duplicateRussianEventChecklist;
+      }
       return {
         ...directorUser,
         // The richer story-reasoning result replaces the older duplicate
