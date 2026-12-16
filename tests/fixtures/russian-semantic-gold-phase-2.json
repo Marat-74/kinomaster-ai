@@ -75,7 +75,7 @@
       "text": "Петрович накрыл корзину полотенцем.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "cover",
+        "actionConcept": "cover.apply",
         "patient": "корзина",
         "recipient": null,
         "source": null,
@@ -99,7 +99,7 @@
       "text": "Гусь спрятался под старой скамейкой.",
       "gold": {
         "actor": "гусь",
-        "actionConcept": "hide",
+        "actionConcept": "concealment.hide",
         "patient": null,
         "recipient": null,
         "source": null,
@@ -123,7 +123,7 @@
       "text": "Пирожок выпал из корзины на землю.",
       "gold": {
         "actor": "пирожок",
-        "actionConcept": "fall",
+        "actionConcept": "motion.fall",
         "patient": null,
         "recipient": null,
         "source": "корзина",
@@ -147,7 +147,7 @@
       "text": "Петрович подозвал гуся к себе.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "summon",
+        "actionConcept": "movement.summon",
         "patient": "гусь",
         "recipient": null,
         "source": null,
@@ -195,7 +195,7 @@
       "text": "Петрович посмотрел на гуся исподлобья.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "look",
+        "actionConcept": "perception.look",
         "patient": "гусь",
         "recipient": null,
         "source": null,
@@ -219,7 +219,7 @@
       "text": "Гусь принёс Петровичу найденную кепку.",
       "gold": {
         "actor": "гусь",
-        "actionConcept": "bring",
+        "actionConcept": "transfer.bring",
         "patient": "кепка",
         "recipient": "Петрович",
         "source": null,
@@ -243,7 +243,7 @@
       "text": "Петрович попросил Кузьму не шуметь.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "request",
+        "actionConcept": "speech.request",
         "patient": "содержание просьбы: не шуметь",
         "recipient": "Кузьма",
         "source": null,
@@ -267,7 +267,7 @@
       "text": "Кузьма положил пирожок рядом с чашкой.",
       "gold": {
         "actor": "Кузьма",
-        "actionConcept": "put",
+        "actionConcept": "placement.put",
         "patient": "пирожок",
         "recipient": null,
         "source": null,
@@ -291,7 +291,7 @@
       "text": "Петрович достал из кармана ключи.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "retrieve",
+        "actionConcept": "transfer.take",
         "patient": "ключи",
         "recipient": null,
         "source": "карман",
@@ -339,7 +339,7 @@
       "text": "Петрович снял с гуся клетчатую кепку.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "remove",
+        "actionConcept": "transfer.take",
         "patient": "кепка",
         "recipient": null,
         "source": "гусь",
@@ -363,7 +363,7 @@
       "text": "Кепка слетела с головы Кузьмы.",
       "gold": {
         "actor": "кепка",
-        "actionConcept": "fall_off",
+        "actionConcept": "motion.fall",
         "patient": null,
         "recipient": null,
         "source": "голова Кузьмы",
@@ -387,7 +387,7 @@
       "text": "Петрович укрыл гуся своим старым шарфом.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "cover",
+        "actionConcept": "cover.apply",
         "patient": "гусь",
         "recipient": null,
         "source": null,
@@ -411,7 +411,7 @@
       "text": "Кузьма обменял пирожок на яблоко.",
       "gold": {
         "actor": "Кузьма",
-        "actionConcept": "exchange",
+        "actionConcept": "transfer.exchange",
         "patient": "пирожок",
         "recipient": null,
         "source": null,
@@ -459,7 +459,7 @@
       "text": "Гусь клюнул кусочек хлеба у Петровича из руки.",
       "gold": {
         "actor": "гусь",
-        "actionConcept": "peck",
+        "actionConcept": "contact.peck",
         "patient": "кусочек хлеба",
         "recipient": null,
         "source": "рука Петровича",
@@ -483,7 +483,7 @@
       "text": "Петрович поставил чашку перед Кузьмой.",
       "gold": {
         "actor": "Петрович",
-        "actionConcept": "put",
+        "actionConcept": "placement.put",
         "patient": "чашка",
         "recipient": null,
         "source": null,
