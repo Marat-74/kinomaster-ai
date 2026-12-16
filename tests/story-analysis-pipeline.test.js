@@ -361,3 +361,20 @@ test("keeps a longer Russian story inside a bounded director input", () => {
   assert.ok(prompt.user.length < 18000, `director user payload too large: ${prompt.user.length}`);
   assert.equal(prompt.semanticAnalysis.source.text, input.story);
 });
+
+test("preserves the underlying model provider failure and repair attempt count", async () => {
+  const providerFailure = "Cloudflare Workers AI structured-output request failed: schema validation rejected response_format";
+  await assert.rejects(
+    () => directStoryWithSemanticAnalysis(makeInput(), async () => {
+      throw new Error(providerFailure);
+    }),
+    error => {
+      assert.ok(error instanceof StoryAnalysisPipelineError);
+      assert.match(error.message, /semantic analysis and directing pipeline failed/i);
+      assert.match(error.details.cause, /Cloudflare Workers AI structured-output request failed/);
+      assert.match(error.details.cause, /schema validation rejected response_format/);
+      assert.equal(error.details.directorAttempts, 3);
+      return true;
+    }
+  );
+});
