@@ -74,7 +74,8 @@ test("rejects invalid polarity, modality and temporal order types", () => {
   for (const [field, value] of [
     ["negation", "false"],
     ["embeddedNegation", null],
-    ["modality", ""],
+    ["modality", "made_up"],
+    ["actionConcept", "not a valid id"],
     ["temporalOrder", 0]
   ]) {
     const event = makeEvent();
