@@ -253,3 +253,37 @@ test("recognizes contextual slang and internet expressions from semantic gold ph
   const missed = fixture.cases.filter(item => analyzeRussianText(item.text).matchedEntries.length === 0);
   assert.deepEqual(missed.map(item => item.id), []);
 });
+
+test("phase-five ambiguity gold annotations preserve unresolved references and mapped actions", () => {
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-5.json", import.meta.url),
+    "utf8"
+  ));
+  const benchmark = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-understanding-benchmark.json", import.meta.url),
+    "utf8"
+  ));
+  const result = validateSemanticGoldCases(fixture.cases);
+  const canonical = new Map(benchmark.cases.map(item => [item.id, item.text]));
+  const misses = [];
+
+  assert.equal(fixture.cases.length, 20);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.equal(result.uniqueCaseCount, 20);
+  assert.deepEqual(
+    fixture.cases.map(item => item.id),
+    Array.from({ length: 20 }, (_, index) => `RU-${String(index + 41).padStart(3, "0")}`)
+  );
+  for (const item of fixture.cases) {
+    assert.equal(item.text, canonical.get(item.id), `Source text mismatch for ${item.id}`);
+    assert.ok(["mapped", "lexicon_gap"].includes(item.relationCoverage));
+    if (item.gold.actor === null) {
+      assert.match(item.annotationNote, /неоднознач|не разреш|не имеют разреш/u);
+    }
+    const found = new Set(analyzeStoryMeaning(item.text).events.flatMap(event => event.actions.map(action => action.id)));
+    for (const expectedId of item.expectedRelationIds) {
+      if (!found.has(expectedId)) misses.push({ id: item.id, expectedId });
+    }
+  }
+  assert.deepEqual(misses, []);
+});
