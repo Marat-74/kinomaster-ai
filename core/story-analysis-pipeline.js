@@ -171,7 +171,7 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
   const originalDirectorUser = JSON.parse(directorPrompt.user);
   const promptSemanticAnalysis = compactSemanticAnalysisForPrompt(
     semanticAnalysis,
-    originalDirectorUser.sourceSemanticAnalysis
+    directorPrompt.sourceSemanticAnalysis
   );
 
   return {
@@ -248,17 +248,7 @@ export async function directStoryWithSemanticAnalysis(
       },
       {
         system: pipelinePrompt.system,
-        user: JSON.stringify((() => {
-          const {
-            sourceSemanticAnalysis: _legacyAnalysis,
-            sourceEventChecklist: _legacyChecklist,
-            ...directorUser
-          } = JSON.parse(pipelinePrompt.user);
-          return {
-            ...directorUser,
-            semanticAnalysis: pipelinePrompt.promptSemanticAnalysis
-          };
-        })(), null, 2)
+        user: pipelinePrompt.user
       }
     );
 
