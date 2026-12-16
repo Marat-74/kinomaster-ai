@@ -80,7 +80,7 @@ The preliminary local semantic analysis now passes `embeddedNegation` to the dir
 
 ## Semantic-only benchmark API
 
-Added protected `POST /api/story/semantic`. Unlike `/api/story/direct`, it does not require character profiles, generate a screenplay, or run production planning. It sends only the source text, optional context, and canonical semantic relation registry to the configured interpreter, then validates the returned event contract and checks that every `sourceText` is grounded in the submitted story.
+Added protected `POST /api/story/semantic`. Unlike `/api/story/direct`, it does not require character profiles, generate a screenplay, or run production planning. It sends only the source text, optional context, and canonical semantic relation registry to the configured interpreter, then validates the returned event contract and requires each `sourceText` to match a complete original sentence in the submitted story (not merely a substring).
 
 The model benchmark runner now uses this semantic-only endpoint. This isolates Russian semantic understanding from screenplay quality and character-library validation. The route is protected by the same `X-KinoMaster-Key` access control as other protected KinoMaster API routes.
 
