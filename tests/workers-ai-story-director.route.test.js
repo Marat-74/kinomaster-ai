@@ -43,7 +43,43 @@ function makeModelAnswer(character) {
       ],
       conflict: "Кузьма сначала думает, что пирожок ему не дадут.",
       turningPoints: ["Петрович протягивает пирожок."],
-      ending: "Герои мирятся и едят вместе."
+      ending: "Герои мирятся и едят вместе.",
+      semanticEvents: [
+        {
+          id: "EVT-001",
+          sourceText: "Петрович сидит во дворе.",
+          actor: "Петрович",
+          actionConcept: "posture.sit",
+          patient: null,
+          recipient: null,
+          source: null,
+          destination: "во дворе",
+          instrument: null,
+          manner: null,
+          negation: false,
+          embeddedNegation: false,
+          modality: "completed",
+          temporalOrder: 1,
+          unresolvedReferences: []
+        },
+        {
+          id: "EVT-002",
+          sourceText: "Петрович предлагает Кузьме пирожок.",
+          actor: "Петрович",
+          actionConcept: "transfer.give",
+          patient: "пирожок",
+          recipient: "Кузьма",
+          source: null,
+          destination: null,
+          instrument: null,
+          manner: null,
+          negation: false,
+          embeddedNegation: false,
+          modality: "completed",
+          temporalOrder: 2,
+          unresolvedReferences: []
+        }
+      ]
     },
     scenes: [
       {
@@ -236,7 +272,7 @@ test("story director route calls Workers AI and returns a validated screenplay",
   assert.match(capturedMessages[0].content, /паспорта выбранных персонажей/i);
   assert.match(capturedMessages[1].content, /густыми усами/);
   assert.equal(data.screenplay.title, "Пирожок для Кузьмы");
-  assert.equal(data.semanticAnalysis.version, "2.1");
+  assert.equal(data.semanticAnalysis.version, "2.1");\n  assert.equal(data.semanticEvents.length, 2);\n  assert.equal(data.semanticEvents[1].recipient, "Кузьма");\n  assert.equal(data.semanticEvents[1].actionConcept, "transfer.give");
   assert.equal(data.semanticAnalysis.source.text, "Петрович сидит во дворе и предлагает Кузьме пирожок.");
   assert.equal(data.semanticAnalysis.analysis.eventCount, 1);
   assert.equal(data.screenplay.scenes.length, 1);
