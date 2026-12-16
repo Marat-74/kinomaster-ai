@@ -36,7 +36,8 @@
         "manner": null,
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Actor речевого действия «сказать» — Петрович; неоднозначно только местоимение «он» внутри содержания высказывания (оно может относиться к Петровичу или Кузьме).",
       "expectedRelationIds": [],
@@ -57,7 +58,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "В придаточном «тот» однозначно относится к Петровичу; размечается выход из сарая, а не действие увидеть.",
       "expectedRelationIds": [],
@@ -78,7 +80,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "«Тот» относится к Кузьме; спрятать корзину произошло раньше встречи.",
       "expectedRelationIds": [
@@ -101,7 +104,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Actor действия «догнать» — гусь, patient — Петрович; неоднозначно только местоимение «он» в причинной части о том, кто забыл кепку.",
       "expectedRelationIds": [],
@@ -122,7 +126,8 @@
         "manner": null,
         "negation": false,
         "modality": "requested",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Исполнитель вложенного действия — гусь; получатель воды — Петрович; сам факт просьбы не означает, что вода уже принесена.",
       "expectedRelationIds": [
@@ -145,7 +150,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "«Его» относится к Кузьме; actor обмана — Петрович, а не говорящий Кузьма.",
       "expectedRelationIds": [
@@ -168,7 +174,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "В предложении два последовательных действия: увидеть гуся с пирожком, затем рассмеяться; здесь выбран смех как итоговая реакция.",
       "expectedRelationIds": [
@@ -191,7 +198,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "«Тот» относится к Петровичу; его действие — отвернуться после приближения Кузьмы.",
       "expectedRelationIds": [],
@@ -212,7 +220,8 @@
         "manner": null,
         "negation": true,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Отрицание относится к действию пустить; «тот» в причине относится к Кузьме.",
       "expectedRelationIds": [],
@@ -233,7 +242,8 @@
         "manner": "скрывая от Петровича",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": true
       },
       "annotationNote": "Основное действие — спрятать пирожок. Отрицание относится к цели (Петрович не должен найти), а не к факту сокрытия.",
       "expectedRelationIds": [
@@ -256,7 +266,8 @@
         "manner": null,
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Содержание высказывания противоречит факту о яблоках; не переписывать это противоречие как истину повествователя.",
       "expectedRelationIds": [],
@@ -277,7 +288,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "«Его» относится к гусю; actor действия звать — Петрович. Форма «зовёт» пока не входит в relation registry, поэтому этот случай честно отмечен как лексический пробел.",
       "expectedRelationIds": [],
@@ -298,7 +310,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Получатель — Петрович; относительное местоимение «тот» относится к Петровичу в событии уронить.",
       "expectedRelationIds": [
@@ -321,7 +334,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "«Её» относится к корзине; actor действия оставить в придаточной части — Кузьма.",
       "expectedRelationIds": [],
@@ -342,7 +356,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Оба местоимения не имеют разрешимого антецедента вне контекста; actor и patient оставлены null.",
       "expectedRelationIds": [],
@@ -363,7 +378,8 @@
         "manner": null,
         "negation": false,
         "modality": "asserted",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "«Тот» относится к гусю, названному адресатом; адресат речи не становится её actor.",
       "expectedRelationIds": [],
@@ -384,7 +400,8 @@
         "manner": null,
         "negation": true,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Отрицание относится к восприятию Кузьмы; возвращение Петровича в придаточной части при этом произошло.",
       "expectedRelationIds": [],
@@ -405,7 +422,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Actor главного действия увидеть — Петрович; субъект вложенного действия спрятаться — гусь.",
       "expectedRelationIds": [],
@@ -426,7 +444,8 @@
         "manner": null,
         "negation": false,
         "modality": "request",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "annotationNote": "Actor просьбы — Кузьма; исполнитель вложенного действия подождать — Петрович; «его» относится к Кузьме.",
       "expectedRelationIds": [
@@ -449,7 +468,8 @@
         "manner": null,
         "negation": false,
         "modality": "promise",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": true
       },
       "annotationNote": "Отрицание относится к содержанию обещания, а не к акту обещания; сам акт обещания утверждён.",
       "expectedRelationIds": [],
