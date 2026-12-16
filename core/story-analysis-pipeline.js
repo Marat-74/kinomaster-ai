@@ -56,12 +56,67 @@ function buildSemanticAnalysis(bundle) {
 }
 
 function compactSemanticAnalysisForPrompt(analysis) {
+  const events = (Array.isArray(analysis.events) ? analysis.events : []).map(event => ({
+    id: event.id,
+    sequence: event.index + 1,
+    actorCharacterId: event.actorCharacterId ?? null,
+    actorName: event.actorName ?? null,
+    actorAmbiguous: Boolean(event.actorAmbiguous),
+    characterIds: Array.isArray(event.characterIds) ? event.characterIds : [],
+    action: event.action ?? "unspecified",
+    topLevelActions: (event.topLevelActions || []).map(item => item.action).filter(Boolean),
+    actionSequence: (event.actionSequence || []).map(item => ({
+      action: item.action,
+      object: item.object ?? item.target ?? null
+    })),
+    targetCharacterId: event.targetCharacterId ?? null,
+    resolvedReferences: (event.resolvedReferences || []).map(reference => ({
+      pronoun: reference.pronoun,
+      referent: reference.referent,
+      characterId: reference.characterId ?? null,
+      kind: reference.kind
+    })),
+    embeddedPropositions: (event.embeddedPropositions || []).map(item => ({
+      actions: item.actions || [],
+      actorCharacterId: item.actorCharacterId ?? null,
+      actorName: item.actorName ?? null,
+      modality: item.modality ?? "asserted",
+      causal: Boolean(item.causal)
+    })),
+    spatialReferences: event.spatialReferences || [],
+    emotion: event.emotion ?? null,
+    intents: event.intents || [],
+    negated: Boolean(event.negated),
+    temporalMarkers: event.temporalMarkers || [],
+    causalMarkers: event.causalMarkers || []
+  }));
+
   return {
-    ...analysis,
-    // The original story is already a top-level prompt field.
+    version: analysis.version,
     source: {
       language: analysis.source?.language ?? "auto",
-      unitCount: analysis.source?.unitCount ?? analysis.events?.length ?? 0
+      unitCount: analysis.source?.unitCount ?? events.length
+    },
+    characters: (analysis.characters || []).map(character => ({
+      id: character.id,
+      name: character.name,
+      actions: character.actions || [],
+      intentions: character.intentions || [],
+      emotions: character.emotions || []
+    })),
+    events,
+    relationships: (analysis.relationships || []).map(item => ({
+      fromEventId: item.fromEventId,
+      toEventId: item.toEventId,
+      type: item.type
+    })),
+    analysis: {
+      eventCount: analysis.analysis?.eventCount ?? events.length,
+      identifiedCharacters: analysis.analysis?.identifiedCharacters || [],
+      unresolvedEvents: analysis.analysis?.unresolvedEvents || [],
+      detectedIntents: analysis.analysis?.detectedIntents || [],
+      detectedEmotions: analysis.analysis?.detectedEmotions || [],
+      needsDeeperInterpretation: Boolean(analysis.analysis?.needsDeeperInterpretation)
     }
   };
 }
@@ -122,10 +177,19 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
       "",
       buildAnalysisInstructions()
     ].join("\n"),
-    user: JSON.stringify({
-      ...JSON.parse(directorPrompt.user),
-      semanticAnalysis: promptSemanticAnalysis
-    }, null, 2),
+    user: JSON.stringify((() => {
+      const {
+        sourceSemanticAnalysis: _duplicateLegacyAnalysis,
+        ...directorUser
+      } = JSON.parse(directorPrompt.user);
+      return {
+        ...directorUser,
+        // The richer story-reasoning result replaces the older duplicate
+        // sourceSemanticAnalysis payload. The complete result remains available
+        // separately as semanticAnalysis in the API response.
+        semanticAnalysis: promptSemanticAnalysis
+      };
+    })(), null, 2),
     responseFormat: directorPrompt.responseFormat,
     bundle: directorPrompt.bundle,
     semanticAnalysis,
