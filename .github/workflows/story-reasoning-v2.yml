@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ai-engine-foundation
+      - preview-secret-check
     paths:
       - "core/story-reasoning-v2.js"
       - "tests/story-reasoning-v2.test.js"
