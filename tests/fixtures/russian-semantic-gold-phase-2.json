@@ -83,8 +83,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "cover.apply"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Полотенцем — инструмент/покрывающий материал; корзина — затронутый объект."
     },
     {
@@ -127,8 +129,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "motion.fall"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Грамматический субъект — пирожок; из корзины и на землю кодируют исходную и конечную точки."
     },
     {
@@ -148,8 +152,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "movement.summon"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Гусь — перемещаемый/приглашаемый участник; к себе — направление к говорящему субъекту."
     },
     {
@@ -192,8 +198,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "perception.look"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "На гуся — объект восприятия; исподлобья — манера взгляда."
     },
     {
@@ -213,8 +221,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "transfer.bring"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Петровичу — получатель; кепка — переносимый объект."
     },
     {
@@ -234,8 +244,10 @@
         "modality": "request",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "speech.request"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Кузьма — адресат просьбы; содержание просьбы — не шуметь. Отрицание относится к вложенному действию, не к самому акту просьбы."
     },
     {
@@ -255,8 +267,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "placement.put"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Рядом с чашкой — место назначения, а не получатель."
     },
     {
@@ -276,8 +290,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "transfer.take"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Из кармана — исходная точка извлечения; ключи — затронутый объект."
     },
     {
@@ -320,8 +336,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "transfer.take"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "С гуся — источник/носитель предмета; кепка — снимаемый объект."
     },
     {
@@ -341,8 +359,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "motion.fall"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Грамматический субъект — кепка, не Кузьма; с головы Кузьмы — исходная точка."
     },
     {
@@ -362,8 +382,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "cover.apply"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Шарф — инструмент/покрывающий материал, гусь — затронутый участник."
     },
     {
@@ -383,8 +405,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "transfer.exchange"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Пирожок — отдаваемая сторона обмена; яблоко — встречное получение. Нужна отдельная двусторонняя схема обмена."
     },
     {
@@ -404,8 +428,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "movement.return"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "С огорода — исходная точка; к лавочке — конечная точка."
     },
     {
@@ -425,8 +451,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "contact.peck"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "У Петровича из руки указывает на источник/место, откуда взята еда."
     },
     {
@@ -446,8 +474,10 @@
         "modality": "completed",
         "temporalOrder": 1
       },
-      "expectedRelationIds": [],
-      "relationCoverage": "lexicon_gap",
+      "expectedRelationIds": [
+        "placement.put"
+      ],
+      "relationCoverage": "mapped",
       "annotationNote": "Перед Кузьмой — пространственная конечная позиция чашки."
     }
   ]
