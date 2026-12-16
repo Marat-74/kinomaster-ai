@@ -70,8 +70,8 @@ function normalizeSemanticSourceText(value) {
     .normalize("NFC")
     .toLocaleLowerCase("ru")
     .replace(/ё/gu, "е")
-    .replace(/[^\\p{L}\\p{N}\\s]/gu, " ")
-    .replace(/\\s+/gu, " ")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/gu, " ")
     .trim();
 }
 
