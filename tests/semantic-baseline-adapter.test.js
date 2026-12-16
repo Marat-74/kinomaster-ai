@@ -34,6 +34,7 @@ test("builds a measurable 100-case local heuristic baseline without claiming mod
     actionConceptAccuracy: report.fieldMetrics.actionConcept.accuracy,
     patientAccuracy: report.fieldMetrics.patient.accuracy,
     embeddedNegationAccuracy: report.fieldMetrics.embeddedNegation.accuracy,
-    modalityAccuracy: report.fieldMetrics.modality.accuracy
+    modalityAccuracy: report.fieldMetrics.modality.accuracy,
+    fieldMetrics: report.fieldMetrics
   }));
 });
