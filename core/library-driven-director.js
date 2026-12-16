@@ -914,9 +914,9 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
       const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
       if (parts.length === 1) {
         const onlyPart = parts[0];
-        if (/(?:^|[\\s,;])(?:в сарай|в сарае|у сарая)(?=[\\s,;.!?]|$)/iu.test(onlyPart)) {
+        if (/(?:^|[\s,;])(?:в сарай|в сарае|у сарая)(?=[\s,;.!?]|$)/iu.test(onlyPart)) {
           currentLocation = "В сарае";
-        } else if (/(?:^|[\\s,;])(?:во двор|во дворе|на дворе)(?=[\\s,;.!?]|$)/iu.test(onlyPart)) {
+        } else if (/(?:^|[\s,;])(?:во двор|во дворе|на дворе)(?=[\s,;.!?]|$)/iu.test(onlyPart)) {
           currentLocation = "Во дворе";
         } else if (/^(?:отдал|отдала|передал|передала|вручил|вручила)/iu.test(onlyPart)
           && currentLocation === "В сарае"

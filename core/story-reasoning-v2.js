@@ -179,7 +179,7 @@ function inferActor(text, mentions, previousEvents, characters) {
     }
   }
 
-  if (/^(?:но\\s+)?тот\\s+/iu.test(value)) {
+  if (/^(?:но\s+)?тот\s+/iu.test(value)) {
     const previous = [...previousEvents].reverse().find(event => event.lastMentionedCharacterId);
     const character = previous && characters.find(item => item.id === previous.lastMentionedCharacterId);
     if (character) return { actorCharacterId: character.id, actorName: character.name, actorAmbiguous: false };
