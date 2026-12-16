@@ -201,3 +201,34 @@ test("phase-two mapped action concepts are recognized by the current semantic an
   assert.equal(mapped.length + gaps.length, fixture.cases.length);
   assert.deepEqual(misses, []);
 });
+
+for (const phase of [3, 4]) {
+  test(`phase-${phase} Russian gold annotations validate and match the canonical benchmark texts`, () => {
+    const fixture = JSON.parse(readFileSync(
+      new URL(`./fixtures/russian-semantic-gold-phase-${phase}.json`, import.meta.url),
+      "utf8"
+    ));
+    const benchmark = JSON.parse(readFileSync(
+      new URL("./fixtures/russian-understanding-benchmark.json", import.meta.url),
+      "utf8"
+    ));
+    const result = validateSemanticGoldCases(fixture.cases);
+    const start = phase === 3 ? 61 : 81;
+    const end = start + 19;
+    const canonical = new Map(benchmark.cases.map(item => [item.id, item.text]));
+
+    assert.equal(fixture.cases.length, 20);
+    assert.equal(result.valid, true, JSON.stringify(result.errors));
+    assert.equal(result.uniqueCaseCount, 20);
+    assert.deepEqual(
+      fixture.cases.map(item => item.id),
+      Array.from({ length: 20 }, (_, index) => `RU-${String(start + index).padStart(3, "0")}`)
+    );
+    for (const item of fixture.cases) {
+      assert.equal(item.text, canonical.get(item.id), `Source text mismatch for ${item.id}`);
+      assert.equal(item.relationCoverage, "lexicon_gap");
+      assert.deepEqual(item.expectedRelationIds, []);
+    }
+    assert.equal(end, Number(fixture.cases.at(-1).id.slice(3)));
+  });
+}
