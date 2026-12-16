@@ -189,6 +189,10 @@ test("builds a Russian directing prompt with character identity", () => {
     prompt.responseFormat.scenes[0].beats[0].dialogue[0].characterId,
     "ID говорящего"
   );
+  assert.equal(
+    prompt.responseFormat.storyAnalysis.semanticEvents[0].actionConcept,
+    "normalized.action_concept"
+  );
 });
 
 test("creates a validated multi-scene screenplay", () => {
