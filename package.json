@@ -5,7 +5,7 @@
   "description": "Киномастер-Ай 2.0 — нейросетевая мультстудия с автоматическим производством мультфильмов",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/engine-contracts.test.js tests/ai-director.test.js tests/screenplay-contracts.test.js tests/story-director.test.js tests/story-reasoning.test.js tests/workers-ai-story-interpreter.test.js tests/workers-ai-story-director.route.test.js tests/library-driven-director.test.js tests/russian-language-core.test.js tests/story-interpreter.test.js tests/story-interpreter-provider.test.js tests/russian-morphology.test.js tests/russian-youth-slang.test.js tests/russian-lexicon-registry.test.js tests/russian-semantic-relations.test.js tests/story-semantic-analyzer.test.js tests/story-interpretation-audit.test.js tests/russian-understanding-benchmark.test.js tests/three-d-engine-contracts.test.js tests/local-motion-model-registry.test.js",
+    "test": "node --test tests/engine-contracts.test.js tests/ai-director.test.js tests/screenplay-contracts.test.js tests/story-director.test.js tests/story-reasoning.test.js tests/workers-ai-story-interpreter.test.js tests/workers-ai-story-director.route.test.js tests/library-driven-director.test.js tests/russian-language-core.test.js tests/story-interpreter.test.js tests/story-interpreter-provider.test.js tests/russian-morphology.test.js tests/russian-youth-slang.test.js tests/russian-lexicon-registry.test.js tests/russian-semantic-relations.test.js tests/story-semantic-analyzer.test.js tests/story-interpretation-audit.test.js tests/russian-understanding-benchmark.test.js tests/semantic-benchmark-evaluator.test.js tests/three-d-engine-contracts.test.js tests/local-motion-model-registry.test.js",
     "start": "node server.js"
   },
   "engines": {
