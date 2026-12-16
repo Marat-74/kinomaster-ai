@@ -389,9 +389,23 @@ function buildCharacterSummaries(characters, events) {
               ? event.topLevelActions.map(item => item.action)
               : event.actions),
             ...event.embeddedPropositions
-              .filter(proposition => proposition.actorCharacterId === character.id)
+              .filter(proposition =>
+                proposition.actorCharacterId === character.id &&
+                proposition.modality !== "intention"
+              )
               .flatMap(proposition => proposition.actions || [])
           ])
+        )
+      ],
+      intentions: [
+        ...new Set(
+          events.flatMap(event => event.embeddedPropositions
+            .filter(proposition =>
+              proposition.actorCharacterId === character.id &&
+              proposition.modality === "intention"
+            )
+            .flatMap(proposition => proposition.actions || [])
+          )
         )
       ],
       emotions: [
