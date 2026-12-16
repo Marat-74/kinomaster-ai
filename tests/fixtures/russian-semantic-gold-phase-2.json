@@ -35,7 +35,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "transfer.give"
@@ -58,7 +59,8 @@
         "manner": "резко/быстро",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "transfer.take"
@@ -81,7 +83,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "cover.apply"
@@ -104,7 +107,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "concealment.hide"
@@ -127,7 +131,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "motion.fall"
@@ -150,7 +155,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "movement.summon"
@@ -173,7 +179,8 @@
         "manner": "быстро",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "movement.depart"
@@ -196,7 +203,8 @@
         "manner": "исподлобья",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "perception.look"
@@ -219,7 +227,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "transfer.bring"
@@ -242,7 +251,8 @@
         "manner": null,
         "negation": false,
         "modality": "request",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": true
       },
       "expectedRelationIds": [
         "speech.request"
@@ -265,7 +275,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "placement.put"
@@ -288,7 +299,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "transfer.take"
@@ -311,7 +323,8 @@
         "manner": "толчком",
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "contact.push"
@@ -334,7 +347,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "transfer.take"
@@ -357,7 +371,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "motion.fall"
@@ -380,7 +395,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "cover.apply"
@@ -403,7 +419,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "transfer.exchange"
@@ -426,7 +443,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "movement.return"
@@ -449,7 +467,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "contact.peck"
@@ -472,7 +491,8 @@
         "manner": null,
         "negation": false,
         "modality": "completed",
-        "temporalOrder": 1
+        "temporalOrder": 1,
+        "embeddedNegation": false
       },
       "expectedRelationIds": [
         "placement.put"
