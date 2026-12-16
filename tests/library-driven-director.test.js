@@ -1099,3 +1099,31 @@ test("preserves an explicitly stated character goal from the source story", asyn
   );
   assert.equal(goal.goal, input.story);
 });
+
+
+test("repairs malformed environment objects and strips punctuation from screenplay titles", async () => {
+  const input = makeInput();
+  const interpretation = makeInterpretation(input);
+  interpretation.title = ": Кузьма и корзина";
+  interpretation.scenes[0].environment = { ",": null };
+  for (const beat of interpretation.scenes[0].beats) {
+    beat.environment = { ",": null };
+  }
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.title, "Кузьма и корзина");
+
+  for (const scene of result.screenplay.scenes) {
+    for (const environment of [
+      scene.environment,
+      ...scene.beats.map(beat => beat.environment)
+    ]) {
+      assert.equal(typeof environment.location, "string");
+      assert.ok(environment.location.length > 0);
+      assert.equal(typeof environment.timeOfDay, "string");
+      assert.equal(typeof environment.atmosphere, "string");
+      assert.ok(Array.isArray(environment.visualDetails));
+      assert.equal(Object.hasOwn(environment, ","), false);
+    }
+  }
+});
