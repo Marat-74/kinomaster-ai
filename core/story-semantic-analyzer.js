@@ -18,14 +18,25 @@ function splitClauses(sentence) {
   return sentence.split(CLAUSE_SPLIT).map(clean).filter(Boolean);
 }
 
+function hasEmbeddedNegation(text) {
+  return /\\b(?:попросил[аи]?|попросить|просит|просил[аи]?|приказал[аи]?|приказать|велел[аи]?|запретил[аи]?|посоветовал[аи]?|умолял[аи]?)\\b[\\s\\S]{0,80}\\bне\\s+[а-яё-]+(?:ть|ти|чь)\\b/iu.test(text);
+}
+
 function detectNegation(text) {
-  return /(?:^|[\s,;:([{«])(?:не|ни|никогда не|ни разу не)(?=[\s,;:!?)}\]»]|$)/iu.test(text);
+  if (hasEmbeddedNegation(text)) return false;
+  return /(?:^|[\\s,;:([{«])(?:не|ни|никогда не|ни разу не)(?=[\\s,;:!?)}\\]»]|$)/iu.test(text);
 }
 
 function detectModality(text) {
-  if (/(?:пытает(?:ся|ься)|попытал(?:ся|ась|ись)|старает(?:ся|ься)|пробует|попытка|attempts? to|tries? to)(?=[\s,;:!?)]|$)/iu.test(text)) return "attempt";
-  if (/(?:собирает(?:ся|ься)|намерен|намеревал(?:ся|ась|ись)|хочет|планирует|решил(?:а|и)?|собирался|собиралась|intends? to|plans? to|wants? to)(?=[\s,;:!?)]|$)/iu.test(text)) return "intention";
-  if (/(?:может|возможно|вероятно|might|may|could)(?=[\s,;:!?)]|$)/iu.test(text)) return "possibility";
+  if (/\\b(?:попросил[аи]?|попросить|просит|просил[аи]?|умолял[аи]?|приказал[аи]?|велел[аи]?)\\b/iu.test(text)) return "request";
+  if (/\\b(?:обещал[аи]?|обещает|обещать|пообещал[аи]?)\\b/iu.test(text)) return "promise";
+  if (/\\b(?:предупредил[аи]?|предупреждает|угрожал[аи]?|угрожает)\\b/iu.test(text)) return "warning";
+  if (/^\\s*(?:а ну|ну-ка|эй)?\\s*(?:верни|держи|держите|иди|идите|уйди|уйдите|отдай|отдайте|прекрати|прекратите)\\b/iu.test(text)) return "command";
+  if (/\\b(?:чуть не|едва не|почти)\\b/iu.test(text)) return "near_miss";
+  if (/\\b(?:думал[аи]?|думает|думают|считает|считал[аи]?|полагает|полагал[аи]?)\\b/iu.test(text)) return "belief";
+  if (/(?:пытает(?:ся|ься)|попытал(?:ся|ась|ись)|старает(?:ся|ься)|пробует|попытка|attempts? to|tries? to)(?=[\\s,;:!?)]|$)/iu.test(text)) return "attempt";
+  if (/(?:собирает(?:ся|ься)|намерен|намеревал(?:ся|ась|ись)|хочет|планирует|решил(?:а|и)?|собирался|собиралась|intends? to|plans? to|wants? to)(?=[\\s,;:!?)]|$)/iu.test(text)) return "intention";
+  if (/(?:может|возможно|вероятно|might|may|could)(?=[\\s,;:!?)]|$)/iu.test(text)) return "possibility";
   return "asserted";
 }
 
