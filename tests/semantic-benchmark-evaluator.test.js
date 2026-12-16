@@ -173,3 +173,31 @@ test("phase-two Russian morphology gold annotations have complete fields and uni
     Array.from({ length: 20 }, (_, index) => `RU-${String(index + 21).padStart(3, "0")}`)
   );
 });
+
+test("phase-two mapped action concepts are recognized by the current semantic analyzer", () => {
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-2.json", import.meta.url),
+    "utf8"
+  ));
+  const mapped = fixture.cases.filter(item => item.relationCoverage === "mapped");
+  const gaps = fixture.cases.filter(item => item.relationCoverage === "lexicon_gap");
+  const misses = [];
+
+  for (const item of mapped) {
+    const analysis = analyzeStoryMeaning(item.text);
+    const found = new Set(analysis.events.flatMap(event => event.actions.map(action => action.id)));
+    for (const expectedId of item.expectedRelationIds) {
+      if (!found.has(expectedId)) misses.push({ id: item.id, expectedId, text: item.text });
+    }
+  }
+
+  console.log("Phase-two semantic action coverage:", JSON.stringify({
+    total: fixture.cases.length,
+    mapped: mapped.length,
+    lexiconGaps: gaps.length,
+    expectedConceptMisses: misses
+  }));
+
+  assert.equal(mapped.length + gaps.length, fixture.cases.length);
+  assert.deepEqual(misses, []);
+});
