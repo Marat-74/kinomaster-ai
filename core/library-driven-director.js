@@ -1126,14 +1126,23 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     .filter(isProductionConstraint)
     .map((text, index) => ({ id: `REQ-${String(index + 1).padStart(3, "0")}`, text }));
 
+  // Build an inference-only allowlist. The production bundle may contain
+  // reference URLs, asset metadata and duplicated instructions that are useful
+  // to downstream rendering but waste model context and can leak implementation
+  // details. Keep character identity text and story-specific reasoning only.
   const userPayload = {
-    ...bundle,
-    // Keep the full library bundle for downstream production, but send only
-    // selected text identity to the language model. Binary/reference assets
-    // and duplicate full passports stay out of the inference prompt.
+    schemaVersion: bundle.schemaVersion,
+    language: bundle.language,
+    story: bundle.story,
+    targetDurationSeconds: bundle.targetDurationSeconds,
+    visualStyle: bundle.visualStyle,
+    aspectRatio: bundle.aspectRatio,
+    selectedCharacterIds: bundle.selectedCharacterIds,
     characterContext: {
-      ...bundle.characterContext,
-      characters: promptCharacters
+      version: bundle.characterContext.version,
+      selectedCharacterIds: bundle.characterContext.selectedCharacterIds,
+      characters: promptCharacters,
+      identityRules: bundle.characterContext.identityRules
     },
     productionPreferences: compactPromptValue(bundle.productionPreferences),
     ...(russianLanguageContext ? {
@@ -1151,9 +1160,6 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
           }))
       }
     } : {}),
-    // The full relation dictionary is a local analysis resource, not prompt
-    // context. Sending it duplicated thousands of tokens without improving
-    // story-specific reasoning. Keep only its version for traceability.
     semanticRelationRegistryVersion: RUSSIAN_SEMANTIC_RELATIONS_VERSION,
     sourceSemanticAnalysis: (() => {
       const analysis = analyzeStoryMeaning(bundle.story);
