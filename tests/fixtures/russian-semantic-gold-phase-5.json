@@ -1,0 +1,461 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "KinoMaster Russian Semantic Gold Annotations — Phase 5",
+  "language": "ru",
+  "sourceFixture": "tests/fixtures/russian-understanding-benchmark.json",
+  "annotationScope": "RU-041..RU-060; ambiguity, pronoun resolution, nested events and context",
+  "fields": [
+    "actor",
+    "actionConcept",
+    "patient",
+    "recipient",
+    "source",
+    "destination",
+    "instrument",
+    "manner",
+    "negation",
+    "modality",
+    "temporalOrder"
+  ],
+  "nullPolicy": "null means a role is unresolved or not expressed for the selected event; it does not mean parser failure.",
+  "actorPolicy": "Select the actor of the annotated event, including an embedded event when that is the benchmark target. Keep genuinely unresolved pronoun references null.",
+  "ambiguityPolicy": "Do not guess a pronoun antecedent when the sentence itself and available local context do not disambiguate it. Distinguish the actor of a speech act from the actor of an embedded requested/promised action.",
+  "cases": [
+    {
+      "id": "RU-041",
+      "category": "ambiguity_context",
+      "text": "Петрович сказал Кузьме, что он сегодня останется дома.",
+      "gold": {
+        "actor": null,
+        "actionConcept": "speech.say",
+        "patient": "содержание: он сегодня останется дома; референт он не разрешён",
+        "recipient": "Кузьма",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Местоимение «он» может относиться к Петровичу или Кузьме; не выбирать референт без дополнительного контекста.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-042",
+      "category": "ambiguity_context",
+      "text": "Кузьма увидел Петровича, когда тот выходил из сарая.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "movement.exit",
+        "patient": null,
+        "recipient": null,
+        "source": "сарай",
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "В придаточном «тот» однозначно относится к Петровичу; размечается выход из сарая, а не действие увидеть.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-043",
+      "category": "ambiguity_context",
+      "text": "Петрович встретил Кузьму после того, как тот спрятал корзину.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "concealment.hide",
+        "patient": "корзина",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "«Тот» относится к Кузьме; спрятать корзину произошло раньше встречи.",
+      "expectedRelationIds": [
+        "concealment.hide"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-044",
+      "category": "ambiguity_context",
+      "text": "Гусь догнал Петровича, потому что он забыл кепку.",
+      "gold": {
+        "actor": null,
+        "actionConcept": "movement.catch_up",
+        "patient": "Петрович",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Субъект местоимения «он» в причинной части неоднозначен; actor оставлен null, а не угадан.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-045",
+      "category": "ambiguity_context",
+      "text": "Петрович попросил гуся принести ему воду.",
+      "gold": {
+        "actor": "гусь",
+        "actionConcept": "transfer.bring",
+        "patient": "вода",
+        "recipient": "Петрович",
+        "source": null,
+        "destination": "к Петровичу",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "requested",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Исполнитель вложенного действия — гусь; получатель воды — Петрович; сам факт просьбы не означает, что вода уже принесена.",
+      "expectedRelationIds": [
+        "transfer.bring"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-046",
+      "category": "ambiguity_context",
+      "text": "Кузьма сказал, что Петрович его обманул.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "deception.trick",
+        "patient": "Кузьма",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "«Его» относится к Кузьме; actor обмана — Петрович, а не говорящий Кузьма.",
+      "expectedRelationIds": [
+        "deception.trick"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-047",
+      "category": "ambiguity_context",
+      "text": "Петрович увидел гуся с пирожком и рассмеялся.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "emotion.laugh",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "В предложении два последовательных действия: увидеть гуся с пирожком, затем рассмеяться; здесь выбран смех как итоговая реакция.",
+      "expectedRelationIds": [
+        "emotion.laugh"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-048",
+      "category": "ambiguity_context",
+      "text": "Кузьма подошёл к Петровичу, но тот отвернулся.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "movement.turn_away",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "«Тот» относится к Петровичу; его действие — отвернуться после приближения Кузьмы.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-049",
+      "category": "ambiguity_context",
+      "text": "Петрович не пустил Кузьму в дом, потому что тот шумел.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "allow_entry",
+        "patient": "Кузьма",
+        "recipient": null,
+        "source": null,
+        "destination": "дом",
+        "instrument": null,
+        "manner": null,
+        "negation": true,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Отрицание относится к действию пустить; «тот» в причине относится к Кузьме.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-050",
+      "category": "ambiguity_context",
+      "text": "Кузьма спрятал пирожок от Петровича, чтобы тот его не нашёл.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "concealment.hide",
+        "patient": "пирожок",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": "скрывая от Петровича",
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Основное действие — спрятать пирожок. Отрицание относится к цели (Петрович не должен найти), а не к факту сокрытия.",
+      "expectedRelationIds": [
+        "concealment.hide"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-051",
+      "category": "ambiguity_context",
+      "text": "Петрович сказал, что корзина пуста, хотя в ней лежали яблоки.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "speech.say",
+        "patient": "утверждение: корзина пуста",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Содержание высказывания противоречит факту о яблоках; не переписывать это противоречие как истину повествователя.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-052",
+      "category": "ambiguity_context",
+      "text": "Гусь увидел, как Петрович его зовёт.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "movement.summon",
+        "patient": "гусь",
+        "recipient": null,
+        "source": null,
+        "destination": "к Петровичу (направление предполагается контекстом)",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "«Его» относится к гусю; actor действия звать — Петрович.",
+      "expectedRelationIds": [
+        "movement.summon"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-053",
+      "category": "ambiguity_context",
+      "text": "Кузьма отдал Петровичу пирожок, который тот уронил.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "transfer.give",
+        "patient": "пирожок",
+        "recipient": "Петрович",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Получатель — Петрович; относительное местоимение «тот» относится к Петровичу в событии уронить.",
+      "expectedRelationIds": [
+        "transfer.give"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-054",
+      "category": "ambiguity_context",
+      "text": "Петрович нашёл корзину там, где Кузьма её оставил.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "perception.find",
+        "patient": "корзина",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "«Её» относится к корзине; actor действия оставить в придаточной части — Кузьма.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-055",
+      "category": "ambiguity_context",
+      "text": "Он догнал его у ворот.",
+      "gold": {
+        "actor": null,
+        "actionConcept": "movement.catch_up",
+        "patient": null,
+        "recipient": null,
+        "source": null,
+        "destination": "у ворот",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Оба местоимения не имеют разрешимого антецедента вне контекста; actor и patient оставлены null.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-056",
+      "category": "ambiguity_context",
+      "text": "Петрович сказал гусю, что тот хитрец.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "speech.say",
+        "patient": "содержание: тот хитрец",
+        "recipient": "гусь",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "asserted",
+        "temporalOrder": 1
+      },
+      "annotationNote": "«Тот» относится к гусю, названному адресатом; адресат речи не становится её actor.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-057",
+      "category": "ambiguity_context",
+      "text": "Кузьма не заметил, что Петрович вернулся.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "perception.notice",
+        "patient": "событие возвращения Петровича",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": true,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Отрицание относится к восприятию Кузьмы; возвращение Петровича в придаточной части при этом произошло.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-058",
+      "category": "ambiguity_context",
+      "text": "Петрович увидел, что гусь спрятался за сараем.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "perception.see",
+        "patient": "гусь (событие: спрятался за сараем)",
+        "recipient": null,
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "completed",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Actor главного действия увидеть — Петрович; субъект вложенного действия спрятаться — гусь.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    },
+    {
+      "id": "RU-059",
+      "category": "ambiguity_context",
+      "text": "Кузьма попросил Петровича подождать его у калитки.",
+      "gold": {
+        "actor": "Кузьма",
+        "actionConcept": "speech.request",
+        "patient": "содержание просьбы: подождать у калитки",
+        "recipient": "Петрович",
+        "source": null,
+        "destination": "у калитки",
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "request",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Actor просьбы — Кузьма; исполнитель вложенного действия подождать — Петрович; «его» относится к Кузьме.",
+      "expectedRelationIds": [
+        "speech.request"
+      ],
+      "relationCoverage": "mapped"
+    },
+    {
+      "id": "RU-060",
+      "category": "ambiguity_context",
+      "text": "Петрович обещал Кузьме, что больше не будет сердиться.",
+      "gold": {
+        "actor": "Петрович",
+        "actionConcept": "speech.promise",
+        "patient": "содержание обещания: больше не сердиться",
+        "recipient": "Кузьма",
+        "source": null,
+        "destination": null,
+        "instrument": null,
+        "manner": null,
+        "negation": false,
+        "modality": "promise",
+        "temporalOrder": 1
+      },
+      "annotationNote": "Отрицание относится к содержанию обещания, а не к акту обещания; сам акт обещания утверждён.",
+      "expectedRelationIds": [],
+      "relationCoverage": "lexicon_gap"
+    }
+  ]
+}
