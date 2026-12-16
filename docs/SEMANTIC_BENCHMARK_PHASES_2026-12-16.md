@@ -80,6 +80,36 @@ A CLI runner is available: `npm run evaluate:semantic-benchmark -- model-events.
 
 **No end-to-end model accuracy is claimed yet.** The contract, API output, source grounding, and scoring adapter are now connected and tested; the next step is to run actual model-generated events on the 100 gold cases and inspect the resulting metrics.
 
+## Local heuristic baseline
+
+A separate baseline adapter converts the current local heuristic analyzer output into the same event contract and scores it against all 100 gold cases. This is a measurement of the existing heuristic layer only, **not model accuracy**.
+
+Latest baseline results:
+
+| Field | Overall accuracy | Accuracy on non-null gold cases |
+|---|---:|---:|
+| Actor | 1% | 0% (0/99) |
+| Action concept | 8% | 8% (8/100) |
+| Patient | 34% | 0% (0/66) |
+| Recipient | 88% | 0% (0/12) |
+| Source | 88% | 0% (0/12) |
+| Destination | 81% | 0% (0/19) |
+| Instrument | 96% | 0% (0/4) |
+| Manner | 75% | 0% (0/25) |
+| Main negation | 97% | 97% |
+| Embedded negation | 96% | 96% |
+| Modality | 17% | 17% |
+| Temporal order | 97% | 97% |
+
+The high overall scores for patient/recipient/source/destination/instrument/manner are caused by the heuristic predicting null for every one of those roles. Their non-null accuracy is therefore 0%. Actor is also null in all 100 predictions, matching only the one gold case where the actor is genuinely unresolved. Event precision and recall are both 100% only because the adapter emits one source-aligned record per test sentence; this is not evidence of correct event understanding.
+
+This baseline makes the next priority clear: improve model-produced actor and participant-role extraction, action concept selection, and modality. Do not spend the next iteration merely expanding synonyms.
+
+Two commands are available:
+
+- `npm run evaluate:local-semantic-baseline` — reproduce the heuristic baseline.
+- `npm run evaluate:semantic-benchmark -- model-events.json` — score a JSON array of model events or an API response containing `semanticEvents`.
+
 ## Semantic analyzer correction
 
 The story semantic analyzer is now version `0.1.2`.
