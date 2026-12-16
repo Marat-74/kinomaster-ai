@@ -28,6 +28,7 @@ on:
       - "tests/fixtures/russian-semantic-gold-phase-2.json"
       - "tests/fixtures/russian-semantic-gold-phase-3.json"
       - "tests/fixtures/russian-semantic-gold-phase-4.json"
+      - "tests/fixtures/russian-semantic-gold-phase-5.json"
       - ".github/workflows/russian-language-core-tests.yml"
   workflow_dispatch:
 
