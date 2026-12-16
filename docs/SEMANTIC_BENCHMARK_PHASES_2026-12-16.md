@@ -55,7 +55,7 @@ Coverage checks show:
 
 The mapped action concepts in phases 1 and 2 have been aligned to the exact canonical IDs in the semantic relation registry. Previously, several gold entries used shorthand labels such as `eat`, `hide`, and `request` while the model prompt required canonical IDs such as `consumption.eat`, `concealment.hide`, and `speech.request`. That mismatch would have falsely penalized correct model output. A regression test now enforces canonical alignment for every mapped case in these two phases.
 
-Added `scripts/run-model-semantic-benchmark.js` and the npm command `npm run benchmark:model-semantic`. It sends one case per request to `/api/story/direct`, validates each returned `semanticEvents` array, prefixes event IDs with the gold case ID, and writes model events plus per-request provider/model and error metadata. It is sequential by default and starts with only five cases. Use `--all` only when intentionally running the complete 100-case benchmark. The `--dry-run` and `--help` modes make no network calls and require no credentials. `--offset` supports staged batches, for example `--offset 5 --limit 5` to continue with RU-006–RU-010.
+Added `scripts/run-model-semantic-benchmark.js` and the npm command `npm run benchmark:model-semantic`. It sends one case per request to `/api/story/semantic`, validates each returned `semanticEvents` array, prefixes event IDs with the gold case ID, and writes model events plus per-request provider/model and error metadata. It is sequential by default and starts with only five cases. Use `--all` only when intentionally running the complete 100-case benchmark. The `--dry-run` and `--help` modes make no network calls and require no credentials. `--offset` supports staged batches, for example `--offset 5 --limit 5` to continue with RU-006–RU-010.
 
 A live run requires `KINOMASTER_API_URL` and `KINOMASTER_ACCESS_KEY` as environment variables. The access key is never embedded in source or printed. Each live request consumes the configured model provider's quota; no live benchmark requests have been launched automatically.
 
@@ -140,7 +140,7 @@ Latest baseline results:
 
 The action-concept baseline increased to 37% after correcting gold labels to canonical registry IDs; the analyzer itself did not change.
 
-The high overall scores for patient/recipient/source/destination/instrument/manner are caused by the heuristic predicting null for every one of those roles. Their non-null accuracy is therefore 0%. Actor is also null in all 100 predictions, matching only the one gold case where the actor is genuinely unresolved. Event precision and recall are both 100% only because the adapter emits one source-aligned record per test sentence; this is not evidence of correct event understanding.
+The high overall scores for patient/recipient/source/destination/instrument/manner are caused by the heuristic predicting null for every one of those roles. Their non-null accuracy is therefore 0%. Actor is also null in all 100 predictions, matching only the two gold cases where the actor is genuinely unresolved. Event precision and recall are both 100% only because the adapter emits one source-aligned record per test sentence; this is not evidence of correct event understanding.
 
 This baseline makes the next priority clear: improve model-produced actor and participant-role extraction, action concept selection, and modality. Do not spend the next iteration merely expanding synonyms.
 
@@ -167,8 +167,8 @@ This remains a conservative heuristic layer, not a full Russian syntactic parser
 
 Latest confirmed GitHub Actions results on this branch:
 
-- Preview Engine Full Test Suite: **226 passed, 0 failed**.
-  https://github.com/Marat-74/kinomaster-ai/actions/runs/49738297653
+- Preview Engine Full Test Suite: **244 passed, 0 failed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49753303390
 - Russian Language Core Tests: **113 passed, 0 failed**.
   https://github.com/Marat-74/kinomaster-ai/actions/runs/49738826110
 
@@ -183,6 +183,19 @@ The full engine suite had exposed undefined helpers in `worker.js`:
 - `imageToBase64` was used by image generation but did not exist.
 
 Added JSON response serialization, a fail-closed access-key guard (503 when the server key is not configured; 401 when the request key is absent or wrong), and chunked binary-to-base64 encoding. These fixes remain included in the passing full suite.
+
+## Manual preview execution
+
+A manual GitHub Actions workflow is available at `.github/workflows/model-semantic-benchmark.yml`. It can run only from branch `preview-secret-check`; it is not triggered by pushes or schedules.
+
+Before using it, configure repository secrets:
+
+- `KINOMASTER_API_URL`: the PREVIEW Worker origin or its `/api/story/semantic` endpoint.
+- `KINOMASTER_ACCESS_KEY`: the access key configured on that PREVIEW Worker.
+
+Do not use the Production Worker URL or Production access key for this benchmark. The default manual run evaluates only the first five cases. Additional batches use `offset` and `limit`; `run_all` deliberately requests every remaining case and consumes more model quota. Results are uploaded as a GitHub Actions artifact for 14 days.
+
+No live model requests have been launched automatically. A manual run requires the preview endpoint and access key to be configured and an explicit workflow dispatch.
 
 ## Next technical stage
 
