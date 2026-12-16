@@ -1,6 +1,6 @@
 const SCALAR_FIELDS = [
   "actor", "actionConcept", "patient", "recipient", "source", "destination",
-  "instrument", "manner", "negation", "modality", "temporalOrder"
+  "instrument", "manner", "negation", "embeddedNegation", "modality", "temporalOrder"
 ];
 
 function normalize(value) {
