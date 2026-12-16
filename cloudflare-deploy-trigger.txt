@@ -2,11 +2,5 @@ Cloudflare Workers deployment trigger
 Branch: preview-secret-check
 Purpose: Trigger a fresh Preview build for the preview-secret-check branch only.
 Production: Do not deploy or modify.
-Requested fresh Preview build after verified semantic actor attribution, completed-action versus intention separation, screenplay summary contradiction repair, grounded scene environments, and title cleanup: 2026-12-16.
-Tested code commit: a0feeabc0760a65b662d5c1c83710e85ccd9a3c8.
-Full test suite: 275 passed, 0 failed.
-Story Reasoning V2: 12 passed, 0 failed.
-Library Director Interpreter Integration: 8 passed, 0 failed.
-Branch: preview-secret-check only.
 
-Fresh Preview rebuild requested after duplicate actionSequence property cleanup. Code commit: 20b95d91d896984399176a75736cd8e778a53deb. Branch: preview-secret-check only. Production: do not deploy or modify.
+Fresh Preview rebuild requested after prompt compaction cleanup: removed duplicate sourceSemanticAnalysis and Russian sourceEventChecklist from serialized director prompt; preserved internal semantic enrichment and source event units without sending duplicate payload data. Code commit: d9e4a95a9077d7d26a61b113671d41f1f7bf1d70. GitHub Actions: 7 of 7 workflows successful, including Preview Engine Full Test Suite, Library Driven Director, Preview Library Director, Russian Language Core, 3D engine contracts, local motion model registry, and Blender syntax checks. Branch: preview-secret-check only. Production: do not deploy or modify.
