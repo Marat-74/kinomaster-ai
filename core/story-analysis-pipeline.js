@@ -55,8 +55,14 @@ function buildSemanticAnalysis(bundle) {
   }
 }
 
-function compactSemanticAnalysisForPrompt(analysis) {
-  const events = (Array.isArray(analysis.events) ? analysis.events : []).map(event => ({
+function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
+  const legacyEvents = new Map(
+    (Array.isArray(legacyAnalysis.events) ? legacyAnalysis.events : [])
+      .map(event => [event.sequence, event])
+  );
+  const events = (Array.isArray(analysis.events) ? analysis.events : []).map(event => {
+    const legacy = legacyEvents.get(event.index + 1) || {};
+    return ({
     id: event.id,
     sequence: event.index + 1,
     actorCharacterId: event.actorCharacterId ?? null,
@@ -85,12 +91,13 @@ function compactSemanticAnalysisForPrompt(analysis) {
     spatialReferences: event.spatialReferences || [],
     emotion: event.emotion ?? null,
     intents: event.intents || [],
-    negated: Boolean(event.negated),
-    embeddedNegation: Boolean(event.embeddedNegation),
-    modality: event.modality ?? "asserted",
+    negated: Boolean(legacy.negated),
+    embeddedNegation: Boolean(legacy.embeddedNegation),
+    modality: legacy.modality ?? "asserted",
     temporalMarkers: event.temporalMarkers || [],
     causalMarkers: event.causalMarkers || []
-  }));
+  });
+  });
 
   return {
     version: analysis.version,
@@ -161,7 +168,11 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
   const semanticAnalysis = buildSemanticAnalysis(
     directorPrompt.bundle
   );
-  const promptSemanticAnalysis = compactSemanticAnalysisForPrompt(semanticAnalysis);
+  const originalDirectorUser = JSON.parse(directorPrompt.user);
+  const promptSemanticAnalysis = compactSemanticAnalysisForPrompt(
+    semanticAnalysis,
+    originalDirectorUser.sourceSemanticAnalysis
+  );
 
   return {
     version: STORY_ANALYSIS_PIPELINE_VERSION,
@@ -176,7 +187,7 @@ export function buildStoryAnalysisPipelinePrompt(input = {}) {
         sourceSemanticAnalysis: _duplicateLegacyAnalysis,
         sourceEventChecklist: _duplicateRussianEventChecklist,
         ...directorUser
-      } = JSON.parse(directorPrompt.user);
+      } = originalDirectorUser;
       // For Russian stories the original story itself is the event checklist.
       // Keep the explicit checklist only for cross-language directing, where
       // source-event IDs are needed for translation coverage validation.
