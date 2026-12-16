@@ -1124,7 +1124,9 @@ test("repairs malformed environment objects and strips punctuation from screenpl
       assert.equal(typeof environment.location, "string");
       assert.ok(environment.location.length > 0);
       assert.equal(typeof environment.timeOfDay, "string");
+      assert.equal(environment.timeOfDay, "Не указано");
       assert.equal(typeof environment.atmosphere, "string");
+      assert.equal(environment.atmosphere, "Не указано");
       assert.ok(Array.isArray(environment.visualDetails));
       assert.equal(Object.hasOwn(environment, ","), false);
     }
