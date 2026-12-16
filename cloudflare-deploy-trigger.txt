@@ -4,3 +4,5 @@ Purpose: Trigger a fresh Preview build for the preview-secret-check branch only.
 Production: Do not deploy or modify.
 
 Fresh Preview rebuild requested after prompt compaction cleanup: removed duplicate sourceSemanticAnalysis and Russian sourceEventChecklist from serialized director prompt; preserved internal semantic enrichment and source event units without sending duplicate payload data. Code commit: d9e4a95a9077d7d26a61b113671d41f1f7bf1d70. GitHub Actions: 7 of 7 workflows successful, including Preview Engine Full Test Suite, Library Driven Director, Preview Library Director, Russian Language Core, 3D engine contracts, local motion model registry, and Blender syntax checks. Branch: preview-secret-check only. Production: do not deploy or modify.
+
+Semantic source sentence validation now joins em-dash dialogue attributions to their quoted sentence. Unicode-safe Russian attribution matching verified by the full Preview Engine test suite (279 tests, all passing) at 4964d2996d4863f24f78c26a461fe2f84692746e.
