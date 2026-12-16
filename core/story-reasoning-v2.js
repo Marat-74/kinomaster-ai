@@ -316,7 +316,7 @@ function makeEvent(unit, index, characters, previousEvents) {
     characterNames: mentions.map((character) => character.name),
     ...actor,
     actions,
-    action: actions[0] ?? "unspecified",
+    action: actionSequence[0]?.action ?? "unspecified",
     targetCharacterId,
     resolvedReferences,
     actionSequence,

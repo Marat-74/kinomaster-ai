@@ -343,9 +343,17 @@ function ensureStoryAnalysis(interpretation, story, characters) {
       analysis.goals.push(goal);
     }
     const characterName = getCharacterLabel(character);
-    goal.goal = characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
+    const explicitIntentSentence = extractStoryParagraphs(body)
+      .flatMap(splitStorySentences)
+      .find(sentence =>
+        findMentionedCharacters(sentence, [character]).length > 0
+        && /(?:хочет|хотел|хотела|собирается|собирался|собиралась|намерен|намерена|планирует|решил|решила)/iu.test(sentence)
+      );
+    goal.goal = explicitIntentSentence
+      ? explicitIntentSentence
+      : characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
     const explicitCause = body.match(/[^.!?]*потому что[^.!?]*/iu);
-    goal.motivation = explicitCause && normalizeText(explicitCause[0]).includes(normalizeText(characterName))
+    goal.motivation = explicitCause && findMentionedCharacters(explicitCause[0], [character]).length > 0
       ? "В исходном сюжете указано: " + explicitCause[0].trim()
       : "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";
   }

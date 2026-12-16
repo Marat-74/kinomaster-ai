@@ -1071,3 +1071,31 @@ test("splits a multi-action trip into ordered beats with per-beat locations", as
   assert.ok(beats[2].characterIds.includes(petrovich.id));
   assert.ok(beats[2].characterIds.includes(kuzma.id));
 });
+
+
+test("preserves an explicitly stated character goal from the source story", async () => {
+  const input = makeInput();
+  input.story = "Кузьма хочет покормить кур.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes = [{
+    title: "Кузьма кормит кур",
+    description: input.story,
+    characterIds: [input.characters[1].id],
+    durationSeconds: 30,
+    environment: { location: "Двор", timeOfDay: "День", atmosphere: "Спокойная" },
+    beats: [{
+      type: "action",
+      description: input.story,
+      action: input.story,
+      characterIds: [input.characters[1].id],
+      durationSeconds: 30,
+      dialogue: []
+    }],
+    continuity: []
+  }];
+  const result = await directLibraryStory(input, async () => interpretation);
+  const goal = result.screenplay.metadata.analysis.goals.find(item =>
+    item.characterId === input.characters[1].id
+  );
+  assert.equal(goal.goal, input.story);
+});

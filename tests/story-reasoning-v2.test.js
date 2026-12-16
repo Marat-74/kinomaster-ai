@@ -158,6 +158,9 @@ test("resolves actors, action chains and object references in the KinoMaster Pre
   ];
   const result = reasonAboutStory({ text: story, language: "ru", characters });
   const events = result.events;
+  assert.equal(events[1].action, "speaking");
+  assert.equal(events[3].action, "running");
+  assert.equal(events[5].action, "confessing");
   assert.equal(events[0].actorCharacterId, "petrovich");
   assert.ok(events[0].actions.includes("requesting"));
   assert.equal(events[1].actorCharacterId, "kuzma");
