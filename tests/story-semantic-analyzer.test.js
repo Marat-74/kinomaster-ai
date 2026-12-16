@@ -72,3 +72,31 @@ test("keeps the explicit subject for a simple transfer event", () => {
   assert.ok(action);
   assert.match(action.actorPhrase, /Петрович/u);
 });
+
+test("keeps embedded negation inside a request separate from the request itself", () => {
+  const result = analyzeStoryMeaning("Петрович попросил Кузьму не шуметь.");
+  assert.equal(result.events.length, 1);
+  assert.equal(result.events[0].negated, false);
+  assert.equal(result.events[0].embeddedNegation, true);
+  assert.equal(result.events[0].modality, "request");
+
+  const comparison = compareStoryEventMeaning(
+    "Петрович попросил Кузьму не шуметь.",
+    "Петрович попросил Кузьму шуметь."
+  );
+  assert.equal(comparison.equivalent, false);
+  assert.ok(comparison.mismatches.includes("embedded_negation_mismatch"));
+});
+
+test("recognizes near-miss, belief, promise and command modalities", () => {
+  const cases = [
+    ["Петрович чуть не подавился.", "near_miss"],
+    ["Кузьма думал, что его не заметят.", "belief"],
+    ["Петрович обещал Кузьме вернуться.", "promise"],
+    ["А ну верни на место!", "command"]
+  ];
+  for (const [source, expected] of cases) {
+    const result = analyzeStoryMeaning(source);
+    assert.equal(result.events[0]?.modality, expected, source);
+  }
+});
