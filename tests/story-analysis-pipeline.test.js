@@ -87,6 +87,8 @@ test("builds semantic analysis from the complete story", () => {
   assert.equal(prompt.reasoningVersion, "2.1");
   assert.equal(prompt.semanticAnalysis.events.length, 5);
   assert.equal(prompt.semanticAnalysis.analysis.eventCount, 5);
+  assert.equal(prompt.semanticAnalysis.source.text, undefined);
+  assert.equal(prompt.semanticAnalysis.source.unitCount, 5);
 });
 
 test("recognizes actions and emotions in the story", () => {
@@ -229,6 +231,8 @@ test("passes embedded-negation scope from the local analyzer to the model", asyn
   assert.equal(event.embeddedNegation, true);
   assert.equal(event.modality, "request");
   assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
+  assert.equal(user.semanticAnalysis.source.text, undefined);
+  assert.equal(user.sourceSemanticAnalysis.events[0].sourceText, undefined);
   assert.equal(user.semanticRelationRegistry, undefined);
   assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
 });
