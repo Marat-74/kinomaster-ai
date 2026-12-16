@@ -151,3 +151,82 @@ export function validateSemanticGoldCases(cases) {
 }
 
 export const SEMANTIC_BENCHMARK_FIELDS = Object.freeze([...SCALAR_FIELDS]);
+
+function normalizeSourceText(value) {
+  return String(value ?? "").normalize("NFC").toLocaleLowerCase("ru")
+    .replace(/ё/gu, "е")
+    .replace(/[.,!?;:«»"“”()]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+/**
+ * Joins model-produced semantic events to gold cases by exact normalized
+ * source text. It deliberately refuses fuzzy guesses when no unique match
+ * exists, so an unmatched source event remains a measurable failure.
+ */
+export function buildSemanticPredictionCases(goldCases, semanticEvents) {
+  if (!Array.isArray(goldCases)) throw new TypeError("goldCases must be an array.");
+  if (!Array.isArray(semanticEvents)) throw new TypeError("semanticEvents must be an array.");
+
+  const bySourceText = new Map();
+  for (const event of semanticEvents) {
+    const key = normalizeSourceText(event?.sourceText);
+    if (!key) continue;
+    const matches = bySourceText.get(key) || [];
+    matches.push(event);
+    bySourceText.set(key, matches);
+  }
+
+  let matchedCases = 0;
+  let unmatchedCases = 0;
+  let ambiguousCases = 0;
+
+  const cases = goldCases.map(item => {
+    const key = normalizeSourceText(item?.text);
+    const candidates = bySourceText.get(key) || [];
+    if (candidates.length !== 1) {
+      if (candidates.length > 1) ambiguousCases += 1;
+      else unmatchedCases += 1;
+      return {
+        ...item,
+        predicted: null,
+        predictionMatch: candidates.length > 1 ? "ambiguous_source_match" : "source_event_not_found"
+      };
+    }
+
+    matchedCases += 1;
+    const event = candidates[0];
+    const predicted = Object.fromEntries(
+      SCALAR_FIELDS.map(field => [field, event[field]])
+    );
+    return {
+      ...item,
+      predicted,
+      predictionMatch: "exact_source_match",
+      matchedEventId: event.id ?? null
+    };
+  });
+
+  return {
+    cases,
+    matching: {
+      goldCaseCount: goldCases.length,
+      modelEventCount: semanticEvents.length,
+      matchedCases,
+      unmatchedCases,
+      ambiguousCases
+    }
+  };
+}
+
+export function evaluateSemanticEvents(goldCases, semanticEvents) {
+  const adapted = buildSemanticPredictionCases(goldCases, semanticEvents);
+  return {
+    ...evaluateSemanticCases(adapted.cases),
+    eventMatching: adapted.matching,
+    unmatchedSourceCases: adapted.cases
+      .filter(item => item.predictionMatch !== "exact_source_match")
+      .map(item => ({ id: item.id, status: item.predictionMatch }))
+  };
+}
