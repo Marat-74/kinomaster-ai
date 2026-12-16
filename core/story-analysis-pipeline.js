@@ -38,11 +38,21 @@ function buildSemanticAnalysis(bundle) {
   }));
 
   try {
-    return reasonAboutStory({
+    const analysis = reasonAboutStory({
       text: bundle.story,
       language: bundle.language,
       characters
     });
+
+    // The original story is already present in the director payload. Do not
+    // repeat it inside semanticAnalysis.source as a second full copy.
+    return {
+      ...analysis,
+      source: {
+        language: analysis.source?.language ?? bundle.language,
+        unitCount: analysis.source?.unitCount ?? analysis.events?.length ?? 0
+      }
+    };
   } catch (error) {
     throw new StoryAnalysisPipelineError(
       "Could not analyze the story semantically",
