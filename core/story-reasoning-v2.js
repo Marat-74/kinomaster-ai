@@ -326,7 +326,6 @@ function makeEvent(unit, index, characters, previousEvents) {
     topLevelActions,
     targetCharacterId,
     resolvedReferences,
-    actionSequence,
     embeddedPropositions,
     spatialReferences,
     lastMentionedCharacterId: lastMentionedCharacter?.id ?? null,
