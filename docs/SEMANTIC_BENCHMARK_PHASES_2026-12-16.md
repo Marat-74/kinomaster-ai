@@ -1,4 +1,4 @@
-# Russian semantic benchmark — phases 1–5
+# Russian semantic benchmark — phases 1–5 and model event contract
 Date: 2026-12-16
 Branch: `preview-secret-check`
 
@@ -12,7 +12,7 @@ Five additive structured gold fixtures now cover **all 100 cases** in the existi
 - `tests/fixtures/russian-semantic-gold-phase-4.json`: RU-081–RU-100, slang and internet speech.
 - `tests/fixtures/russian-semantic-gold-phase-5.json`: RU-041–RU-060, ambiguity, pronoun resolution, nested events, and context.
 
-Phase 5 deliberately preserves unresolved references. For example, “Он догнал его у ворот” leaves both actor and patient null when the surrounding story supplies no antecedents. In contrast, where the main event actor is clear but a pronoun inside an embedded clause is ambiguous, the main actor remains annotated and the ambiguity is recorded in the annotation note.
+Phase 5 deliberately preserves unresolved references. For example, “Он догнал его у ворот” leaves both actor and patient null when the surrounding story supplies no antecedents. Where the main-event actor is clear but a pronoun inside an embedded clause is ambiguous, the main actor remains annotated and the ambiguity is recorded in the annotation note.
 
 Each structured case includes the source sentence, a gold record, an annotation note, expected semantic relation IDs, and a relation-coverage status.
 
@@ -27,6 +27,7 @@ The common gold fields are:
 - instrument
 - manner
 - negation
+- embeddedNegation
 - modality
 - temporalOrder
 
@@ -50,6 +51,33 @@ Coverage checks show:
 
 **Important:** these are lexical coverage checks, not semantic-understanding accuracy. A phrase match does not prove correct actor, patient, direction, intent, or story interpretation. The phase 3–5 cases remain marked as relation-registry gaps where no corresponding action-frame relation is mapped.
 
+## Model-produced semantic event contract
+
+Added `core/semantic-event-contracts.js`, contract version `1.0.0`. The AI director response now includes `storyAnalysis.semanticEvents`; the Worker API also exposes the validated array at top-level as `semanticEvents`.
+
+Each event carries:
+
+- a unique event ID and grounded source sentence/text;
+- actor and action concept;
+- patient, recipient, source, destination, instrument, and manner;
+- main-event negation and embedded negation as separate booleans;
+- a controlled modality value;
+- temporal order and unresolved-reference notes.
+
+The contract rejects missing role keys (use explicit null instead), duplicate IDs, malformed normalized action IDs, unsupported modality values, invalid polarity types, and invalid temporal order. The Workers AI JSON schema constrains roles to string-or-null, action concepts to normalized IDs, and modality to the controlled vocabulary.
+
+Before a screenplay is accepted, each event's source text must be present in the original user story after conservative punctuation/whitespace normalization. The prompt asks the model to cite the complete original sentence containing an event; multiple events from one sentence may share the same source sentence.
+
+The preliminary local semantic analysis now passes `embeddedNegation` to the director as a hint. It remains a heuristic and is not treated as the model's answer.
+
+## Benchmark adapter
+
+The evaluator now exposes `evaluateSemanticEvents(goldCases, semanticEvents)`. It aligns model events to gold cases by normalized exact source sentence. If multiple events share a sentence, a unique action-concept match can disambiguate them; otherwise the case remains explicitly ambiguous rather than guessed.
+
+The result reports both field-level accuracy and event-level precision/recall, plus unmatched gold cases and extra model events. This prevents a model from appearing accurate merely by omitting difficult events.
+
+**No end-to-end model accuracy is claimed yet.** The contract, API output, source grounding, and scoring adapter are now connected and tested; the next step is to run actual model-generated events on the 100 gold cases and inspect the resulting metrics.
+
 ## Semantic analyzer correction
 
 The story semantic analyzer is now version `0.1.2`.
@@ -60,7 +88,7 @@ It distinguishes negation in the main event from negation inside an embedded req
 - the requested action (“шуметь”) is negated;
 - the event modality is `request`.
 
-The event output now carries `embeddedNegation`, and comparison checks can detect a change in the polarity of the requested action. Modality recognition also covers requests, promises, warnings, commands, near-misses, and beliefs. Russian word boundaries use Unicode-aware boundaries rather than JavaScript's ASCII-only word-boundary behavior.
+The event output carries `embeddedNegation`, and comparison checks detect a change in the polarity of the requested action. Modality recognition also covers requests, promises, warnings, commands, near-misses, and beliefs. Russian word boundaries use Unicode-aware boundaries rather than JavaScript's ASCII-only word-boundary behavior.
 
 This remains a conservative heuristic layer, not a full Russian syntactic parser. Actor/target extraction and pronoun resolution are still approximate and must be measured separately.
 
@@ -68,12 +96,14 @@ This remains a conservative heuristic layer, not a full Russian syntactic parser
 
 Latest confirmed GitHub Actions results on this branch:
 
-- Russian Language Core Tests: **101 passed, 0 failed**.
-  https://github.com/Marat-74/kinomaster-ai/actions/runs/49736358328
-- Preview Engine Full Test Suite: **212 passed, 0 failed**.
-  https://github.com/Marat-74/kinomaster-ai/actions/runs/49736358211
+- Preview Engine Full Test Suite: **226 passed, 0 failed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49738297653
+- Russian Language Core Tests: **111 passed, 0 failed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49737788699
+- Library Director Interpreter Integration: **passed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49738077052
 
-The tests validate all five fixture structures, canonical source text matching, mapped action relation IDs, idiom/slang phrase recognition, unresolved-reference annotation policy, and embedded-negation/modality behavior.
+The tests cover all five gold fixtures, canonical source text matching, mapped action relation IDs, idiom/slang phrase recognition, unresolved-reference policy, semantic event contract validation, source grounding, JSON schema generation, exact event alignment, event precision/recall, and embedded-negation scope.
 
 ## Worker test defects repaired earlier on this branch
 
@@ -83,15 +113,14 @@ The full engine suite had exposed undefined helpers in `worker.js`:
 - `json` was used for responses but did not exist.
 - `imageToBase64` was used by image generation but did not exist.
 
-Added JSON response serialization, a fail-closed access-key guard (503 when the server key is not configured; 401 when the request key is absent or wrong), and chunked binary-to-base64 encoding. These fixes are included in the passing 212-test full suite.
+Added JSON response serialization, a fail-closed access-key guard (503 when the server key is not configured; 401 when the request key is absent or wrong), and chunked binary-to-base64 encoding. These fixes remain included in the passing full suite.
 
 ## Next technical stage
 
-1. Connect the structured gold schema to the actual model-produced semantic events; the current local analyzer is only preliminary context, not a measured model prediction.
-2. Add a validated semantic-event contract to the story interpreter response so the model returns actor, action concept, affected entity, recipient, source, destination, instrument, manner, negation, modality, and temporal order explicitly.
-3. Build a prediction adapter and score each field independently against the 100 gold cases.
-4. Add contrastive tests for participant swaps, recipient/source/destination swaps, embedded negation, pronouns, idioms, slang, and event sequence.
-5. Keep lexical recognition, role extraction, and model reasoning as separate metrics so one cannot hide weaknesses in another.
+1. Run the actual Workers AI story interpreter on the 100 gold cases using the new semantic-event output contract.
+2. Produce field-level and event-level reports: actor, action concept, patient, recipient, source, destination, instrument, manner, main negation, embedded negation, modality, and temporal order.
+3. Review the model's errors and add contrastive cases for participant swaps, recipient/source/destination swaps, embedded negation, pronouns, idioms, slang, and event sequence.
+4. Only then tune prompts or local parsing rules against measured error categories.
 
 ## Environment safety
 
