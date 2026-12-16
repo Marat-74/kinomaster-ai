@@ -677,8 +677,14 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       const text = [beat.description, beat.action, ...(beat.dialogue || []).map(line => line.text)].filter(Boolean).join(" ");
       if (!text.trim() || (title && normalizeText(text) === title)) continue;
 
-      let actor = findSubjectCharacter(text);
-      if (!actor && /(?:^|\s)(?:он|она)(?=\s|$)/u.test(normalizeText(text)) && lastActorId) {
+      const normalizedBeatText = normalizeText(text);
+      const beginsWithPersonalPronoun = /^(?:он|она|они|оно)(?=\\s|$)/u.test(normalizedBeatText);
+      // Resolve an initial pronoun against the preceding explicit subject before
+      // searching names later in the sentence (for example, "Он ... Петровичу").
+      let actor = beginsWithPersonalPronoun && lastActorId
+        ? selected.find(character => character.id === lastActorId) || null
+        : findSubjectCharacter(text);
+      if (!actor && /(?:^|\\s)(?:он|она|они|оно)(?=\\s|$)/u.test(normalizedBeatText) && lastActorId) {
         actor = selected.find(character => character.id === lastActorId) || null;
       }
       if (!actor && beat.dialogue?.length) {
