@@ -75,9 +75,28 @@ function normalizeSemanticSourceText(value) {
     .trim();
 }
 
+function extractOriginalSemanticSentences(story) {
+  const fragments = String(story).match(
+    /[^.!?…]+[.!?…]+(?:[»”"']+)?|[^.!?…]+$/gu
+  ) || [];
+  const sentences = [];
+
+  for (const fragment of fragments) {
+    const part = fragment.trim();
+    const isDialogueAttribution = /^—\s*(?:сказал[аи]?|спросил[аи]?|ответил[аи]?|добавил[аи]?|заметил[аи]?|улыбнул[аи]?|рассмеял(?:ся|ась)|прошептал[аи]?|крикнул[аи]?|пояснил[аи]?)\b/iu.test(part);
+    if (isDialogueAttribution && sentences.length > 0) {
+      sentences[sentences.length - 1] += ` ${part}`;
+    } else {
+      sentences.push(part);
+    }
+  }
+
+  return sentences;
+}
+
 function validateSemanticSourceCoverage(story, semanticEvents) {
   const sourceSentences = new Set(
-    (String(story).match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s+(?!—)|$)|[^.!?…]+$/gu) || [])
+    extractOriginalSemanticSentences(story)
       .map(normalizeSemanticSourceText)
       .filter(Boolean)
   );
