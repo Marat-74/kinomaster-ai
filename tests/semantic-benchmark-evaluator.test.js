@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { analyzeStoryMeaning } from "../core/story-semantic-analyzer.js";
 import {
   evaluateSemanticCases,
   SEMANTIC_BENCHMARK_FIELDS,
@@ -126,4 +127,32 @@ test("phase-one Russian gold annotations have complete fields and unique IDs", (
     fixture.cases.map(item => item.id),
     Array.from({ length: 20 }, (_, index) => `RU-${String(index + 1).padStart(3, "0")}`)
   );
+});
+
+test("phase-one mapped action concepts are recognized by the current semantic analyzer", () => {
+  const fixture = JSON.parse(readFileSync(
+    new URL("./fixtures/russian-semantic-gold-phase-1.json", import.meta.url),
+    "utf8"
+  ));
+  const mapped = fixture.cases.filter(item => item.relationCoverage === "mapped");
+  const gaps = fixture.cases.filter(item => item.relationCoverage === "lexicon_gap");
+  const misses = [];
+
+  for (const item of mapped) {
+    const analysis = analyzeStoryMeaning(item.text);
+    const found = new Set(analysis.events.flatMap(event => event.actions.map(action => action.id)));
+    for (const expectedId of item.expectedRelationIds) {
+      if (!found.has(expectedId)) misses.push({ id: item.id, expectedId, text: item.text });
+    }
+  }
+
+  console.log("Semantic action lexicon coverage:", JSON.stringify({
+    total: fixture.cases.length,
+    mapped: mapped.length,
+    lexiconGaps: gaps.length,
+    expectedConceptMisses: misses
+  }));
+
+  assert.equal(mapped.length + gaps.length, fixture.cases.length);
+  assert.deepEqual(misses, []);
 });
