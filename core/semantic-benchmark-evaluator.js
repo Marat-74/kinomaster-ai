@@ -185,7 +185,22 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
 
   const cases = goldCases.map(item => {
     const key = normalizeSourceText(item?.text);
-    const candidates = bySourceText.get(key) || [];
+    let candidates = bySourceText.get(key) || [];
+    let matchedByActionConcept = false;
+    if (candidates.length > 1) {
+      const expectedConcept = normalize(item?.gold?.actionConcept);
+      const actionMatches = candidates.filter(({ event }) => {
+        try {
+          return normalize(event?.actionConcept) === expectedConcept;
+        } catch {
+          return false;
+        }
+      });
+      if (actionMatches.length === 1) {
+        candidates = actionMatches;
+        matchedByActionConcept = true;
+      }
+    }
     if (candidates.length !== 1) {
       if (candidates.length > 1) ambiguousCases += 1;
       else unmatchedCases += 1;
@@ -205,7 +220,7 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
     return {
       ...item,
       predicted,
-      predictionMatch: "exact_source_match",
+      predictionMatch: matchedByActionConcept ? "exact_source_action_match" : "exact_source_match",
       matchedEventId: event.id ?? null
     };
   });
