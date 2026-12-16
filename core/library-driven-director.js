@@ -827,7 +827,9 @@ function inferGroundedLocation(text, fallback = "Локация не указа�
 
 function sanitizeEnvironment(value, sourceText, fallbackLocation) {
   const source = isObject(value) ? value : {};
-  const location = isText(source.location)
+  const hasUsableLocation = isText(source.location)
+    && !/^(?:локация не уточнена|локация не указана|unknown|not specified|null)$/iu.test(source.location.trim());
+  const location = hasUsableLocation
     ? source.location.trim()
     : inferGroundedLocation(sourceText, fallbackLocation);
   const timeOfDay = isText(source.timeOfDay)
