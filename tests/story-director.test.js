@@ -302,3 +302,13 @@ test("rejects malformed structured semantic events", () => {
       && /semanticEvents failed contract validation/.test(error.message)
   );
 });
+
+test("rejects semantic events whose source text is not present in the user's story", () => {
+  const interpretation = makeInterpretation();
+  interpretation.storyAnalysis.semanticEvents[0].sourceText = "Петрович украл золотую корону.";
+  assert.throws(
+    () => createStructuredScreenplay(makeInput(), interpretation),
+    error => error instanceof StoryDirectorError
+      && /not grounded in the original story/.test(error.message)
+  );
+});
