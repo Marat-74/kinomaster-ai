@@ -273,6 +273,7 @@ test("resolves actors, separates action ownership, and grounds pronouns in the c
   ]);
   assert.ok(analysis.events[1].embeddedPropositions[0].actions.includes("feeding"));
   assert.ok(analysis.events[1].embeddedPropositions[0].actions.includes("carrying_object"));
+  assert.equal(analysis.events[2].embeddedPropositions[0].actorCharacterId, null);
   assert.ok(analysis.events[5].resolvedReferences.some(ref =>
     ref.pronoun === "их" && ref.referent === "яблоки"
   ));
@@ -287,6 +288,7 @@ test("resolves actors, separates action ownership, and grounds pronouns in the c
   const kuzmaSummary = analysis.characters.find(character => character.id === kuzma.id);
   assert.ok(petrovichSummary.actions.includes("requesting"));
   assert.ok(petrovichSummary.actions.includes("discovering"));
+  assert.ok(!petrovichSummary.actions.includes("feeding"));
   assert.ok(!petrovichSummary.actions.includes("running"));
   assert.ok(kuzmaSummary.actions.includes("running"));
   assert.ok(kuzmaSummary.actions.includes("taking_object"));
