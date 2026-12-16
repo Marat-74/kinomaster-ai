@@ -100,10 +100,8 @@ Latest confirmed GitHub Actions results on this branch:
 
 - Preview Engine Full Test Suite: **226 passed, 0 failed**.
   https://github.com/Marat-74/kinomaster-ai/actions/runs/49738297653
-- Russian Language Core Tests: **111 passed, 0 failed**.
-  https://github.com/Marat-74/kinomaster-ai/actions/runs/49737788699
-- Library Director Interpreter Integration: **passed**.
-  https://github.com/Marat-74/kinomaster-ai/actions/runs/49738077052
+- Russian Language Core Tests: **113 passed, 0 failed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49738826110
 
 The tests cover all five gold fixtures, canonical source text matching, mapped action relation IDs, idiom/slang phrase recognition, unresolved-reference policy, semantic event contract validation, source grounding, JSON schema generation, exact event alignment, event precision/recall, and embedded-negation scope.
 
