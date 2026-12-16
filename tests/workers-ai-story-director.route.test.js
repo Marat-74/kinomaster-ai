@@ -47,7 +47,7 @@ function makeModelAnswer(character) {
       semanticEvents: [
         {
           id: "EVT-001",
-          sourceText: "Петрович сидит во дворе.",
+          sourceText: "Петрович сидит во дворе и предлагает Кузьме пирожок.",
           actor: "Петрович",
           actionConcept: "posture.sit",
           patient: null,
@@ -64,7 +64,7 @@ function makeModelAnswer(character) {
         },
         {
           id: "EVT-002",
-          sourceText: "предлагает Кузьме пирожок",
+          sourceText: "Петрович сидит во дворе и предлагает Кузьме пирожок.",
           actor: "Петрович",
           actionConcept: "transfer.give",
           patient: "пирожок",
