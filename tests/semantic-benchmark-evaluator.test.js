@@ -411,6 +411,15 @@ test("disambiguates multiple events from one source sentence by action concept",
   assert.equal(result.matching.matchedCases, 1);
   assert.equal(result.cases[0].predictionMatch, "exact_source_action_match");
   assert.equal(result.cases[0].predicted.actionConcept, "posture.sit");
+
+  const scored = evaluateSemanticEvents([item], [
+    { id: "EVT-1", sourceText: sharedSource, ...item.gold },
+    { id: "EVT-2", sourceText: sharedSource, ...item.gold, actionConcept: "transfer.give" }
+  ]);
+  assert.equal(scored.eventMatching.eventPrecision, 0.5);
+  assert.equal(scored.eventMatching.annotatedEventPrecision, 1);
+  assert.equal(scored.eventMatching.additionalSameSourceEvents.length, 1);
+  assert.equal(scored.eventMatching.extraModelEvents.length, 0);
 });
 
 test("mapped gold action concepts use canonical semantic registry IDs", () => {
