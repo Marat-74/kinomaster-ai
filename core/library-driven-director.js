@@ -342,22 +342,12 @@ function ensureStoryAnalysis(interpretation, story, characters) {
       goal = { characterId: character.id, goal: "", motivation: "" };
       analysis.goals.push(goal);
     }
-    if (!isText(goal.goal) || /участвует в событиях|действует в соответствии/i.test(goal.goal)) {
-      const characterName = getCharacterLabel(character);
-      const profile = normalizeText(JSON.stringify(character.visualIdentity || {}));
-      const bodyText = normalizeText(body);
-      if ((profile.includes("гусь") || normalizeText(characterName).includes("кузьм"))
-        && /(пирожк|убега|преслед|ловит)/.test(bodyText)) {
-        goal.goal = characterName + " хочет завладеть пирожками и избежать поимки.";
-      } else if (/(ловит|преслед|догон|ищет)/.test(bodyText)) {
-        goal.goal = characterName + " стремится найти виновника и разрешить возникшую проблему.";
-      } else {
-        goal.goal = characterName + " действует в соответствии со своей ролью и событиями исходной истории.";
-      }
-    }
-    if (!isText(goal.motivation)) {
-      goal.motivation = "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";
-    }
+    const characterName = getCharacterLabel(character);
+    const explicitIntent = body.match(/(?:^|[.!?;:]\\s*)[^.!?;:]{0,80}\\b(?:хочет|хотел|хотела|собирается|собирался|собиралась|намерен|намерена|планирует|решил|решила)\\b[^.!?]*/iu);
+    goal.goal = explicitIntent
+      ? explicitIntent[0].trim()
+      : characterName + ": отдельная цель прямо не сформулирована в исходном сюжете.";
+    goal.motivation = "Точная внутренняя причина не указана в исходном сюжете; не следует додумывать её как установленный факт.";
   }
   analysis.goals = analysis.goals.filter(item => item && selected.some(character => character.id === item.characterId));
 

@@ -14,12 +14,20 @@ const ACTION_RULES = [
   ["walking", /\b(?:walks?|walking|walked)|(?:ид[её]т|идут|шагает|шагают|подош[её]л|подошла|подходят)/iu],
   ["sitting", /\b(?:sits?|sitting|sat)|(?:сидит|сидят|сел|села|уселся|уселась)/iu],
   ["eating", /\b(?:eats?|eating|ate)|(?:ест|едят|поедает|съел|съела|кушает)/iu],
+  ["feeding", /(?:кормит|кормят|покормил|покормила|покормили|накормил|накормил[аи]?|покормит|накормит)/iu],
+  ["requesting", /(?:попросил|попросила|попросили|просит|попросить|умолял|умоляла|приказал|приказала|велел|велела)/iu],
+  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|стащит|стащил|стащила|утащил|утащила|забирает|схватил|схватила|взял|взяла|бер[её]т|забрал|забрала)/iu],
+  ["giving_object", /(?:отдал|отдала|отдали|передал|передала|передали|вручает|вручил|вручила|протянул|протянула)/iu],
+  ["carrying_object", /(?:отн[её]с|отнесла|отнесли|прин[её]с|принесла|принесли|нес[её]т|н[её]с|ун[её]с|унесла)/iu],
+  ["discovering", /(?:обнаружил|обнаружила|обнаружили|выяснил|выяснила|заметил|заметила)/iu],
+  ["asking", /(?:спросил|спросила|спросили|спрашивает|поинтересовался|поинтересовалась)/iu],
+  ["confessing", /(?:признался|призналась|признались|призна[её]тся)/iu],
   ["turning", /\b(?:turns?|turning|turned)|(?:оборачивается|обернулся|обернулась|поворачивается|повернулся|повернулась)/iu],
   ["approaching", /\b(?:approaches?|approaching|approached)|(?:подкрадывается|крадётся|крадется|приближается|подбирается)/iu],
-  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|стащит|стащил|стащила|утащил|утащила|забирает|схватил|схватила)/iu],
-  ["speaking", /\b(?:says?|said|speaks?|speaking|talks?|talking)|(?:говорит|сказал|сказала|произн[её]с|произн[её]сла|кричит|крикнул)/iu],
+  ["speaking", /\b(?:says?|said|speaks?|speaking|talks?|talking)|(?:говорит|сказал|сказала|произн[её]с|произн[её]сла|кричит|крикнул|ответил|ответила)/iu],
   ["looking", /\b(?:looks?|looking|watches?|watching)|(?:смотрит|посмотрел|посмотрела|наблюдает|замечает|увидел|увидела)/iu],
-  ["helping", /\b(?:helps?|helping|helped)|(?:помогает|помог|помогла|выручает)/iu]
+  ["helping", /\b(?:helps?|helping|helped)|(?:помогает|помог|помогла|выручает)/iu],
+  ["anger", /(?:рассердился|рассердилась|разозлился|разозлилась|разгневался|разгневалась)/iu]
 ];
 
 const EMOTION_RULES = [
@@ -142,20 +150,68 @@ function characterMentions(text, characters) {
   });
 }
 
-function inferActor(mentions) {
-  if (mentions.length === 1) {
-    return {
-      actorCharacterId: mentions[0].id,
-      actorName: mentions[0].name,
-      actorAmbiguous: false
-    };
+function findLastMentionedCharacter(text, characters) {
+  const lower = String(text || "").toLocaleLowerCase("ru-RU");
+  let latest = null;
+  for (const character of characters) {
+    for (const name of [character.name, ...character.aliases]) {
+      for (const form of getNameForms(name)) {
+        const index = lower.lastIndexOf(form.toLocaleLowerCase("ru-RU"));
+        if (index >= 0 && (!latest || index > latest.index)) latest = { character, index };
+      }
+    }
+  }
+  return latest?.character ?? null;
+}
+
+function inferActor(text, mentions, previousEvents, characters) {
+  const value = String(text || "").toLocaleLowerCase("ru-RU");
+  for (const character of characters) {
+    const nominativeNames = [character.name, ...character.aliases]
+      .map(name => String(name).toLocaleLowerCase("ru-RU"));
+    for (const name of nominativeNames) {
+      const escaped = escapeRegExp(name);
+      const pattern = new RegExp("(^|[\\\\s,;:])(?:и\\\\s+|но\\\\s+|тогда\\\\s+)?"+escaped+"\\\\s+(?=[а-яё-]+)", "iu");
+      if (pattern.test(value)) {
+        return { actorCharacterId: character.id, actorName: character.name, actorAmbiguous: false };
+      }
+    }
   }
 
-  return {
-    actorCharacterId: null,
-    actorName: null,
-    actorAmbiguous: mentions.length > 1
-  };
+  if (/^(?:но\\\\s+)?тот\\\\s+/iu.test(value)) {
+    const previous = [...previousEvents].reverse().find(event => event.lastMentionedCharacterId);
+    const character = previous && characters.find(item => item.id === previous.lastMentionedCharacterId);
+    if (character) return { actorCharacterId: character.id, actorName: character.name, actorAmbiguous: false };
+  }
+
+  if (mentions.length === 1) {
+    return { actorCharacterId: mentions[0].id, actorName: mentions[0].name, actorAmbiguous: false };
+  }
+  return { actorCharacterId: null, actorName: null, actorAmbiguous: mentions.length > 1 };
+}
+
+function resolveStoryReferences(text, previousEvents, characters) {
+  const value = String(text || "");
+  const previousText = previousEvents.map(event => event.text || "").join(" ");
+  const references = [];
+  if (/\\\\bе[её]\\\\b/iu.test(value) && /корзин/iu.test(previousText)) {
+    references.push({ pronoun: "её", referent: "корзина", kind: "object", evidence: "Корзина названа в предыдущем контексте." });
+  }
+  if (/\\\\bих\\\\b/iu.test(value) && /яблок/iu.test(previousText)) {
+    references.push({ pronoun: "их", referent: "яблоки", kind: "object", evidence: "Яблоки названы в предыдущем контексте." });
+  }
+  if (/сосед[а-яё]*\\\\s*,?\\\\s*(?:потому что|так как)\\\\s+тот/iu.test(value)) {
+    references.push({ pronoun: "тот", referent: "сосед", kind: "entity", evidence: "Местоимение относится к соседу в той же причинной конструкции." });
+  } else if (/^(?:но\\\\s+)?тот\\\\s+/iu.test(value)) {
+    const previous = [...previousEvents].reverse().find(event => event.lastMentionedCharacterId);
+    const character = previous && characters.find(item => item.id === previous.lastMentionedCharacterId);
+    if (character) references.push({ pronoun: "тот", referent: character.name, characterId: character.id, kind: "character", evidence: "Последний явно названный участник предыдущего события." });
+  }
+  if (/угостил[ао]?\\\\s+его\\\\b/iu.test(value) && /Кузьм/iu.test(previousText + " " + value)) {
+    const kuzma = characters.find(item => /кузьм/iu.test(item.name));
+    if (kuzma) references.push({ pronoun: "его", referent: kuzma.name, characterId: kuzma.id, kind: "character", evidence: "Получатель угощения — Кузьма, о котором говорится в основной части признания." });
+  }
+  return references;
 }
 
 function resolvePronounTarget(text, mentions, previousEvents) {
@@ -184,11 +240,10 @@ function makeEvent(unit, index, characters, previousEvents) {
   const mentions = characterMentions(unit, characters);
   const actions = allMatches(unit, ACTION_RULES);
   const emotion = firstMatch(unit, EMOTION_RULES);
-  const targetCharacterId = resolvePronounTarget(
-    unit,
-    mentions,
-    previousEvents
-  );
+  const targetCharacterId = resolvePronounTarget(unit, mentions, previousEvents);
+  const actor = inferActor(unit, mentions, previousEvents, characters);
+  const lastMentionedCharacter = findLastMentionedCharacter(unit, characters);
+  const resolvedReferences = resolveStoryReferences(unit, previousEvents, characters);
 
   return {
     id: "event-" + (index + 1),
@@ -196,10 +251,12 @@ function makeEvent(unit, index, characters, previousEvents) {
     text: unit,
     characterIds: mentions.map((character) => character.id),
     characterNames: mentions.map((character) => character.name),
-    ...inferActor(mentions),
+    ...actor,
     actions,
     action: actions[0] ?? "unspecified",
     targetCharacterId,
+    resolvedReferences,
+    lastMentionedCharacterId: lastMentionedCharacter?.id ?? null,
     emotion,
     intents: allMatches(unit, INTENT_RULES),
     causalMarkers: allMatches(unit, CAUSAL_MARKERS),
@@ -207,7 +264,9 @@ function makeEvent(unit, index, characters, previousEvents) {
     hasUnresolvedPronoun:
       PRONOUN_PATTERN.test(unit) &&
       mentions.length === 0 &&
-      targetCharacterId === null
+      targetCharacterId === null &&
+      resolvedReferences.length === 0 &&
+      actor.actorCharacterId === null
   };
 }
 

@@ -147,3 +147,35 @@ test("отклоняет повторяющиеся ID персонажей", ()
     /Character IDs must be unique/
   );
 });
+
+
+test("resolves actors, action chains and object references in the KinoMaster Preview regression story", async () => {
+  const { reasonAboutStory } = await import("../core/story-reasoning-v2.js");
+  const story = "Петрович позвал Кузьму во двор и попросил принести корзину из сарая. Кузьма сказал, что сначала покормит кур, а потом принесёт её. Петрович рассердился и ответил, что кур уже покормили. Тогда Кузьма побежал в сарай, взял корзину и отдал её Петровичу. Но тот обнаружил, что корзина пустая, и спросил, куда делись яблоки. Кузьма признался, что отнёс их соседу, потому что тот вчера угостил его пирожками.";
+  const characters = [
+    { id: "petrovich", name: "Петрович", aliases: [] },
+    { id: "kuzma", name: "Кузьма", aliases: [] }
+  ];
+  const result = reasonAboutStory({ text: story, language: "ru", characters });
+  const events = result.events;
+  assert.equal(events[0].actorCharacterId, "petrovich");
+  assert.ok(events[0].actions.includes("requesting"));
+  assert.equal(events[1].actorCharacterId, "kuzma");
+  assert.ok(events[1].actions.includes("feeding"));
+  assert.ok(events[1].resolvedReferences.some(ref => ref.pronoun === "её" && ref.referent === "корзина"));
+  assert.equal(events[2].actorCharacterId, "petrovich");
+  assert.ok(events[2].actions.includes("anger"));
+  assert.equal(events[3].actorCharacterId, "kuzma");
+  assert.ok(events[3].actions.includes("running"));
+  assert.ok(events[3].actions.includes("taking_object"));
+  assert.ok(events[3].actions.includes("giving_object"));
+  assert.equal(events[4].actorCharacterId, "petrovich");
+  assert.ok(events[4].actions.includes("discovering"));
+  assert.ok(events[4].actions.includes("asking"));
+  assert.equal(events[5].actorCharacterId, "kuzma");
+  assert.ok(events[5].actions.includes("confessing"));
+  assert.ok(events[5].actions.includes("carrying_object"));
+  assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "их" && ref.referent === "яблоки"));
+  assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "тот" && ref.referent === "сосед"));
+  assert.ok(events[5].resolvedReferences.some(ref => ref.pronoun === "его" && ref.referent === "Кузьма"));
+});
