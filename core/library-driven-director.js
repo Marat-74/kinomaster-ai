@@ -1365,32 +1365,9 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
       }
     } : {}),
     semanticRelationRegistryVersion: RUSSIAN_SEMANTIC_RELATIONS_VERSION,
-    sourceSemanticAnalysis: (() => {
-      const analysis = analyzeStoryMeaning(bundle.story);
-      return {
-        version: analysis.version,
-        events: analysis.events.map(event => ({
-          id: event.id,
-          sequence: event.sequence,
-          negated: event.negated,
-          embeddedNegation: event.embeddedNegation,
-          modality: event.modality,
-          actions: event.actions.map(action => ({
-            id: action.id,
-            concept: action.concept,
-            matchedForm: action.matchedForm,
-            oppositeForms: action.oppositeForms.slice(0, 4),
-            actorPhrase: action.actorPhrase,
-            targetPhrase: action.targetPhrase
-          }))
-        }))
-      };
-    })(),
     ...(crossLanguageSourceEvents.length
       ? { sourceEventChecklist: crossLanguageSourceEvents }
-      : { sourceEventChecklist: extractStoryEventUnits(bundle.story).map((text, index) => ({
-          id: `SRC-${String(index + 1).padStart(3, "0")}`, text
-        })) }),
+      : {}),
     productionConstraintChecklist: crossLanguageSourceEvents.length
       ? crossLanguageProductionConstraints
       : sameLanguageProductionConstraints
@@ -1407,6 +1384,8 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     system,
     user: JSON.stringify(userPayload),
     responseFormat,
+    // Internal-only legacy pass enriches polarity; it is not duplicated in the model prompt.
+    sourceSemanticAnalysis: analyzeStoryMeaning(bundle.story),
     bundle,
     languageContext: russianLanguageContext,
     crossLanguageSourceEvents
