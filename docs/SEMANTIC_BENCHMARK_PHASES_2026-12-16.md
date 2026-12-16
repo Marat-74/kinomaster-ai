@@ -78,6 +78,18 @@ Before a screenplay is accepted, each event's source text must be present in the
 
 The preliminary local semantic analysis now passes `embeddedNegation` to the director as a hint. It remains a heuristic and is not treated as the model's answer.
 
+## Canonical Russian participant labels
+
+The director prompt now defines consistent participant labels for dialogue:
+
+- First-person speaker: `speaker`.
+- Known second-person addressee: `addressee:<name>`.
+- Unknown addressee: `addressee:unknown`.
+- Non-human grammatical subjects remain the actor when the sentence says so (for example, a pie or a cap falling).
+- Role values are concise canonical labels; ambiguity explanations belong in `unresolvedReferences`, not inside the role value.
+
+A dedicated prompt test protects these conventions. A separate gold-integrity test validates all 100 annotations for unique IDs, required fields, normalized action IDs, valid modality, polarity types, temporal order, and consistency between mapped action concepts and their canonical relation IDs.
+
 ## Benchmark adapter
 
 The evaluator now exposes `evaluateSemanticEvents(goldCases, semanticEvents)`. It aligns model events to gold cases by normalized exact source sentence. If multiple events share a sentence, a unique action-concept match can disambiguate them; otherwise the case remains explicitly ambiguous rather than guessed.
