@@ -13,11 +13,29 @@ function normalize(value) {
 }
 
 function emptyFieldStats() {
-  return { total: 0, correct: 0, accuracy: 0 };
+  return {
+    total: 0,
+    correct: 0,
+    accuracy: 0,
+    nullGoldCount: 0,
+    nullCorrect: 0,
+    nullAccuracy: 0,
+    nonNullGoldCount: 0,
+    nonNullCorrect: 0,
+    nonNullAccuracy: 0,
+    predictedNullCount: 0,
+    predictedNullRate: 0
+  };
 }
 
 function finishStats(stats) {
-  return { ...stats, accuracy: stats.total === 0 ? 0 : Number((stats.correct / stats.total).toFixed(4)) };
+  return {
+    ...stats,
+    accuracy: stats.total === 0 ? 0 : Number((stats.correct / stats.total).toFixed(4)),
+    nullAccuracy: stats.nullGoldCount === 0 ? 0 : Number((stats.nullCorrect / stats.nullGoldCount).toFixed(4)),
+    nonNullAccuracy: stats.nonNullGoldCount === 0 ? 0 : Number((stats.nonNullCorrect / stats.nonNullGoldCount).toFixed(4)),
+    predictedNullRate: stats.total === 0 ? 0 : Number((stats.predictedNullCount / stats.total).toFixed(4))
+  };
 }
 
 /**
@@ -74,6 +92,14 @@ export function evaluateSemanticCases(cases) {
       for (const stats of [fields[field], categories[category][field]]) {
         stats.total += 1;
         if (correct) stats.correct += 1;
+        if (expected === null) {
+          stats.nullGoldCount += 1;
+          if (actual === null) stats.nullCorrect += 1;
+        } else {
+          stats.nonNullGoldCount += 1;
+          if (correct) stats.nonNullCorrect += 1;
+        }
+        if (actual === null) stats.predictedNullCount += 1;
       }
       if (!correct) {
         caseFailures.push({
