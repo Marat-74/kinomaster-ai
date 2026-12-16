@@ -12,7 +12,6 @@ import {
 import { buildRussianLanguageContext } from "./russian-language-core.js";
 import { analyzeStoryMeaning, compareStoryEventMeaning } from "./story-semantic-analyzer.js";
 import {
-  getRussianActionConcepts,
   RUSSIAN_SEMANTIC_RELATIONS_VERSION
 } from "./russian-semantic-relations.js";
 
@@ -1152,8 +1151,10 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
           }))
       }
     } : {}),
+    // The full relation dictionary is a local analysis resource, not prompt
+    // context. Sending it duplicated thousands of tokens without improving
+    // story-specific reasoning. Keep only its version for traceability.
     semanticRelationRegistryVersion: RUSSIAN_SEMANTIC_RELATIONS_VERSION,
-    semanticRelationRegistry: getRussianActionConcepts(),
     sourceSemanticAnalysis: (() => {
       const analysis = analyzeStoryMeaning(bundle.story);
       return {
