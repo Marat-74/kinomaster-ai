@@ -72,6 +72,14 @@ test("semantic-only route returns validated events without requiring character p
   assert.match(capturedInput.messages[0].content, /semanticRelationRegistry/);
   assert.deepEqual(Object.keys(JSON.parse(capturedInput.messages[1].content)), ["language", "story"]);
   assert.deepEqual(Object.keys(capturedInput.response_format.json_schema.properties), ["semanticEvents"]);
+  const eventsSchema = capturedInput.response_format.json_schema.properties.semanticEvents;
+  const eventSchema = eventsSchema.items;
+  assert.equal(eventsSchema.minItems, 1);
+  assert.equal(eventsSchema.maxItems, 200);
+  assert.deepEqual(eventSchema.properties.actor.type, ["string", "null"]);
+  assert.equal(eventSchema.properties.temporalOrder.type, "integer");
+  assert.equal(eventSchema.properties.temporalOrder.minimum, 1);
+  assert.equal(eventSchema.properties.unresolvedReferences.items.type, "string");
 });
 
 test("semantic-only route rejects events not grounded in the submitted story", async () => {
