@@ -64,7 +64,7 @@ function makeModelAnswer(character) {
         },
         {
           id: "EVT-002",
-          sourceText: "Петрович предлагает Кузьме пирожок.",
+          sourceText: "предлагает Кузьме пирожок",
           actor: "Петрович",
           actionConcept: "transfer.give",
           patient: "пирожок",
