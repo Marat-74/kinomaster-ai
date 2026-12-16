@@ -8,6 +8,7 @@ on:
       - "package.json"
       - "worker.js"
       - "core/**"
+      - "scripts/**"
       - "tests/**"
       - ".github/workflows/preview-engine-tests.yml"
   workflow_dispatch:
