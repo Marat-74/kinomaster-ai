@@ -77,7 +77,7 @@ function normalizeSemanticSourceText(value) {
 
 function validateSemanticSourceCoverage(story, semanticEvents) {
   const sourceSentences = new Set(
-    (String(story).match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\\s|$)|[^.!?…]+$/gu) || [])
+    (String(story).match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/gu) || [])
       .map(normalizeSemanticSourceText)
       .filter(Boolean)
   );
