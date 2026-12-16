@@ -107,3 +107,21 @@ test("semantic-only route rejects malformed request bodies", async () => {
 
   assert.equal(response.status, 400);
 });
+
+test("semantic-only route rejects a partial sentence as event sourceText", async () => {
+  const story = "Петрович попросил Кузьму не шуметь.";
+  const response = await worker.fetch(makeRequest(story), {
+    KINOMASTER_ACCESS_KEY: "test-key",
+    AI: {
+      run: async () => ({
+        response: JSON.stringify({
+          semanticEvents: [makeEvent("Петрович попросил")]
+        })
+      })
+    }
+  });
+
+  const payload = await response.json();
+  assert.equal(response.status, 502);
+  assert.match(payload.details, /complete original sentence/);
+});
