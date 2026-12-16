@@ -195,6 +195,7 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
   if (!Array.isArray(goldCases)) throw new TypeError("goldCases must be an array.");
   if (!Array.isArray(semanticEvents)) throw new TypeError("semanticEvents must be an array.");
 
+  const goldSourceKeys = new Set(goldCases.map(item => normalizeSourceText(item?.text)).filter(Boolean));
   const bySourceText = new Map();
   for (const [eventIndex, event] of semanticEvents.entries()) {
     const key = normalizeSourceText(event?.sourceText);
@@ -208,6 +209,7 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
   let unmatchedCases = 0;
   let ambiguousCases = 0;
   const matchedEventIndexes = new Set();
+  const additionalSameSourceEventIndexes = new Set();
 
   const cases = goldCases.map(item => {
     const key = normalizeSourceText(item?.text);
@@ -223,6 +225,12 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
         }
       });
       if (actionMatches.length === 1) {
+        const selectedIndex = actionMatches[0].eventIndex;
+        for (const candidate of candidates) {
+          if (candidate.eventIndex !== selectedIndex) {
+            additionalSameSourceEventIndexes.add(candidate.eventIndex);
+          }
+        }
         candidates = actionMatches;
         matchedByActionConcept = true;
       }
@@ -261,8 +269,32 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
       ambiguousCases,
       eventRecall: goldCases.length === 0 ? 0 : Number((matchedCases / goldCases.length).toFixed(4)),
       eventPrecision: semanticEvents.length === 0 ? 0 : Number((matchedEventIndexes.size / semanticEvents.length).toFixed(4)),
+      annotatedEventPrecision: matchedEventIndexes.size + semanticEvents.filter((event, index) =>
+        !matchedEventIndexes.has(index)
+        && !additionalSameSourceEventIndexes.has(index)
+        && !goldSourceKeys.has(normalizeSourceText(event?.sourceText))
+      ).length === 0
+        ? 0
+        : Number((
+          matchedEventIndexes.size
+          / (
+            matchedEventIndexes.size
+            + semanticEvents.filter((event, index) =>
+              !matchedEventIndexes.has(index)
+              && !additionalSameSourceEventIndexes.has(index)
+              && !goldSourceKeys.has(normalizeSourceText(event?.sourceText))
+            ).length
+          )
+        ).toFixed(4)),
+      additionalSameSourceEvents: semanticEvents
+        .filter((event, index) => additionalSameSourceEventIndexes.has(index))
+        .map(event => ({ id: event?.id ?? null, sourceText: event?.sourceText ?? null })),
       extraModelEvents: semanticEvents
-        .filter((event, index) => !matchedEventIndexes.has(index))
+        .filter((event, index) =>
+          !matchedEventIndexes.has(index)
+          && !additionalSameSourceEventIndexes.has(index)
+          && !goldSourceKeys.has(normalizeSourceText(event?.sourceText))
+        )
         .map(event => ({ id: event?.id ?? null, sourceText: event?.sourceText ?? null }))
     }
   };
