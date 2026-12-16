@@ -168,7 +168,7 @@ This remains a conservative heuristic layer, not a full Russian syntactic parser
 Latest confirmed GitHub Actions results on this branch:
 
 - Preview Engine Full Test Suite: **244 passed, 0 failed**.
-  https://github.com/Marat-74/kinomaster-ai/actions/runs/49753303390
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49753585736
 - Russian Language Core Tests: **113 passed, 0 failed**.
   https://github.com/Marat-74/kinomaster-ai/actions/runs/49738826110
 
@@ -186,7 +186,7 @@ Added JSON response serialization, a fail-closed access-key guard (503 when the 
 
 ## Manual preview execution
 
-A manual GitHub Actions workflow is available at `.github/workflows/model-semantic-benchmark.yml`. It can run only from branch `preview-secret-check`; it is not triggered by pushes or schedules.
+A manual GitHub Actions workflow definition is staged at `.github/workflows/model-semantic-benchmark.yml` on `preview-secret-check`; it is not triggered by pushes or schedules. GitHub may require a `workflow_dispatch` file to also exist on the repository's default branch before it appears in the Actions UI. We have deliberately not copied it to the default branch, because that would leave the approved preview-only scope.
 
 Before using it, configure repository secrets:
 
