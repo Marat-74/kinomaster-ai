@@ -193,6 +193,26 @@ test("passes semantic analysis to the language model interpreter", async () => {
   assert.ok(user.semanticAnalysis.analysis.eventCount === 5);
 });
 
+test("sends the compact measured payload to the actual director call", async () => {
+  const input = makeInput();
+  let receivedPrompt;
+
+  await assert.rejects(
+    () => directStoryWithSemanticAnalysis(input, async prompt => {
+      receivedPrompt = prompt;
+      const user = JSON.parse(prompt.user);
+      assert.equal(user.sourceSemanticAnalysis, undefined);
+      assert.equal(user.sourceEventChecklist, undefined);
+      assert.ok(user.semanticAnalysis.events.length > 0);
+      assert.ok(prompt.user.length < 18000, `runtime director payload too large: ${prompt.user.length}`);
+      throw Object.assign(new Error("Intentional context-stop test"), { retryable: false });
+    }),
+    StoryAnalysisPipelineError
+  );
+
+  assert.ok(receivedPrompt);
+});
+
 test("rejects an invalid input", () => {
   assert.throws(
     () => buildStoryAnalysisPipelinePrompt(null),
@@ -229,13 +249,13 @@ test("passes embedded-negation scope from the local analyzer to the model", asyn
   );
 
   const user = JSON.parse(receivedPrompt.user);
-  const event = user.sourceSemanticAnalysis.events[0];
+  const event = user.semanticAnalysis.events[0];
   assert.equal(event.negated, false);
   assert.equal(event.embeddedNegation, true);
   assert.equal(event.modality, "request");
-  assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
   assert.equal(user.semanticAnalysis.source.text, undefined);
-  assert.equal(user.sourceSemanticAnalysis.events[0].sourceText, undefined);
+  assert.equal(user.sourceSemanticAnalysis, undefined);
+  assert.equal(user.sourceEventChecklist, undefined);
   assert.equal(user.semanticRelationRegistry, undefined);
   assert.equal(user.semanticRelationRegistryVersion, "0.2.0");
 });
