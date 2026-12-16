@@ -170,11 +170,11 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
   if (!Array.isArray(semanticEvents)) throw new TypeError("semanticEvents must be an array.");
 
   const bySourceText = new Map();
-  for (const event of semanticEvents) {
+  for (const [eventIndex, event] of semanticEvents.entries()) {
     const key = normalizeSourceText(event?.sourceText);
     if (!key) continue;
     const matches = bySourceText.get(key) || [];
-    matches.push(event);
+    matches.push({ event, eventIndex });
     bySourceText.set(key, matches);
   }
 
@@ -197,9 +197,8 @@ export function buildSemanticPredictionCases(goldCases, semanticEvents) {
     }
 
     matchedCases += 1;
-    const event = candidates[0];
-    const eventIndex = semanticEvents.indexOf(event);
-    if (eventIndex >= 0) matchedEventIndexes.add(eventIndex);
+    const { event, eventIndex } = candidates[0];
+    matchedEventIndexes.add(eventIndex);
     const predicted = Object.fromEntries(
       SCALAR_FIELDS.map(field => [field, event[field]])
     );
