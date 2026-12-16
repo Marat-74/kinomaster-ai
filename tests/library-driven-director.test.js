@@ -667,7 +667,7 @@ test("splits Russian story sentences and clauses into independent coverage event
     "Петрович смотрит ему вслед и недоумённо качает головой."
   ].join(" ");
   const prompt = buildLibraryDrivenDirectorPrompt(input);
-  const events = prompt.sourceSemanticAnalysis.events.map(event => event.text);
+  const events = prompt.sourceEventUnits;
 
   assert.ok(events.some(event => /второй пирожок/.test(event)));
   assert.ok(events.some(event => /сердито поворачивается/.test(event)));
@@ -791,8 +791,9 @@ test("keeps title headings and comma-linked Russian clauses out of false missing
     "Однако Кузьма не убежал прочь."
   ].join("\n");
 
-  const payload = JSON.parse(buildLibraryDrivenDirectorPrompt(input).user);
-  const events = prompt.sourceSemanticAnalysis.events.map(event => event.text);
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+  const events = prompt.sourceEventUnits;
 
   assert.ok(!events.some(event => /Тестовый сюжет для KinoMaster AI/u.test(event)));
   assert.ok(events.some(event => /корзина, которую Петрович оставил возле лавочки/u.test(event)));
