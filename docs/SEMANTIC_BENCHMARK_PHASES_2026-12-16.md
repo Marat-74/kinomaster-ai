@@ -1,15 +1,19 @@
-# Russian semantic benchmark — phase 1 and phase 2
+# Russian semantic benchmark — phases 1–4
 Date: 2026-12-16
 Branch: `preview-secret-check`
 
 ## Completed annotation scope
 
-Two additive structured gold fixtures now cover 40 of the existing 100 Russian benchmark cases:
+Four additive structured gold fixtures now cover **80 of the existing 100 Russian benchmark cases**:
 
 - `tests/fixtures/russian-semantic-gold-phase-1.json`: RU-001–RU-020, colloquial speech.
 - `tests/fixtures/russian-semantic-gold-phase-2.json`: RU-021–RU-040, morphology and grammatical-role cases.
+- `tests/fixtures/russian-semantic-gold-phase-3.json`: RU-061–RU-080, idioms and figurative meanings.
+- `tests/fixtures/russian-semantic-gold-phase-4.json`: RU-081–RU-100, slang and internet speech.
 
-Each case includes the source sentence, a structured gold record, an annotation note, expected semantic relation IDs, and a relation-coverage status.
+The remaining unannotated range is RU-041–RU-060, which focuses on ambiguity and contextual reference. It is intentionally not filled with guessed labels: several examples require story context or preserve genuine ambiguity.
+
+Each structured case includes the source sentence, a gold record, an annotation note, expected semantic relation IDs, and a relation-coverage status.
 
 The common gold fields are:
 
@@ -25,48 +29,68 @@ The common gold fields are:
 - modality
 - temporalOrder
 
-Null is an explicit annotation for a role that is not expressed or does not apply to the selected event. It is not a synonym for parser failure.
+Null is an explicit annotation for a role that is not expressed or does not apply to the selected event. It is not a synonym for parser failure. Annotation notes call out where the current schema has no dedicated role (for example, motivation).
 
-## Semantic relation registry expansion
+## Semantic relation registry and language lexicons
 
-The starter action registry was expanded with explicit sense-scoped concepts and common inflected forms for colloquial eating, contact, posture, pretending, laughter, cognition, choking, concealment, muttering, deception, smile suppression, covering, falling, summoning, looking, bringing, requests, placement, exchange, returning, and pecking.
+The sense-scoped action relation registry is version `0.2.0`. It includes reviewed concepts and inflections for eating, contact, posture, pretending, laughter, cognition, choking, concealment, muttering, deception, smile suppression, covering, falling, summoning, looking, bringing, requests, placement, exchange, returning, and pecking.
 
-Registry version: `0.2.0`.
+The conversational/idiom lexicon was expanded with additional figurative senses: regaining self-control, astonishment, anger, taking extreme risks, remembering, embarrassment, rapport, careless work, evasive speech, dismissing a concern, and verbal deception.
 
-The two phase-specific checks report:
+The youth/internet lexicon was expanded with contextual forms for chill, scam, движ, fail, lивнуть, approve, test, ruin, top, probing interest, ban, feature, душнить, апнуть, форсить, and sending a photo.
 
-- Phase 1: 20/20 expected action concepts found; no missing expected IDs.
-- Phase 2: 20/20 expected action concepts found; no missing expected IDs.
+Coverage checks now show:
 
-**Important:** this is lexical action-concept coverage only. It does not mean the system has 100% semantic understanding. It does not yet score actor/patient/recipient/source/destination extraction, pronoun resolution, or event ordering against model predictions. The current analyzer's actor/target phrase heuristics remain approximate.
+- Phase 1: 20/20 expected action relation IDs found.
+- Phase 2: 20/20 expected action relation IDs found.
+- Phase 3: all 20 idiom cases match at least one reviewed conversational/idiom lexicon entry.
+- Phase 4: all 20 slang cases match at least one reviewed slang or conversational lexicon entry.
+
+**Important:** these are lexical coverage checks, not semantic-understanding accuracy. A phrase match does not prove correct actor, patient, direction, intent, or story interpretation. The phase 3–4 cases remain marked as relation-registry gaps where no corresponding action-frame relation is mapped.
+
+## Semantic analyzer correction
+
+The story semantic analyzer is now version `0.1.2`.
+
+It distinguishes negation in the main event from negation inside an embedded request. For example, in “Петрович попросил Кузьму не шуметь”:
+
+- the request itself is not negated;
+- the requested action (“шуметь”) is negated;
+- the event modality is `request`.
+
+The event output now carries `embeddedNegation`, and comparison checks can detect a change in the polarity of the requested action. Modality recognition also covers requests, promises, warnings, commands, near-misses, and beliefs. Russian word boundaries use Unicode-safe patterns rather than JavaScript's ASCII-only `\\b`.
+
+This remains a conservative heuristic layer, not a full Russian syntactic parser. Actor/target extraction and pronoun resolution are still approximate and must be measured separately.
 
 ## Validation
 
-- Russian Language Core Tests: 94 passed, 0 failed.
-- Preview Engine Full Test Suite: 205 passed, 0 failed.
+Latest confirmed GitHub Actions results on this branch:
 
-The full-suite run is available at:
-https://github.com/Marat-74/kinomaster-ai/actions/runs/49732167741
+- Russian Language Core Tests: **100 passed, 0 failed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49735978719
+- Preview Engine Full Test Suite: **211 passed, 0 failed**.
+  https://github.com/Marat-74/kinomaster-ai/actions/runs/49735978784
 
-The Russian-core run is available at:
-https://github.com/Marat-74/kinomaster-ai/actions/runs/49732167733
+The later annotation-only clarification in phase 3 is being revalidated by CI.
 
-## Additional pre-existing Worker test defects repaired on this branch
+## Worker test defects repaired earlier on this branch
 
-The full engine suite exposed undefined helpers in `worker.js`:
+The full engine suite had exposed undefined helpers in `worker.js`:
 
 - `checkAccess` was called by protected routes but did not exist.
 - `json` was used for responses but did not exist.
 - `imageToBase64` was used by image generation but did not exist.
 
-Added JSON response serialization, a fail-closed access-key guard (503 when the server key is not configured; 401 when the request key is absent or wrong), and chunked binary-to-base64 encoding. The worker route tests then passed as part of the full 205-test suite.
-
-These changes are committed only to `preview-secret-check`. No Production deployment, Render service, Cloudflare secret, or live environment was changed.
+Added JSON response serialization, a fail-closed access-key guard (503 when the server key is not configured; 401 when the request key is absent or wrong), and chunked binary-to-base64 encoding. These fixes are included in the passing 211-test full suite.
 
 ## Next technical stage
 
-1. Finish structured gold annotations for RU-041–RU-100.
+1. Annotate RU-041–RU-060 with explicit ambiguity and context policies.
 2. Build prediction adapters from the actual story interpreter and semantic analyzer into the common schema.
-3. Score each field separately, including precision/recall/F1 where multi-event outputs apply.
+3. Score actor, action concept, patient, recipient, source, destination, negation, modality, and temporal order independently.
 4. Add contrastive tests for participant swaps, recipient/source/destination swaps, embedded negation, pronouns, idioms, slang, and event sequence.
 5. Keep lexical recognition, role extraction, and model reasoning as separate metrics so one cannot hide weaknesses in another.
+
+## Environment safety
+
+All work described here is committed only to `preview-secret-check`. No Production deployment, Render service, Cloudflare secret, or live environment was changed.
