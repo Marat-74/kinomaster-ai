@@ -122,7 +122,13 @@ function buildResponseSchema(example, path = []) {
 
   if (typeof example === "number") return { type: "number" };
   if (typeof example === "boolean") return { type: "boolean" };
-  if (example === null) return { type: ["string", "number", "boolean", "object", "array", "null"] };
+  if (example === null) {
+    const field = path[path.length - 1];
+    if (path.includes("semanticEvents") && SEMANTIC_EVENT_ROLE_FIELDS.includes(field)) {
+      return { type: ["string", "null"] };
+    }
+    return { type: ["string", "number", "boolean", "object", "array", "null"] };
+  }
 
   return {};
 }
