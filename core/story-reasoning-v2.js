@@ -365,6 +365,11 @@ function buildCharacterSummaries(characters, events) {
       event.actorCharacterId === character.id ||
       event.targetCharacterId === character.id
     );
+    // Mentioning or receiving an action does not make a character its actor.
+    // Attribute actions and emotions only to events whose resolved actor is this character.
+    const performedEvents = events.filter((event) =>
+      event.actorCharacterId === character.id
+    );
 
     return {
       id: character.id,
@@ -372,12 +377,12 @@ function buildCharacterSummaries(characters, events) {
       eventIds: relatedEvents.map((event) => event.id),
       actions: [
         ...new Set(
-          relatedEvents.flatMap((event) => event.actions)
+          performedEvents.flatMap((event) => event.actions)
         )
       ],
       emotions: [
         ...new Set(
-          relatedEvents.map((event) => event.emotion).filter(Boolean)
+          performedEvents.map((event) => event.emotion).filter(Boolean)
         )
       ]
     };
