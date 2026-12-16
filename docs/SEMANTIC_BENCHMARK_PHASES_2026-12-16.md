@@ -78,6 +78,14 @@ Before a screenplay is accepted, each event's source text must be present in the
 
 The preliminary local semantic analysis now passes `embeddedNegation` to the director as a hint. It remains a heuristic and is not treated as the model's answer.
 
+## Semantic-only benchmark API
+
+Added protected `POST /api/story/semantic`. Unlike `/api/story/direct`, it does not require character profiles, generate a screenplay, or run production planning. It sends only the source text, optional context, and canonical semantic relation registry to the configured interpreter, then validates the returned event contract and checks that every `sourceText` is grounded in the submitted story.
+
+The model benchmark runner now uses this semantic-only endpoint. This isolates Russian semantic understanding from screenplay quality and character-library validation. The route is protected by the same `X-KinoMaster-Key` access control as other protected KinoMaster API routes.
+
+The gold fixtures were also cleaned up: unresolved pronouns without supplied context remain null, role values no longer contain editorial parentheses or slash-separated alternatives, and nested proposition values use a consistent `содержание:` prefix. The integrity test rejects future annotation commentary inside role values.
+
 ## Canonical Russian participant labels
 
 The director prompt now defines consistent participant labels for dialogue:
@@ -115,14 +123,14 @@ Latest baseline results:
 
 | Field | Overall accuracy | Accuracy on non-null gold cases |
 |---|---:|---:|
-| Actor | 1% | 0% (0/99) |
+| Actor | 2% | 0% (0/98) |
 | Action concept | 37% | 37% (37/100) |
 | Patient | 34% | 0% (0/66) |
 | Recipient | 88% | 0% (0/12) |
 | Source | 88% | 0% (0/12) |
 | Destination | 81% | 0% (0/19) |
 | Instrument | 96% | 0% (0/4) |
-| Manner | 75% | 0% (0/25) |
+| Manner | 76% | 0% (0/24) |
 | Main negation | 97% | 97% |
 | Embedded negation | 96% | 96% |
 | Modality | 17% | 17% |
