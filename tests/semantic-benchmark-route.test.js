@@ -82,6 +82,24 @@ test("semantic-only route returns validated events without requiring character p
   assert.equal(eventSchema.properties.unresolvedReferences.items.type, "string");
 });
 
+test("semantic-only route accepts a complete dialogue sentence with an em-dash attribution", async () => {
+  const story = "— Кузьма, что ты там прячешь? — спросил Петрович.";
+  const response = await worker.fetch(makeRequest(story), {
+    KINOMASTER_ACCESS_KEY: "test-key",
+    AI: {
+      run: async () => ({
+        response: JSON.stringify({
+          semanticEvents: [makeEvent(story)]
+        })
+      })
+    }
+  });
+
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.ok, true);
+});
+
 test("semantic-only route rejects events not grounded in the submitted story", async () => {
   const story = "Петрович попросил Кузьму не шуметь.";
   const response = await worker.fetch(makeRequest(story), {
