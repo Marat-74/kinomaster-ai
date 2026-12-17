@@ -29,7 +29,8 @@ test("image route sends all saved character photos as separate FLUX.2 Klein refe
         }).formData();
         formFields = [...parsed.keys()];
         assert.equal(parsed.get("prompt"), "Два героя стоят рядом.");
-        return { image: new Uint8Array([1, 2, 3]) };
+        // FLUX.2 Klein returns an already Base64-encoded JPEG string.
+        return { image: "aGVsbG8=" };
       }
     }
   };
@@ -49,6 +50,7 @@ test("image route sends all saved character photos as separate FLUX.2 Klein refe
   assert.equal(data.reference_count, 2);
   assert.equal(data.used_reference, true);
   assert.equal(data.ok, true);
+  assert.equal(data.image_data_url, "data:image/jpeg;base64,aGVsbG8=");
 });
 
 test("image route rejects more than four reference photos without calling the model", async () => {
