@@ -205,7 +205,8 @@ function renderStoryJobResult(job, accessKey){
  heading.textContent='Сценарий подготовлен';
  const summary=document.createElement('p');
  summary.className='small';
- summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Ниже можно создать настоящие изображения ключевых кадров.';
+ const referenceCount=Array.isArray(job.characterReferenceSummary)?job.characterReferenceSummary.length:0;
+  summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Эталонные изображения сохранены в фоновой задаче: '+referenceCount+' персонажей.';
  const filmClips=[];
  let currentFilmClip=0;
  const filmHeading=document.createElement('h3');
@@ -574,7 +575,7 @@ $('directStory').onclick=async()=>{
   name:String(c.name),
   visualIdentity:{appearanceDescription:String(c.appearance||''),bodyType:'',faceDescription:'',clothing:[],colors:[],distinctiveFeatures:[],visualStyle:String($('directorStyle').value)},
   personality:{characterDescription:String(c.personality||''),behavior:String(c.personality||''),speakingStyle:'',emotionalTraits:[]},
-  referenceAssets:[],
+  referenceAssets:c.image?[{assetId:'primary',mediaType:'image/jpeg',dataUrl:String(c.image)}]:[],
   promptProfile:{visualPrompt:String(c.appearance||''),notes:'Персонаж взят из локальной библиотеки KinoMaster.'}
  }));
  button.disabled=true;
