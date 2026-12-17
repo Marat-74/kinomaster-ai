@@ -99,7 +99,7 @@ test("does not submit video if keyframe generation fails", async () => {
     projectId: "project_demo",
     payload: {
       pipelineVersion: "1.0.0",
-      selectedCharacterIds: ["petrovich"],
+      selectedCharacterIds: ["petrovich", "kuzma"],
       scene: plan().scenes[0],
       shot: plan().scenes[0].shots[0]
     }
