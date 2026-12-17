@@ -231,6 +231,29 @@ export default {
       return json({ ok: true, jobId, status: result.status || "queued" }, 202);
     }
 
+    const storyShotReferencesMatch = url.pathname.match(
+      /^\/api\/story\/jobs\/([a-f0-9-]{36})\/shot-references$/i
+    );
+    if (storyShotReferencesMatch && request.method === "POST") {
+      if (!env.STORY_JOBS) {
+        return json({ error: "Не настроено фоновое хранилище STORY_JOBS" }, 503);
+      }
+      const payload = await request.json().catch(() => null);
+      if (!payload || !Array.isArray(payload.characterIds) || typeof payload.shotId !== "string") {
+        return json({ error: "Некорректный запрос привязки референсов к кадру" }, 400);
+      }
+      const jobId = storyShotReferencesMatch[1];
+      const id = env.STORY_JOBS.idFromName(jobId);
+      const stub = env.STORY_JOBS.get(id);
+      const response = await stub.fetch("https://story-job.internal/resolve-shot-references", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json().catch(() => ({}));
+      return json(data, response.status);
+    }
+
     const storyJobMatch = url.pathname.match(/^\/api\/story\/jobs\/([a-f0-9-]{36})$/i);
     if (storyJobMatch && request.method === "GET") {
       if (!env.STORY_JOBS) {
