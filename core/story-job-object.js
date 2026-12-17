@@ -1,6 +1,11 @@
 import { directStoryWithSemanticAnalysis } from "./story-analysis-pipeline.js";
 import { planScreenplayProduction } from "./screenplay-production-planner.js";
 import { createStoryInterpreterProviderFromEnv } from "./story-interpreter-provider.js";
+import {
+  extractCharacterReferenceAssets,
+  stripCharacterReferenceAssets,
+  summarizeCharacterReferenceAssets
+} from "./character-reference-assets.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -36,18 +41,35 @@ export class StoryJobDurableObject {
         return json({ ok: false, error: "Некорректные данные задания" }, 400);
       }
 
+      let characterReferences;
+      try {
+        characterReferences = extractCharacterReferenceAssets(payload.input);
+      } catch (error) {
+        return json({ ok: false, error: error.message || "Некорректные эталонные изображения" }, 400);
+      }
+
+      const characterReferenceSummary = summarizeCharacterReferenceAssets(characterReferences);
       const now = new Date().toISOString();
       const job = {
         id: payload.jobId,
         status: "queued",
         createdAt: now,
         updatedAt: now,
-        input: payload.input
+        input: stripCharacterReferenceAssets(payload.input),
+        characterReferenceSummary
       };
 
+      // Store binary image data separately from the director's text payload.
+      await this.ctx.storage.put("characterReferences", characterReferences);
       await this.ctx.storage.put("job", job);
       await this.ctx.storage.setAlarm(Date.now() + 100);
       return json({ ok: true, jobId: job.id, status: job.status }, 202);
+    }
+
+    if (request.method === "GET" && url.pathname === "/references") {
+      const references = await this.ctx.storage.get("characterReferences");
+      if (!references) return json({ ok: false, error: "Эталонные изображения не найдены" }, 404);
+      return json({ ok: true, references });
     }
 
     if (request.method === "GET" && url.pathname === "/status") {
@@ -64,7 +86,8 @@ export class StoryJobDurableObject {
           result: job.result || null,
           error: job.error || null,
           model: job.model || null,
-          provider: job.provider || null
+          provider: job.provider || null,
+          characterReferenceSummary: job.characterReferenceSummary || null
         }
       });
     }
