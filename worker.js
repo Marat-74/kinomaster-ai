@@ -546,7 +546,8 @@ export default {
           ok: true,
           provider: "cloudflare",
           model: usedModel,
-          used_reference: referenceImages.length > 0,\n          reference_count: referenceImages.length,
+          used_reference: referenceImages.length > 0,
+          reference_count: referenceImages.length,
           image_data_url: `data:image/jpeg;base64,${outputBase64}`
         });
 
