@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  createShotMediaTaskHandler,
+  enqueueProductionPlan,
+  SHOT_MEDIA_TASK_TYPE
+} from "../core/shot-media-pipeline.js";
+
+import {
+  createProductionTaskManager
+} from "../core/production-task-manager.js";
+
+const IMAGE = "data:image/png;base64,aGVsbG8=";
+
+function plan() {
+  return {
+    projectId: "project_demo",
+    selectedCharacterIds: ["petrovich", "kuzma"],
+    scenes: [{
+      id: "scene_1",
+      characterIds: ["petrovich", "kuzma"],
+      shots: [{
+        id: "shot_1",
+        characterIds: ["petrovich", "kuzma"],
+        visualPrompt: "Петрович ест пирожок, Кузьма тянется ко второму.",
+        camera: { movement: "tracking" },
+        emotion: "хитрость"
+      }]
+    }]
+  };
+}
+
+test("enqueues one idempotent media task per planned shot", async () => {
+  const manager = createProductionTaskManager({ handler: async () => ({ ok: true }) });
+  const first = await enqueueProductionPlan(manager, plan());
+  const second = await enqueueProductionPlan(manager, plan());
+
+  assert.equal(first.length, 1);
+  assert.equal(first[0].type, SHOT_MEDIA_TASK_TYPE);
+  assert.equal(first[0].payload.shot.id, "shot_1");
+  assert.equal(second[0].id, first[0].id);
+  assert.equal((await manager.list()).length, 1);
+});
+
+test("rejects a shot that references a character outside the selected library set", async () => {
+  const invalid = plan();
+  invalid.scenes[0].shots[0].characterIds.push("unknown");
+
+  const manager = createProductionTaskManager({ handler: async () => null });
+  await assert.rejects(enqueueProductionPlan(manager, invalid), /unselected character/i);
+});
+
+test("runs reference -> keyframe -> Wan in order and preserves character IDs", async () => {
+  const calls = [];
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async input => {
+      calls.push(["reference", input.characterIds]);
+      return { referenceImageDataUrl: IMAGE, identityPrompt: "Канонические образы из библиотеки." };
+    },
+    generateKeyframe: async input => {
+      calls.push(["image", input.prompt, input.referenceImageDataUrl]);
+      return { imageDataUrl: IMAGE, provider: "mock-image", model: "mock-model" };
+    },
+    createVideoJob: async input => {
+      calls.push(["video", input.referenceImageDataUrl, input.prompt]);
+      return { videoId: "wan-job-123", status: "queued" };
+    }
+  });
+
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  }, { updateProgress: async () => {} });
+
+  assert.deepEqual(calls.map(call => call[0]), ["reference", "image", "video"]);
+  assert.deepEqual(calls[0][1], ["petrovich", "kuzma"]);
+  assert.match(calls[1][1], /Канонические образы/);
+  assert.equal(calls[1][2], IMAGE);
+  assert.equal(calls[2][1], IMAGE);
+  assert.equal(result.video.videoId, "wan-job-123");
+  assert.deepEqual(result.characterIds, ["petrovich", "kuzma"]);
+});
+
+test("does not submit video if keyframe generation fails", async () => {
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => { throw new Error("mock image failure"); },
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "never" }; }
+  });
+
+  await assert.rejects(handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  }), /mock image failure/);
+
+  assert.equal(videoCalls, 0);
+});
+
+test("stops between stages when the task is cancelled", async () => {
+  const controller = new AbortController();
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => {
+      controller.abort();
+      return { imageDataUrl: IMAGE };
+    },
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "never" }; }
+  });
+
+  await assert.rejects(handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  }, { signal: controller.signal }), { name: "AbortError" });
+
+  assert.equal(videoCalls, 0);
+});
