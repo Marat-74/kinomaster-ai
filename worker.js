@@ -439,50 +439,60 @@ export default {
       try {
         const body = await request.json();
         const prompt = String(body.prompt || "").trim();
-        const referenceDataUrl = String(
-          body.reference_image_data_url || ""
-        ).trim();
+        const legacyReference = String(body.reference_image_data_url || "").trim();
+        const referenceImages = Array.isArray(body.reference_images)
+          ? body.reference_images
+          : (legacyReference ? [{ data_url: legacyReference }] : []);
 
         if (!prompt) {
-          return json({ error: "Не задано описание персонажа" }, 400);
+          return json({ error: "Не задано описание кадра" }, 400);
         }
 
         if (prompt.length > 2048) {
           return json({ error: "Описание слишком длинное" }, 400);
         }
 
+        if (referenceImages.length > 4) {
+          return json({ error: "Для одного кадра модель принимает не более 4 фотографий персонажей" }, 400);
+        }
+
         let result;
         let usedModel = MODEL;
 
-        if (referenceDataUrl) {
-          const match = referenceDataUrl.match(
-            /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
-          );
-
-          if (!match) {
-            return json({
-              error: "Образец должен быть PNG, JPG или WEBP"
-            }, 400);
-          }
-
-          const binary = atob(match[2]);
-
-          if (binary.length > 8 * 1024 * 1024) {
-            return json({ error: "Изображение больше 8 МБ" }, 413);
-          }
-
-          const imageBytes = Uint8Array.from(
-            binary,
-            char => char.charCodeAt(0)
-          );
-
+        if (referenceImages.length) {
           const form = new FormData();
           form.append("prompt", prompt);
-          form.append(
-            "input_image_0",
-            new Blob([imageBytes], { type: match[1] }),
-            "reference-image"
-          );
+          for (let index = 0; index < referenceImages.length; index += 1) {
+            const item = referenceImages[index];
+            const dataUrl = typeof item === "string"
+              ? item
+              : String(item?.data_url || "").trim();
+            const match = dataUrl.match(
+              /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/
+            );
+            if (!match) {
+              return json({
+                error: `Эталон персонажа №${index + 1} должен быть изображением PNG, JPG или WEBP`
+              }, 400);
+            }
+
+            const binary = atob(match[2]);
+            if (binary.length > 1_500_000) {
+              return json({ error: `Фотография персонажа №${index + 1} превышает лимит 1,5 МБ` }, 413);
+            }
+            const imageBytes = Uint8Array.from(
+              binary,
+              char => char.charCodeAt(0)
+            );
+            const extension = match[1] === "image/jpeg"
+              ? "jpg"
+              : match[1] === "image/webp" ? "webp" : "png";
+            form.append(
+              `input_image_${index}`,
+              new Blob([imageBytes], { type: match[1] }),
+              `character-reference-${index + 1}.${extension}`
+            );
+          }
           form.append("width", "1024");
           form.append("height", "1024");
 
@@ -513,7 +523,7 @@ export default {
           ok: true,
           provider: "cloudflare",
           model: usedModel,
-          used_reference: Boolean(referenceDataUrl),
+          used_reference: referenceImages.length > 0,\n          reference_count: referenceImages.length,
           image_data_url: `data:image/jpeg;base64,${outputBase64}`
         });
 
