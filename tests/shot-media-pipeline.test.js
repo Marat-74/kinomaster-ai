@@ -87,6 +87,40 @@ test("runs reference -> keyframe -> Wan in order and preserves character IDs", a
   assert.deepEqual(result.characterIds, ["petrovich", "kuzma"]);
 });
 
+test("compacts oversized screenplay prompts before sending them to image generation", async () => {
+  let sentPrompt = "";
+  const longShot = {
+    ...plan().scenes[0].shots[0],
+    visualPrompt: "Подробное описание сцены. ".repeat(180),
+    action: "Петрович находит Кузьму за занавеской и протягивает ему кусочек пирога."
+  };
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({
+      referenceImageDataUrl: IMAGE,
+      identityPrompt: "Петрович и Кузьма из библиотеки."
+    }),
+    generateKeyframe: async input => {
+      sentPrompt = input.prompt;
+      return { imageDataUrl: IMAGE };
+    },
+    createVideoJob: async () => ({ videoId: "wan-compact-test" })
+  });
+
+  await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: { ...plan().scenes[0], title: "Пропавший пирог" },
+      shot: longShot
+    }
+  });
+
+  assert.ok(sentPrompt.length <= 2048);
+  assert.match(sentPrompt, /Петрович находит Кузьму/);
+  assert.match(sentPrompt, /Петрович и Кузьма из библиотеки/);
+});
+
 test("does not submit video if keyframe generation fails", async () => {
   let videoCalls = 0;
   const handler = createShotMediaTaskHandler({
