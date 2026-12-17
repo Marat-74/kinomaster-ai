@@ -59,7 +59,7 @@ test("runs reference -> keyframe -> Wan in order and preserves character IDs", a
       return { referenceImageDataUrl: IMAGE, identityPrompt: "Канонические образы из библиотеки." };
     },
     generateKeyframe: async input => {
-      calls.push(["image", input.prompt, input.referenceImageDataUrl]);
+      calls.push(["image", input.prompt, input.referenceImages]);
       return { imageDataUrl: IMAGE, provider: "mock-image", model: "mock-model" };
     },
     createVideoJob: async input => {
@@ -81,7 +81,7 @@ test("runs reference -> keyframe -> Wan in order and preserves character IDs", a
   assert.deepEqual(calls.map(call => call[0]), ["reference", "image", "video"]);
   assert.deepEqual(calls[0][1], ["petrovich", "kuzma"]);
   assert.match(calls[1][1], /Канонические образы/);
-  assert.equal(calls[1][2], IMAGE);
+  assert.equal(calls[1][2][0].dataUrl, IMAGE);
   assert.equal(calls[2][1], IMAGE);
   assert.equal(result.video.videoId, "wan-job-123");
   assert.deepEqual(result.characterIds, ["petrovich", "kuzma"]);
@@ -157,7 +157,7 @@ test("Worker adapters call the existing image and video routes with the referenc
   });
 
   assert.equal(requests[0].url, "https://preview.example/api/image/generate");
-  assert.equal(requests[0].body.reference_image_data_url, IMAGE);
+  assert.equal(requests[0].body.reference_images[0].data_url, IMAGE);
   assert.equal(requests[1].url, "https://preview.example/api/video/create");
   assert.equal(requests[1].body.reference_image_data_url, IMAGE);
   assert.equal(video.videoId, "wan-job-456");
