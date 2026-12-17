@@ -1,6 +1,6 @@
 import { directStoryWithSemanticAnalysis } from "./story-analysis-pipeline.js";
 import { planScreenplayProduction } from "./screenplay-production-planner.js";
-import { createStoryInterpreterProviderFromEnv } from "./story-interpreter-provider.js";
+import { createStoryInterpreterProviderFromEnv } from "./story-interpreter-provider.js";\nimport { createCharacterShotReferenceResolver } from "./character-shot-reference-resolver.js";
 import {
   extractCharacterReferenceAssets,
   stripCharacterReferenceAssets,
@@ -64,6 +64,29 @@ export class StoryJobDurableObject {
       await this.ctx.storage.put("job", job);
       await this.ctx.storage.setAlarm(Date.now() + 100);
       return json({ ok: true, jobId: job.id, status: job.status }, 202);
+    }
+
+    if (request.method === "POST" && url.pathname === "/resolve-shot-references") {
+      const payload = await request.json().catch(() => null);
+      const references = await this.ctx.storage.get("characterReferences");
+      if (!references) return json({ ok: false, error: "Эталонные изображения не найдены" }, 404);
+      if (!payload || !Array.isArray(payload.characterIds) || typeof payload.shotId !== "string") {
+        return json({ ok: false, error: "Нужно передать ID кадра и список ID персонажей" }, 400);
+      }
+      try {
+        const resolve = createCharacterShotReferenceResolver(references);
+        const resolved = await resolve({
+          characterIds: payload.characterIds.map(String),
+          shot: { id: payload.shotId }
+        });
+        return json({ ok: true, ...resolved });
+      } catch (error) {
+        return json({
+          ok: false,
+          error: error.message || "Не удалось связать кадр с фотографиями персонажей",
+          component: error.component || "character-shot-reference-resolver"
+        }, 400);
+      }
     }
 
     if (request.method === "GET" && url.pathname === "/references") {
