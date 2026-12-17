@@ -6,6 +6,7 @@ import { createStoryInterpreterProviderFromEnv } from "./core/story-interpreter-
 import { buildSemanticBenchmarkPrompt } from "./core/semantic-benchmark-prompt.js";
 import { validateSemanticEvents } from "./core/semantic-event-contracts.js";
 import { StoryJobDurableObject } from "./core/story-job-object.js";
+import { extractCharacterReferenceAssets } from "./core/character-reference-assets.js";
 
 export { StoryJobDurableObject };
 
@@ -190,7 +191,7 @@ export default {
       let body;
       try {
         const rawBody = await request.text();
-        if (rawBody.length > 120000) return json({ error: "Запрос слишком большой" }, 413);
+        if (rawBody.length > 12 * 1024 * 1024) return json({ error: "Запрос с персонажами превышает лимит 12 МБ" }, 413);
         body = JSON.parse(rawBody);
       } catch {
         return json({ error: "Некорректный JSON запроса" }, 400);
@@ -204,6 +205,15 @@ export default {
       }
       if (body.characters.length > 30) {
         return json({ error: "За один запрос можно передать не более 30 персонажей" }, 400);
+      }
+
+      try {
+        extractCharacterReferenceAssets(body);
+      } catch (error) {
+        return json({
+          error: error.message || "Некорректные эталонные изображения персонажей",
+          component: error.component || "character-reference-assets"
+        }, 400);
       }
 
       const jobId = crypto.randomUUID();
