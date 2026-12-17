@@ -1,6 +1,7 @@
 import { directStoryWithSemanticAnalysis } from "./story-analysis-pipeline.js";
 import { planScreenplayProduction } from "./screenplay-production-planner.js";
-import { createStoryInterpreterProviderFromEnv } from "./story-interpreter-provider.js";\nimport { createCharacterShotReferenceResolver } from "./character-shot-reference-resolver.js";
+import { createStoryInterpreterProviderFromEnv } from "./story-interpreter-provider.js";
+import { createCharacterShotReferenceResolver } from "./character-shot-reference-resolver.js";
 import {
   extractCharacterReferenceAssets,
   stripCharacterReferenceAssets,
