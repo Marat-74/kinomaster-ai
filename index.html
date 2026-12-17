@@ -197,7 +197,7 @@ function renderDirectorCharacters(){
  target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
 }
 const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
-function renderStoryJobResult(job, accessKey){
+function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
  const productionPlan=payload.productionPlan||{};
  const planSummary=productionPlan.summary||{};
@@ -485,18 +485,35 @@ function renderStoryJobResult(job, accessKey){
      const ids=Array.isArray(shot.characterIds)&&shot.characterIds.length?shot.characterIds:(scene.characterIds||[]);
      const selected=ids.map(id=>chars.find(c=>String(c.id)===String(id))).filter(Boolean);
      if(!selected.length) throw new Error('Не найдены персонажи этого кадра в локальной библиотеке.');
+     if(ids.length>4) throw new Error('В одном кадре пока поддерживается не более четырёх персонажей. Раздели сцену на несколько кадров.');
+     if(selected.length!==ids.length) throw new Error('Не все персонажи кадра найдены в локальной библиотеке. Проверь выбранных героев.');
+     const refsResponse=await fetch(STORY_WORKER_URL+'/api/story/jobs/'+encodeURIComponent(jobId)+'/shot-references',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
+      body:JSON.stringify({shotId:String(shot.id),characterIds:ids.map(String)}),
+      cache:'no-store'
+     });
+     const refsData=await refsResponse.json().catch(()=>({}));
+     if(!refsResponse.ok||!refsData.ok||!Array.isArray(refsData.referenceImages)) throw new Error(refsData.error||'Не удалось получить сохранённые фотографии именно для этого кадра.');
+     const resolvedIds=refsData.referenceImages.map(item=>String(item.characterId));
+     if(resolvedIds.length!==ids.length||ids.some((id,index)=>String(id)!==resolvedIds[index])) throw new Error('Состав референсов не совпал с персонажами кадра. Генерация остановлена.');
      const characterDescriptions=selected.map(c=>c.name+': '+(c.appearance||'внешность по эталонной фотографии')+'. Характер: '+(c.personality||'не указан')).join('\n');
      const prompt=[
       'Создай один законченный кинематографичный ключевой кадр мультфильма в вертикальном формате 9:16.',
       'Визуальный стиль: '+$('directorStyle').value+'.',
       'Сценарная задача кадра:\n'+(shot.visualPrompt||shot.shotDescription||''),
       'Персонажи и их точная внешность:\n'+characterDescriptions,
+      refsData.identityPrompt||'Сохраняй идентичность по переданным эталонным фотографиям.',
       'Сохраняй лица, пропорции, одежду и отличительные черты персонажей. Покажи именно указанное действие и эмоцию. Не добавляй новых персонажей, предметов или событий. Без надписей, субтитров и водяных знаков.'
      ].join('\n\n');
      const response=await fetch(STORY_WORKER_URL+'/api/image/generate',{
       method:'POST',
       headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
-      body:JSON.stringify({prompt,reference_image_data_url:selected[0].image||''})
+      body:JSON.stringify({prompt,reference_images:refsData.referenceImages.map(item=>({
+       character_id:item.characterId,
+       character_name:item.characterName,
+       data_url:item.dataUrl
+      }))})
      });
      const data=await response.json().catch(()=>({}));
      if(!response.ok||!data.ok||!data.image_data_url) throw new Error(data.error||data.details||'Модель не вернула изображение (HTTP '+response.status+').');
@@ -536,7 +553,7 @@ async function checkStoryJob(jobId, accessKey, button){
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok) throw new Error(data.error||'Не удалось проверить задание (HTTP '+response.status+')');
    const job=data.job||{};
-   if(job.status==='completed'){renderStoryJobResult(job,accessKey);return;}
+   if(job.status==='completed'){renderStoryJobResult(job,accessKey,jobId);return;}
    if(job.status==='failed'){
     const detail=job.error?.details?('\n'+job.error.details):'';
     throw new Error((job.error?.message||'ИИ-режиссёр не смог подготовить сценарий')+detail);
