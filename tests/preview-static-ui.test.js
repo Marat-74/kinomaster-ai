@@ -12,6 +12,8 @@ test("isolated Preview serves the test UI as static assets", async () => {
   assert.ok(publicHtml.includes("const STORY_WORKER_URL='https://preview-secret-check-kinomaster-ai.mar1ik-b07.workers.dev';"));
   assert.ok(!publicHtml.includes("const STORY_WORKER_URL='https://kinomaster-ai.mar1ik-b07.workers.dev';"));
   assert.ok(publicHtml.includes("'X-KinoMaster-Key':accessKey"));
+  assert.ok(publicHtml.includes("'/shot-references'"), "each keyframe must resolve its own saved character references");
+  assert.ok(publicHtml.includes("reference_images:refsData.referenceImages.map"), "keyframe generation must send every selected character reference");
   assert.equal(config.assets.directory, "./public");
   assert.deepEqual(config.assets.run_worker_first, ["/api/*"]);
 });
