@@ -349,6 +349,18 @@ test("runs deep reasoning before directing", async () => {
         5
       );
 
+      assert.ok(user.narrativeReasoning.analysis.premise);
+      assert.ok(user.narrativeReasoning.analysis.conflict);
+      assert.equal(
+        Object.hasOwn(user.narrativeReasoning.analysis.events[0], "evidence"),
+        false
+      );
+      assert.ok(
+        user.narrativeReasoning.analysis.events.every(
+          event => (event.action || "").length <= 180
+        )
+      );
+
       assert.match(
         prompt.system,
         /ГЛУБОКИЙ ДРАМАТУРГИЧЕСКИЙ АНАЛИЗ/
