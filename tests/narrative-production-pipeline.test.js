@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createCharacter } from "../core/engine-contracts.js";
+import { createStoryInterpreterProvider } from "../core/story-interpreter-provider.js";
 
 import {
   NARRATIVE_PRODUCTION_PIPELINE_VERSION,
@@ -441,4 +442,60 @@ test("wraps an invalid director response", async () => {
     }),
     NarrativeProductionPipelineError
   );
+});
+
+
+test("passes compact narrative context through the Cloudflare Workers AI provider boundary", async () => {
+  const input = makeInput();
+  let cloudflareModel;
+  let cloudflareRequest;
+
+  const provider = createStoryInterpreterProvider({
+    binding: {
+      run: async (model, request) => {
+        cloudflareModel = model;
+        cloudflareRequest = request;
+        return {
+          response: JSON.stringify(makeDirectorInterpretation(input))
+        };
+      }
+    }
+  });
+
+  const oversizedAnalysis = makeNarrativeAnalysis(input);
+  oversizedAnalysis.events[0].evidence = "подробное доказательство ".repeat(300);
+  oversizedAnalysis.events[0].action = "очень длинное действие ".repeat(100);
+
+  const result = await createNarrativeProduction(input, {
+    narrativeInterpreter: async () => oversizedAnalysis,
+    directorInterpreter: prompt => provider.interpret(prompt)
+  });
+
+  assert.equal(provider.provider, "cloudflare-workers-ai");
+  assert.equal(cloudflareModel, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  assert.ok(cloudflareRequest);
+  assert.deepEqual(cloudflareRequest.messages.map(message => message.role), [
+    "system",
+    "user"
+  ]);
+  assert.match(cloudflareRequest.messages[0].content, /ГЛУБОКИЙ ДРАМАТУРГИЧЕСКИЙ АНАЛИЗ/);
+  assert.ok(cloudflareRequest.messages[1].content.length < 24000);
+
+  const sentUser = JSON.parse(cloudflareRequest.messages[1].content);
+  assert.ok(sentUser.semanticAnalysis);
+  assert.ok(sentUser.narrativeReasoning.analysis.premise);
+  assert.ok(sentUser.narrativeReasoning.analysis.conflict);
+  assert.ok(sentUser.narrativeReasoning.analysis.events.length > 0);
+  assert.ok(
+    sentUser.narrativeReasoning.analysis.events.every(event =>
+      (event.action || "").length <= 180
+    )
+  );
+  assert.equal(
+    Object.hasOwn(sentUser.narrativeReasoning.analysis.events[0], "evidence"),
+    false
+  );
+  assert.equal(cloudflareRequest.max_completion_tokens, 3072);
+  assert.equal(cloudflareRequest.response_format.type, "json_schema");
+  assert.equal(result.screenplay.scenes.length, 1);
 });
