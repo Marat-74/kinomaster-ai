@@ -197,6 +197,33 @@ function renderDirectorCharacters(){
  target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
 }
 const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
+function compactFrameText(value,maxLength){
+ const raw=typeof value==='string'?value:(value&&typeof value==='object'?JSON.stringify(value):String(value??''));
+ return raw.replace(/\s+/gu,' ').trim().slice(0,maxLength);
+}
+function buildKeyframePrompt({scene,shot,selected,identityPrompt,style}){
+ const action=compactFrameText(shot.action||shot.shotDescription||shot.description||shot.visualPrompt,360);
+ const sceneTitle=compactFrameText(scene.title,70);
+ const sceneDescription=compactFrameText(scene.description,150);
+ const environment=compactFrameText({...((scene.environment&&typeof scene.environment==='object')?scene.environment:{}),...((shot.environment&&typeof shot.environment==='object')?shot.environment:{})},130);
+ const continuity=compactFrameText(scene.continuity,150);
+ const characterDescriptions=selected.map(c=>compactFrameText(c.name,40)+': '+compactFrameText(c.appearance||'внешность по эталонной фотографии',115)).join('; ').slice(0,260);
+ const identity=compactFrameText(identityPrompt,180);
+ const parts=[
+  'Один вертикальный ключевой кадр мультфильма 9:16. Стиль: '+compactFrameText(style,80)+'.',
+  sceneTitle?'Сцена: '+sceneTitle+'.':'',
+  sceneDescription?'Контекст места и событий: '+sceneDescription+'.':'',
+  environment?'Окружение и место действия: '+environment+'.':'',
+  continuity?'Непрерывность сцены: '+continuity+'.':'',
+  'Действие именно этого кадра: '+action+'.',
+  'Персонажи: '+characterDescriptions+'.',
+  identity?'Эталонная идентичность: '+identity+'.':'',
+  'Сохраняй точные внешность, одежду, пропорции и число героев по референсам.',
+  'Не меняй место действия и положение предметов без прямого указания в действии. Не переносить предметы между руками, столом и другими местами самопроизвольно.',
+  'Покажи только описанное действие и эмоцию. Не добавляй новых событий, предметов или персонажей. Без текста и водяных знаков.'
+ ];
+ return parts.filter(Boolean).join('\n').slice(0,1850);
+}
 function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
  const productionPlan=payload.productionPlan||{};
@@ -497,15 +524,13 @@ function renderStoryJobResult(job, accessKey, jobId){
      if(!refsResponse.ok||!refsData.ok||!Array.isArray(refsData.referenceImages)) throw new Error(refsData.error||'Не удалось получить сохранённые фотографии именно для этого кадра.');
      const resolvedIds=refsData.referenceImages.map(item=>String(item.characterId));
      if(resolvedIds.length!==ids.length||ids.some((id,index)=>String(id)!==resolvedIds[index])) throw new Error('Состав референсов не совпал с персонажами кадра. Генерация остановлена.');
-     const characterDescriptions=selected.map(c=>c.name+': '+(c.appearance||'внешность по эталонной фотографии')+'. Характер: '+(c.personality||'не указан')).join('\n');
-     const prompt=[
-      'Создай один законченный кинематографичный ключевой кадр мультфильма в вертикальном формате 9:16.',
-      'Визуальный стиль: '+$('directorStyle').value+'.',
-      'Сценарная задача кадра:\n'+(shot.visualPrompt||shot.shotDescription||''),
-      'Персонажи и их точная внешность:\n'+characterDescriptions,
-      refsData.identityPrompt||'Сохраняй идентичность по переданным эталонным фотографиям.',
-      'Сохраняй лица, пропорции, одежду и отличительные черты персонажей. Покажи именно указанное действие и эмоцию. Не добавляй новых персонажей, предметов или событий. Без надписей, субтитров и водяных знаков.'
-     ].join('\n\n');
+     const prompt=buildKeyframePrompt({
+      scene,
+      shot,
+      selected,
+      identityPrompt:refsData.identityPrompt||'',
+      style:$('directorStyle').value
+     });
      const response=await fetch(STORY_WORKER_URL+'/api/image/generate',{
       method:'POST',
       headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
