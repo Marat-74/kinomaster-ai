@@ -24,13 +24,11 @@ test("image route sends all saved character photos as separate FLUX.2 Klein refe
     AI: {
       run: async (modelId, input) => {
         model = modelId;
-        const parsed = await new Request("https://multipart.test", {
-          method: "POST",
-          headers: { "Content-Type": input.multipart.contentType },
-          body: input.multipart.body
+        const parsed = await new Response(input.multipart.body, {
+          headers: { "Content-Type": input.multipart.contentType }
         }).formData();
         formFields = [...parsed.keys()];
-        assert.equal(await parsed.get("prompt").text?.(), undefined);
+        assert.equal(parsed.get("prompt"), "Два героя стоят рядом.");
         return { image: new Uint8Array([1, 2, 3]) };
       }
     }
