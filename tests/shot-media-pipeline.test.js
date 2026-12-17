@@ -162,3 +162,47 @@ test("Worker adapters call the existing image and video routes with the referenc
   assert.equal(requests[1].body.reference_image_data_url, IMAGE);
   assert.equal(video.videoId, "wan-job-456");
 });
+
+test("worker adapter retrieves the exact saved references from the Durable Object per shot", async () => {
+  const requests = [];
+  const adapters = (await import("../core/shot-media-pipeline.js")).createWorkerMediaAdapters({
+    baseUrl: "https://preview.example",
+    jobId: "123e4567-e89b-12d3-a456-426614174000",
+    getHeaders: () => ({ "X-KinoMaster-Key": "test-key" }),
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body);
+      requests.push({ url: String(url), body });
+      if (String(url).includes("/shot-references")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            referenceImages: [{ characterId: "hero-2", characterName: "Герой 2", dataUrl: IMAGE }],
+            identityPrompt: "Сохранить героя 2."
+          })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, image_data_url: IMAGE, model: "mock-flux" })
+      };
+    }
+  });
+
+  const reference = await adapters.resolveShotReference({
+    characterIds: ["hero-2"],
+    shot: { id: "shot-7" }
+  });
+  const keyframe = await adapters.generateKeyframe({
+    prompt: "Кадр",
+    referenceImages: reference.referenceImages
+  });
+
+  assert.match(requests[0].url, /\/api\/story\/jobs\/123e4567-e89b-12d3-a456-426614174000\/shot-references$/);
+  assert.deepEqual(requests[0].body, { characterIds: ["hero-2"], shotId: "shot-7" });
+  assert.equal(requests[1].body.reference_images[0].character_id, "hero-2");
+  assert.equal(requests[1].body.reference_images[0].data_url, IMAGE);
+  assert.equal(keyframe.imageDataUrl, IMAGE);
+});
