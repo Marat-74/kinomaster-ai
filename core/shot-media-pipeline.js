@@ -253,13 +253,11 @@ export function createShotMediaTaskHandler(adapters) {
 
 /**
  * HTTP adapters for the existing KinoMaster Worker routes.
- * The caller still supplies resolveShotReference from the character library.
+ * A jobId resolves references from Durable Object storage; tests may inject a resolver.
  */
 export function createWorkerMediaAdapters(options = {}) {
   const baseUrl = String(options.baseUrl ?? "").replace(/\/+$/, "");
   requireText(baseUrl, "options.baseUrl");
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  requireFunction(fetchImpl, "options.fetchImpl");
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   requireFunction(fetchImpl, "options.fetchImpl");
 
@@ -280,7 +278,7 @@ export function createWorkerMediaAdapters(options = {}) {
         data.details || data.error || `KinoMaster Worker request failed: HTTP ${response.status}`
       );
       error.status = response.status;
-      error.component = path.includes("/image/") ? "image-generation" : "wan-video-submission";
+      error.component = path.includes("/image/") ? "image-generation" : path.includes("/shot-references") ? "character-shot-reference-resolver" : "wan-video-submission";
       error.retryable = [408, 425, 429, 502, 503, 504].includes(response.status);
       throw error;
     }
