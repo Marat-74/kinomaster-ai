@@ -244,7 +244,7 @@ export function createShotMediaTaskHandler(adapters) {
  * The caller still supplies resolveShotReference from the character library.
  */
 export function createWorkerMediaAdapters(options = {}) {
-  const baseUrl = String(options.baseUrl ?? "").replace(/\\/+$/, "");
+  const baseUrl = String(options.baseUrl ?? "").replace(/\/+$/, "");
   requireText(baseUrl, "options.baseUrl");
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   requireFunction(fetchImpl, "options.fetchImpl");
