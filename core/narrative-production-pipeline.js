@@ -88,6 +88,86 @@ function wrapError(message, error, stage) {
   );
 }
 
+function compactNarrativeReasoningForDirector(result) {
+  const analysis = result?.analysis ?? {};
+  const shortText = (value, limit = 240) =>
+    typeof value === "string" ? value.trim().slice(0, limit) : null;
+
+  return {
+    version: result?.version ?? NARRATIVE_REASONING_VERSION,
+    analysis: {
+      premise: shortText(analysis.premise, 500),
+      centralQuestion: shortText(analysis.centralQuestion, 240),
+      protagonistIds: Array.isArray(analysis.protagonistIds)
+        ? analysis.protagonistIds.slice(0, 12)
+        : [],
+      characterGoals: (Array.isArray(analysis.characterGoals) ? analysis.characterGoals : [])
+        .slice(0, 12)
+        .map(item => ({
+          characterId: item.characterId ?? null,
+          goal: shortText(item.goal, 180),
+          motivation: shortText(item.motivation, 180),
+          motivationConfidence: item.motivationConfidence ?? "unknown"
+        })),
+      conflict: analysis.conflict ? {
+        description: shortText(analysis.conflict.description, 400),
+        participants: Array.isArray(analysis.conflict.participants)
+          ? analysis.conflict.participants.slice(0, 12)
+          : [],
+        stakes: shortText(analysis.conflict.stakes, 240),
+        confidence: analysis.conflict.confidence ?? "unknown"
+      } : null,
+      events: (Array.isArray(analysis.events) ? analysis.events : [])
+        .slice(0, 40)
+        .map(event => ({
+          id: event.id ?? null,
+          order: event.order ?? null,
+          actorCharacterId: event.actorCharacterId ?? null,
+          action: shortText(event.action, 180),
+          targetCharacterIds: Array.isArray(event.targetCharacterIds)
+            ? event.targetCharacterIds.slice(0, 8)
+            : [],
+          intention: shortText(event.intention, 160),
+          intentionConfidence: event.intentionConfidence ?? "unknown",
+          emotion: shortText(event.emotion, 80),
+          consequence: shortText(event.consequence, 160)
+        })),
+      causalLinks: (Array.isArray(analysis.causalLinks) ? analysis.causalLinks : [])
+        .slice(0, 24)
+        .map(link => ({
+          fromEventId: link.fromEventId ?? null,
+          toEventId: link.toEventId ?? null,
+          explanation: shortText(link.explanation, 180),
+          confidence: link.confidence ?? "unknown"
+        })),
+      characterArcs: (Array.isArray(analysis.characterArcs) ? analysis.characterArcs : [])
+        .slice(0, 12)
+        .map(arc => ({
+          characterId: arc.characterId ?? null,
+          initialState: shortText(arc.initialState, 140),
+          finalState: shortText(arc.finalState, 140),
+          change: shortText(arc.change, 140)
+        })),
+      ambiguities: (Array.isArray(analysis.ambiguities) ? analysis.ambiguities : [])
+        .slice(0, 8)
+        .map(item => ({
+          question: shortText(item.question, 160),
+          impact: shortText(item.impact, 160),
+          resolution: item.resolution ?? "unresolved"
+        })),
+      ending: analysis.ending ? {
+        description: shortText(analysis.ending.description, 300),
+        consequence: shortText(analysis.ending.consequence, 200)
+      } : null,
+      interpretationNotes: (Array.isArray(analysis.interpretationNotes)
+        ? analysis.interpretationNotes : [])
+        .slice(0, 6)
+        .map(item => shortText(item, 180))
+        .filter(Boolean)
+    }
+  };
+}
+
 /**
  * Единый конвейер подготовки мультфильма:
  *
@@ -201,7 +281,7 @@ export async function createNarrativeProduction(
           user: JSON.stringify({
             ...directorUser,
             semanticAnalysis,
-            narrativeReasoning: narrativeResult
+            narrativeReasoning: compactNarrativeReasoningForDirector(narrativeResult)
           }, null, 2),
 
           responseFormat: directorPrompt.responseFormat
