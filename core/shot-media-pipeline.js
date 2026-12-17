@@ -157,9 +157,21 @@ export function createShotMediaTaskHandler(adapters) {
     });
 
     throwIfAborted(signal);
-    if (!isObject(reference) || typeof reference.referenceImageDataUrl !== "string"
-        || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(reference.referenceImageDataUrl)) {
-      throw new Error("Character library adapter did not return a valid composed scene reference image");
+    const referenceImages = Array.isArray(reference?.referenceImages)
+      ? reference.referenceImages
+      : (typeof reference?.referenceImageDataUrl === "string"
+        ? [{ dataUrl: reference.referenceImageDataUrl }]
+        : []);
+    if (
+      referenceImages.length < 1
+      || referenceImages.length > 4
+      || referenceImages.some(item =>
+        !isObject(item)
+        || typeof item.dataUrl !== "string"
+        || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.dataUrl)
+      )
+    ) {
+      throw new Error("Character library adapter did not return 1-4 valid saved character reference images");
     }
 
     await context.updateProgress?.(25, { stage: "generating_keyframe" });
@@ -178,7 +190,7 @@ export function createShotMediaTaskHandler(adapters) {
 
     const keyframe = await adapters.generateKeyframe({
       prompt: promptParts.join("\n"),
-      referenceImageDataUrl: reference.referenceImageDataUrl,
+      referenceImages,
       scene,
       shot,
       signal
@@ -277,10 +289,17 @@ export function createWorkerMediaAdapters(options = {}) {
   return {
     resolveShotReference: options.resolveShotReference,
 
-    async generateKeyframe({ prompt, referenceImageDataUrl, signal }) {
+    async generateKeyframe({ prompt, referenceImages, referenceImageDataUrl, signal }) {
+      const images = Array.isArray(referenceImages) && referenceImages.length
+        ? referenceImages
+        : (referenceImageDataUrl ? [{ dataUrl: referenceImageDataUrl }] : []);
       const data = await postJson("/api/image/generate", {
         prompt,
-        reference_image_data_url: referenceImageDataUrl
+        reference_images: images.map(item => ({
+          character_id: item.characterId ?? null,
+          character_name: item.characterName ?? null,
+          data_url: item.dataUrl
+        }))
       }, signal);
 
       if (data.ok !== true || typeof data.image_data_url !== "string") {
