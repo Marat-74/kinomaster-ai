@@ -260,7 +260,8 @@ export function createWorkerMediaAdapters(options = {}) {
   requireText(baseUrl, "options.baseUrl");
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   requireFunction(fetchImpl, "options.fetchImpl");
-  requireFunction(options.resolveShotReference, "options.resolveShotReference");
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  requireFunction(fetchImpl, "options.fetchImpl");
 
   async function postJson(path, body, signal) {
     const response = await fetchImpl(new URL(path, baseUrl), {
@@ -286,8 +287,27 @@ export function createWorkerMediaAdapters(options = {}) {
     return data;
   }
 
+  const resolveShotReference = options.resolveShotReference
+    ?? (options.jobId
+      ? async ({ characterIds, shot, signal }) => {
+          const data = await postJson(
+            `/api/story/jobs/${encodeURIComponent(options.jobId)}/shot-references`,
+            { characterIds, shotId: shot.id },
+            signal
+          );
+          if (data.ok !== true || !Array.isArray(data.referenceImages)) {
+            throw new Error(data.error || "Durable Object не вернул референсы кадра");
+          }
+          return {
+            referenceImages: data.referenceImages,
+            identityPrompt: data.identityPrompt || ""
+          };
+        }
+      : null);
+  requireFunction(resolveShotReference, "options.resolveShotReference or options.jobId");
+
   return {
-    resolveShotReference: options.resolveShotReference,
+    resolveShotReference,
 
     async generateKeyframe({ prompt, referenceImages, referenceImageDataUrl, signal }) {
       const images = Array.isArray(referenceImages) && referenceImages.length
