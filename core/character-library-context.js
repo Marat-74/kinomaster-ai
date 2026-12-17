@@ -72,8 +72,15 @@ function normalizePromptProfile(character) {
 }
 
 function normalizeCharacter(character) {
+  // Older browser-library records may predate referenceAssets. Add the
+  // empty collection before contract validation without mutating stored data.
+  const compatibleCharacter = {
+    ...character,
+    referenceAssets: character.referenceAssets ?? []
+  };
+
   try {
-    assertCharacter(character);
+    assertCharacter(compatibleCharacter);
   } catch (error) {
     throw new CharacterLibraryContextError(
       `Invalid library character: ${error.message}`,
@@ -82,30 +89,28 @@ function normalizeCharacter(character) {
   }
 
   return {
-    id: character.id,
-    name: character.name,
+    id: compatibleCharacter.id,
+    name: compatibleCharacter.name,
 
-    visualIdentity: clone(character.visualIdentity),
-    personality: clone(character.personality),
+    visualIdentity: clone(compatibleCharacter.visualIdentity),
+    personality: clone(compatibleCharacter.personality),
 
-    ageDescription: character.ageDescription ?? null,
+    ageDescription: compatibleCharacter.ageDescription ?? null,
 
-    preferredVoice: character.preferredVoice ?? null,
-    preferredLanguage: character.preferredLanguage ?? null,
+    preferredVoice: compatibleCharacter.preferredVoice ?? null,
+    preferredLanguage: compatibleCharacter.preferredLanguage ?? null,
 
     negativeVisualConstraints: clone(
-      character.negativeVisualConstraints ?? []
+      compatibleCharacter.negativeVisualConstraints ?? []
     ),
 
     additionalReferences: clone(
-      character.additionalReferences ?? []
+      compatibleCharacter.additionalReferences ?? []
     ),
 
-    referenceAssets: clone(
-      character.referenceAssets ?? []
-    ),
+    referenceAssets: clone(compatibleCharacter.referenceAssets),
 
-    promptProfile: normalizePromptProfile(character)
+    promptProfile: normalizePromptProfile(compatibleCharacter)
   };
 }
 
