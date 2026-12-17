@@ -20,6 +20,31 @@ function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function buildCompactKeyframePrompt({ scene, shot, identityPrompt = "" }) {
+  const clean = value => String(value ?? "").replace(/\\s+/gu, " ").trim();
+  const action = clean(shot.action || shot.shotDescription || shot.visualPrompt);
+  const title = clean(scene.title);
+  const emotion = clean(shot.emotion);
+  const framing = clean(shot.camera?.framing);
+  const identity = clean(identityPrompt).slice(0, 420);
+  const fixed = "Сохранить внешность, одежду и пропорции героев по приложенным эталонным фото.";
+  const compose = text => [
+    title ? `Сцена: ${title}.` : "",
+    `Действие: ${text}.`,
+    emotion ? `Эмоция: ${emotion}.` : "",
+    framing ? `План: ${framing}.` : "",
+    identity ? `Персонажи: ${identity}` : "",
+    fixed
+  ].filter(Boolean).join("\\n");
+  let prompt = compose(action);
+  if (prompt.length > 2048) {
+    const overhead = compose("").length;
+    const limit = Math.max(250, 2048 - overhead - 1);
+    prompt = compose(action.slice(0, limit).trimEnd() + "…");
+  }
+  return prompt.slice(0, 2048);
+}
+
 function requireFunction(value, name) {
   if (typeof value !== "function") {
     throw new TypeError(`${name} must be a function`);
@@ -176,20 +201,14 @@ export function createShotMediaTaskHandler(adapters) {
 
     await context.updateProgress?.(25, { stage: "generating_keyframe" });
 
-    const promptParts = [shot.visualPrompt];
-    if (typeof reference.identityPrompt === "string" && reference.identityPrompt.trim()) {
-      promptParts.push(
-        "Сохранить идентичность персонажей строго по библиотечным референсам:",
-        reference.identityPrompt.trim()
-      );
-    }
-    promptParts.push(
-      "Это эталонный кадр для последующей видеогенерации.",
-      "Не менять внешность, одежду, пропорции и отличительные признаки персонажей."
-    );
+    const keyframePrompt = buildCompactKeyframePrompt({
+      scene,
+      shot,
+      identityPrompt: reference.identityPrompt
+    });
 
     const keyframe = await adapters.generateKeyframe({
-      prompt: promptParts.join("\n"),
+      prompt: keyframePrompt,
       referenceImages,
       scene,
       shot,
