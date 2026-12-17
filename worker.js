@@ -21,9 +21,23 @@ function json(data, status = 200, headers = {}) {
 }
 
 function imageToBase64(image) {
+  // Workers AI FLUX.2 Klein returns result.image as an already encoded
+  // Base64 string. Do not pass that string to Uint8Array: it becomes empty.
+  if (typeof image === "string") {
+    const base64 = image.trim();
+    if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+      throw new Error("Модель вернула некорректное Base64-изображение");
+    }
+    return base64;
+  }
+
   const bytes = image instanceof Uint8Array
     ? image
     : new Uint8Array(image);
+  if (!bytes.length) {
+    throw new Error("Модель вернула пустое изображение");
+  }
+
   let binary = "";
   const chunkSize = 0x8000;
 
