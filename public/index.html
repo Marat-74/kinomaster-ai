@@ -497,7 +497,7 @@ function renderStoryJobResult(job, accessKey, jobId){
      if(!refsResponse.ok||!refsData.ok||!Array.isArray(refsData.referenceImages)) throw new Error(refsData.error||'Не удалось получить сохранённые фотографии именно для этого кадра.');
      const resolvedIds=refsData.referenceImages.map(item=>String(item.characterId));
      if(resolvedIds.length!==ids.length||ids.some((id,index)=>String(id)!==resolvedIds[index])) throw new Error('Состав референсов не совпал с персонажами кадра. Генерация остановлена.');
-     const compactText=(value,max)=>String(value??'').replace(/\\s+/gu,' ').trim().slice(0,max);
+     const compactText=(value,max)=>String(value??'').replace(/\s+/gu,' ').trim().slice(0,max);
      const action=compactText(shot.action||shot.shotDescription||shot.description||shot.visualPrompt,360);
      const sceneTitle=compactText(scene.title,70);
      const sceneDescription=compactText(scene.description,150);
@@ -515,7 +515,7 @@ function renderStoryJobResult(job, accessKey, jobId){
       compactText(refsData.identityPrompt,180),
       'Сохраняй точные внешность, одежду, пропорции и число героев по референсам.',
       'Не меняй место действия и положение предметов без прямого указания. Не добавляй новых событий, предметов или персонажей. Без текста и водяных знаков.'
-     ].filter(Boolean).join('\\n').slice(0,1850);
+     ].filter(Boolean).join('\n').slice(0,1850);
      const response=await fetch(STORY_WORKER_URL+'/api/image/generate',{
       method:'POST',
       headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
