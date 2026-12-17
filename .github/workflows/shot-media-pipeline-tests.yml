@@ -1,0 +1,23 @@
+name: Shot media pipeline tests
+
+on:
+  push:
+    branches:
+      - preview-secret-check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shot-media-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run repository tests
+        run: npm test
