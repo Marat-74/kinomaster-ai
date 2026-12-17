@@ -120,6 +120,40 @@ test("preserves appearance, personality, voice and prompt profiles", () => {
   );
 });
 
+test("normalizes legacy library records without referenceAssets", () => {
+  const petrovich = makePetrovich();
+  const kuzma = makeKuzma();
+
+  // Records saved by older UI versions do not contain this newer field.
+  delete petrovich.referenceAssets;
+  kuzma.referenceAssets = null;
+
+  const context = buildDirectorCharacterContext({
+    characters: [petrovich, kuzma],
+    selectedCharacterIds: [petrovich.id, kuzma.id]
+  });
+
+  assert.deepEqual(
+    context.characters.map(character => character.referenceAssets),
+    [[], []]
+  );
+
+  // Compatibility normalization must not rewrite the browser's stored records.
+  assert.equal(Object.hasOwn(petrovich, "referenceAssets"), false);
+  assert.equal(kuzma.referenceAssets, null);
+});
+
+test("rejects malformed non-array referenceAssets instead of silently dropping data", () => {
+  const petrovich = makePetrovich();
+  petrovich.referenceAssets = { image: "unexpected" };
+
+  assert.throws(
+    () => buildDirectorCharacterContext({ characters: [petrovich] }),
+    error => error instanceof CharacterLibraryContextError
+      && /referenceAssets must be an array/.test(error.message)
+  );
+});
+
 test("uses all library characters when selection is omitted", () => {
   const petrovich = makePetrovich();
   const kuzma = makeKuzma();
