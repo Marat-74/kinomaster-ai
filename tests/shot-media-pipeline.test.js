@@ -132,3 +132,33 @@ test("stops between stages when the task is cancelled", async () => {
 
   assert.equal(videoCalls, 0);
 });
+
+test("Worker adapters call the existing image and video routes with the reference frame", async () => {
+  const requests = [];
+  const adapters = (await import("../core/shot-media-pipeline.js")).createWorkerMediaAdapters({
+    baseUrl: "https://preview.example/",
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    fetchImpl: async (url, init) => {
+      requests.push({ url: String(url), body: JSON.parse(init.body) });
+      if (String(url).endsWith("/api/image/generate")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, image_data_url: IMAGE, model: "mock-image" }) };
+      }
+      return { ok: true, status: 202, json: async () => ({ ok: true, video_id: "wan-job-456", status: "queued" }) };
+    }
+  });
+
+  const image = await adapters.generateKeyframe({
+    prompt: "test frame",
+    referenceImageDataUrl: IMAGE
+  });
+  const video = await adapters.createVideoJob({
+    prompt: "test movement",
+    referenceImageDataUrl: image.imageDataUrl
+  });
+
+  assert.equal(requests[0].url, "https://preview.example/api/image/generate");
+  assert.equal(requests[0].body.reference_image_data_url, IMAGE);
+  assert.equal(requests[1].url, "https://preview.example/api/video/create");
+  assert.equal(requests[1].body.reference_image_data_url, IMAGE);
+  assert.equal(video.videoId, "wan-job-456");
+});
