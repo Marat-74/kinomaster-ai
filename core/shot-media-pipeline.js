@@ -238,3 +238,78 @@ export function createShotMediaTaskHandler(adapters) {
     };
   };
 }
+
+/**
+ * HTTP adapters for the existing KinoMaster Worker routes.
+ * The caller still supplies resolveShotReference from the character library.
+ */
+export function createWorkerMediaAdapters(options = {}) {
+  const baseUrl = String(options.baseUrl ?? "").replace(/\\/+$/, "");
+  requireText(baseUrl, "options.baseUrl");
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  requireFunction(fetchImpl, "options.fetchImpl");
+  requireFunction(options.resolveShotReference, "options.resolveShotReference");
+
+  async function postJson(path, body, signal) {
+    const response = await fetchImpl(new URL(path, baseUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(typeof options.getHeaders === "function" ? options.getHeaders() : {})
+      },
+      body: JSON.stringify(body),
+      signal
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(
+        data.details || data.error || `KinoMaster Worker request failed: HTTP ${response.status}`
+      );
+      error.status = response.status;
+      error.component = path.includes("/image/") ? "image-generation" : "wan-video-submission";
+      error.retryable = [408, 425, 429, 502, 503, 504].includes(response.status);
+      throw error;
+    }
+    return data;
+  }
+
+  return {
+    resolveShotReference: options.resolveShotReference,
+
+    async generateKeyframe({ prompt, referenceImageDataUrl, signal }) {
+      const data = await postJson("/api/image/generate", {
+        prompt,
+        reference_image_data_url: referenceImageDataUrl
+      }, signal);
+
+      if (data.ok !== true || typeof data.image_data_url !== "string") {
+        throw new Error(data.error || "KinoMaster image route returned no image");
+      }
+
+      return {
+        imageDataUrl: data.image_data_url,
+        provider: data.provider ?? "cloudflare",
+        model: data.model ?? null
+      };
+    },
+
+    async createVideoJob({ prompt, referenceImageDataUrl, signal }) {
+      const data = await postJson("/api/video/create", {
+        prompt,
+        reference_image_data_url: referenceImageDataUrl
+      }, signal);
+
+      if (data.ok !== true || typeof data.video_id !== "string") {
+        throw new Error(data.error || "KinoMaster video route returned no job ID");
+      }
+
+      return {
+        videoId: data.video_id,
+        status: data.status ?? "queued",
+        provider: data.provider ?? "kinomaster-self-hosted",
+        model: data.model ?? "Wan 2.2 TI2V-5B"
+      };
+    }
+  };
+}
