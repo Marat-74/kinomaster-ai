@@ -584,7 +584,10 @@ $('directStory').onclick=async()=>{
  if(!chosen.length){status.textContent='Выбери хотя бы одного персонажа из библиотеки.';return;}
  const duration=Number($('directorDuration').value);
  if(!Number.isFinite(duration)||duration<15||duration>900){status.textContent='Длительность должна быть от 15 до 900 секунд.';return;}
- button.disabled=true;\n status.textContent='Подготавливаем фотографии персонажей для кадров...';\n try{\n const characters=await Promise.all(chosen.map(async c=>({
+ button.disabled=true;
+ status.textContent='Подготавливаем фотографии персонажей для кадров...';
+ try{
+ const characters=await Promise.all(chosen.map(async c=>({
   id:String(c.id),
   schemaVersion:'1.0',
   createdAt:new Date().toISOString(),
