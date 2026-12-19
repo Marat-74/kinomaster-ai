@@ -502,14 +502,18 @@ function renderStoryJobResult(job, accessKey, jobId){
      const sceneTitle=compactText(scene.title,70);
      const sceneDescription=compactText(scene.description,150);
      const environment=compactText(JSON.stringify({...((scene.environment&&typeof scene.environment==='object')?scene.environment:{}),...((shot.environment&&typeof shot.environment==='object')?shot.environment:{})}),130);
-     const continuity=compactText(scene.continuity,150);
+     const continuity=compactText(
+      shot.continuityContext?.prompt
+      || (Array.isArray(shot.continuity)?shot.continuity.map(item=>typeof item==='string'?item:item?.description||'').filter(Boolean).join('; '):scene.continuity),
+      520
+     );
      const characterDescriptions=selected.map(c=>compactText(c.name,40)+': '+compactText(c.appearance||'внешность по эталонной фотографии',115)).join('; ').slice(0,260);
      const prompt=[
       'Один вертикальный ключевой кадр мультфильма 9:16. Стиль: '+compactText($('directorStyle').value,80)+'.',
       sceneTitle?'Сцена: '+sceneTitle+'.':'',
       sceneDescription?'Контекст места и событий: '+sceneDescription+'.':'',
       environment&&environment!=='{}'?'Окружение: '+environment+'.':'',
-      continuity?'Непрерывность сцены: '+continuity+'.':'',
+      continuity?'Контекст непрерывности: '+continuity:'',
       'Действие именно этого кадра: '+action+'.',
       'Персонажи: '+characterDescriptions+'.',
       compactText(refsData.identityPrompt,180),
