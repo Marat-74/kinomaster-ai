@@ -70,6 +70,7 @@ export function normalizeVisualQcResult(raw, options = {}) {
 export function buildVisualQcPrompt({ scene = {}, shot = {} } = {}) {
   const location = clean(scene.environment?.location || scene.environment?.place, 160);
   const action = clean(shot.action || shot.shotDescription || shot.visualPrompt, 700);
+  const characterRequirements = clean(shot.characterIdentityRequirements, 700);
   const continuity = Array.isArray(shot.continuity)
     ? shot.continuity.map(item => clean(typeof item === "string" ? item : item?.description, 180)).filter(Boolean).slice(0, 6)
     : [];
@@ -83,6 +84,7 @@ export function buildVisualQcPrompt({ scene = {}, shot = {} } = {}) {
     "Проверь: правильная ли локация; показано ли именно указанное действие; верно ли число и положение персонажей; соблюдены ли одежда и постоянные визуальные признаки по доступным эталонам; правильно ли показаны предметы; выполнены ли ограничения видимости и позы.",
     location ? `Ожидаемая локация: ${location}.` : "",
     action ? `Требуемое действие кадра: ${action}.` : "",
+    characterRequirements ? `Требования к внешности и одежде персонажей: ${characterRequirements}.` : "",
     before ? `Контекст непрерывности: ${before}` : "",
     continuity.length ? `Обязательные ограничения: ${continuity.join("; ")}.` : "",
     "Особенно строго проверяй слова «только», «лишь», «не видно», «за», «под», «между»: например, если должны быть видны только лапы из-под занавески, туловище и голова означают ошибку.",
