@@ -355,10 +355,27 @@ $('importProjectArchiveFile').onchange=event=>{
  importProjectArchive(file).finally(()=>{event.target.value='';});
 };
 
+function resolveSourceStory(payload){
+ const candidates=[
+  payload?.sourceStory,
+  payload?.project?.sourceStory,
+  payload?.project?.story,
+  payload?.screenplay?.sourceStory,
+  payload?.screenplay?.story,
+  payload?.semanticAnalysis?.source?.text,
+  payload?.semanticAnalysis?.sourceText
+ ];
+ const source=candidates.find(value=>typeof value==='string'&&value.trim());
+ return source?source.trim():'';
+}
 async function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
- try{await saveProjectSnapshot({jobId:String(jobId),projectId:String(payload.productionPlan?.projectId||payload.project?.id||''),savedAt:new Date().toISOString(),sourceStory:String(payload.sourceStory||''),projectSettings:payload.projectSettings||{},project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan:payload.productionPlan||{},directorNotes:Array.isArray(payload.directorNotes)?payload.directorNotes:[]});}catch(storageError){$('projectArchiveStatus').textContent='Сценарий открыт, но не удалось сохранить его план в локальный архив: '+String(storageError.message||storageError);}
+ const sourceStory=resolveSourceStory(payload);
  const productionPlan=payload.productionPlan||{};
+ const projectSnapshot={jobId:String(jobId),projectId:String(productionPlan.projectId||payload.project?.id||''),savedAt:new Date().toISOString(),sourceStory,projectSettings:payload.projectSettings||{},project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:Array.isArray(payload.directorNotes)?payload.directorNotes:[]};
+ if(sourceStory){
+  try{await saveProjectSnapshot(projectSnapshot);}catch(storageError){$('projectArchiveStatus').textContent='Сценарий открыт, но не удалось сохранить его план в локальный архив: '+String(storageError.message||storageError);}
+ }
  const planSummary=productionPlan.summary||{};
  const heading=document.createElement('h3');
  heading.textContent='Сценарий подготовлен';
@@ -366,6 +383,26 @@ async function renderStoryJobResult(job, accessKey, jobId){
  summary.className='small';
  const referenceCount=Array.isArray(job.characterReferenceSummary)?job.characterReferenceSummary.length:0;
   summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Эталонные изображения сохранены в фоновой задаче: '+referenceCount+' персонажей.';
+ const saveStoryButton=document.createElement('button');
+ saveStoryButton.type='button';
+ saveStoryButton.className='secondary';
+ saveStoryButton.textContent='Сохранить сценарий и план';
+ saveStoryButton.disabled=!sourceStory||!Array.isArray(productionPlan.scenes);
+ const saveStoryStatus=document.createElement('p');
+ saveStoryStatus.className='small';
+ saveStoryStatus.textContent=sourceStory?'Полный исходный текст и производственный план можно сохранить независимо от готовности изображений.':'Не найден исходный текст сценария — сохранение полного проекта недоступно.';
+ saveStoryButton.onclick=async()=>{
+  saveStoryButton.disabled=true;
+  saveStoryStatus.textContent='Сохраняем исходный сценарий и производственный план...';
+  try{
+   projectSnapshot.savedAt=new Date().toISOString();
+   await saveProjectSnapshot(projectSnapshot);
+   saveStoryStatus.textContent='Сценарий и производственный план сохранены на этом устройстве. Проверка и сохранение изображений выполняются отдельно.';
+  }catch(error){
+   saveStoryStatus.textContent='Не удалось сохранить сценарий: '+String(error.message||error);
+   saveStoryButton.disabled=false;
+  }
+ };
  const filmClips=[];
  let currentFilmClip=0;
  let restoringSavedVideos=0;
@@ -930,11 +967,11 @@ async function renderStoryJobResult(job, accessKey, jobId){
   });
   gallery.append(sceneBox);
  }
- const safeJson=JSON.stringify({sourceStory:payload.sourceStory||'',projectSettings:payload.projectSettings||{},project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
+ const safeJson=JSON.stringify({sourceStory,projectSettings:payload.projectSettings||{},project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
- $('directorResult').replaceChildren(heading,summary,filmHeading,filmPlayer,filmPlayButton,filmStatus,compatibilityButton,compatibilityStatus,mergeButton,mergeStatus,mergedDownload,allButton,allStatus,gallery,pre);
+ $('directorResult').replaceChildren(heading,summary,saveStoryButton,saveStoryStatus,filmHeading,filmPlayer,filmPlayButton,filmStatus,compatibilityButton,compatibilityStatus,mergeButton,mergeStatus,mergedDownload,allButton,allStatus,gallery,pre);
  $('directorStatus').textContent='Готово. Модель: '+(job.model||'Workers AI')+'. Подготовлено кадров: '+(planSummary.shotCount??0)+'.';
 }
 async function checkStoryJob(jobId, accessKey, button){
