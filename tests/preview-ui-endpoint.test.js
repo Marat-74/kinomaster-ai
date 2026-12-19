@@ -26,7 +26,8 @@ test("preview AI director never sends the access key to Production", async () =>
   assert.ok(html.includes("после '+repairAttempts+' автоматических исправлений"));
   const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.equal(html, publicHtml);
-  assert.ok(html.includes("indexedDB.open('kinomaster-scene-checkpoints',1)"));
+  assert.ok(html.includes("indexedDB.open('kinomaster-scene-checkpoints',2)"));
+  assert.ok(html.includes("db.createObjectStore('projects',{keyPath:'jobId'})"));
   assert.ok(html.includes("saveSceneCheckpoint({"));
   assert.ok(html.includes("loadSceneCheckpoint(jobId,scene.id)"));
   assert.ok(html.includes("Все кадры сцены прошли визуальную проверку"));
