@@ -14,6 +14,15 @@ const LOCATION_TRANSITIONS = new Set([
   "cutaway"
 ]);
 
+const SCENE_TRANSITIONS = new Set([
+  ...LOCATION_TRANSITIONS,
+  "cut",
+  "dissolve",
+  "fade",
+  "fade_out",
+  "crossfade"
+]);
+
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -74,7 +83,7 @@ export function validateContinuity(scenes = []) {
 
     if (sceneLocation && previousLocation && sceneLocation !== previousLocation) {
       const transition = isObject(scene.transition) ? scene.transition : {};
-      if (!LOCATION_TRANSITIONS.has(String(transition.type || "").toLowerCase())) {
+      if (!SCENE_TRANSITIONS.has(String(transition.type || "").toLowerCase())) {
         issues.push(issue(
           "SCENE_LOCATION_CHANGED_WITHOUT_TRANSITION",
           "Scene location changes without an explicit scene transition.",
