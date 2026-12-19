@@ -245,6 +245,7 @@ function renderStoryJobResult(job, accessKey, jobId){
   summary.textContent='Подготовлено: '+(planSummary.sceneCount??0)+' сцен, '+(planSummary.shotCount??0)+' кадров. Эталонные изображения сохранены в фоновой задаче: '+referenceCount+' персонажей.';
  const filmClips=[];
  let currentFilmClip=0;
+ let restoringSavedVideos=0;
  const filmHeading=document.createElement('h3');
  filmHeading.textContent='Просмотр всех готовых сцен подряд';
  const filmPlayer=document.createElement('video');
@@ -305,6 +306,10 @@ function renderStoryJobResult(job, accessKey, jobId){
  mergedDownload.textContent='Скачать готовый мультфильм MP4';
  let mergedObjectUrl=null;
  mergeButton.onclick=async()=>{
+  if(restoringSavedVideos>0){
+   mergeStatus.textContent='Ещё восстанавливаются ранее созданные видео. Подожди немного и повтори сборку.';
+   return;
+  }
   const ready=filmClips.filter(clip=>clip.url);
   if(ready.length===0){
    mergeStatus.textContent='Нет готовых видеофрагментов. Сначала оживи хотя бы один одобренный кадр.';
@@ -556,6 +561,7 @@ function renderStoryJobResult(job, accessKey, jobId){
       filmPlayer.style.display='none';
      }
      filmClip.url=null;
+     filmClip.videoId=null;
      const readyCount=filmClips.filter(clip=>clip.url).length;
      filmStatus.textContent=readyCount
       ?'Готово '+readyCount+' актуальных видеофрагментов. Старое видео заменяем новым.'
@@ -765,6 +771,7 @@ function renderStoryJobResult(job, accessKey, jobId){
     ui.animateButton.disabled=false;
     ui.status.textContent='Восстановлен сохранённый одобренный кадр.';
     if(typeof saved.videoId==='string'&&saved.videoId){
+     restoringSavedVideos++;
      ui.videoStatus.textContent='Восстанавливаем готовое видео из сохранённого задания...';
      fetch(STORY_WORKER_URL+'/api/video/status?video_id='+encodeURIComponent(saved.videoId),{
       method:'GET',headers:{'X-KinoMaster-Key':accessKey},cache:'no-store'
@@ -783,7 +790,7 @@ function renderStoryJobResult(job, accessKey, jobId){
       }
      }).catch(error=>{
       ui.videoStatus.textContent='Не удалось восстановить видео: '+String(error.message||error);
-     });
+     }).finally(()=>{restoringSavedVideos=Math.max(0,restoringSavedVideos-1);});
     }
    }
    const ready=(scene.shots||[]).length>0&&(scene.shots||[]).every(item=>checkpointShots.has(String(item.id)));
