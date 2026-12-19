@@ -245,3 +245,34 @@ test("uses a beat-specific environment in the production shot", () => {
   assert.deepEqual(shot.environment, { location: "В сарае", timeOfDay: "день" });
   assert.match(shot.visualPrompt, /"location":"В сарае"/u);
 });
+
+
+test("preserves continuity metadata and reports an unannounced location jump", () => {
+  const input = makeInput();
+  input.screenplay.scenes[0].environment.location = "Двор";
+  input.screenplay.scenes[0].beats[0].environment = { location: "Двор" };
+  input.screenplay.scenes[0].beats[1].environment = { location: "Кухня" };
+  input.screenplay.scenes[0].continuity = [
+    { type: "character_identity", description: "Кепка Петровича остаётся на голове." }
+  ];
+  const result = planScreenplayProduction(input);
+  const shot = result.scenes[0].shots[1];
+
+  assert.equal(result.continuityReport.valid, false);
+  assert.equal(result.continuityReport.issues[0].code, "BEAT_LOCATION_CHANGED_WITHOUT_TRANSITION");
+  assert.equal(shot.environment.location, "Двор");
+  assert.match(shot.visualPrompt, /ЗАКРЕПЛЁННАЯ ЛОКАЦИЯ КАДРА: Двор/u);
+  assert.equal(shot.continuity.length, 1);
+  assert.match(shot.continuityContext.prompt, /ПРЕДЫДУЩЕЕ ДЕЙСТВИЕ/u);
+});
+
+test("allows a planned location change when the beat explicitly moves the character", () => {
+  const input = makeInput();
+  input.screenplay.scenes[0].environment.location = "Двор";
+  input.screenplay.scenes[0].beats[0].environment = { location: "Двор" };
+  input.screenplay.scenes[0].beats[1].environment = { location: "Кухня" };
+  input.screenplay.scenes[0].beats[1].action = "Петрович входит в дом и идёт на кухню.";
+  const result = planScreenplayProduction(input);
+  assert.equal(result.continuityReport.valid, true);
+  assert.equal(result.scenes[0].shots[1].environment.location, "Кухня");
+});
