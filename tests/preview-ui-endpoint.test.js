@@ -31,5 +31,7 @@ test("preview AI director never sends the access key to Production", async () =>
   assert.ok(html.includes("loadSceneCheckpoint(jobId,scene.id)"));
   assert.ok(html.includes("Все кадры сцены прошли визуальную проверку"));
   assert.ok(html.includes("Найдена сохранённая сцена"));
+  assert.ok(html.includes("frameButton.dataset.keyframeApproved==='true'"));
+  assert.ok(html.includes("generateButton.dataset.keyframeApproved='true'"));
 
 });
