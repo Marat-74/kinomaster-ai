@@ -527,6 +527,7 @@ function renderStoryJobResult(job, accessKey, jobId){
          record.shots=record.shots.filter(item=>String(item.shotId)!==String(shot.id));
          record.shots.push(shotRecord);
          record.savedAt=new Date().toISOString();
+         checkpointShots.set(String(shot.id),shotRecord);
          await saveSceneCheckpoint(record);
         }
        }catch(storageError){
