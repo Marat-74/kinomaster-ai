@@ -88,7 +88,7 @@ export function buildVisualQcPrompt({ scene = {}, shot = {} } = {}) {
     before ? `Контекст непрерывности: ${before}` : "",
     continuity.length ? `Обязательные ограничения: ${continuity.join("; ")}.` : "",
     "Особенно строго проверяй слова «только», «лишь», «не видно», «за», «под», «между»: например, если должны быть видны только лапы из-под занавески, туловище и голова означают ошибку.",
-    "Верни только JSON без Markdown: {"status":"approved|rejected|uncertain","confidence":0.0,"summary":"краткий вывод","issues":[{"code":"...","severity":"error|warning","message":"..."}]}.",
+    `Верни только JSON без Markdown: {"status":"approved|rejected|uncertain","confidence":0.0,"summary":"краткий вывод","issues":[{"code":"...","severity":"error|warning","message":"..."}]}.`,
     "Ставь approved только если изображение явно соответствует всем проверяемым требованиям. Если что-либо нельзя уверенно определить — uncertain. Если есть явное несоответствие — rejected."
   ].filter(Boolean).join("\n");
 }
