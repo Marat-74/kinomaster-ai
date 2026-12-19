@@ -54,10 +54,12 @@ test("prompt explicitly checks only-visible-body-part constraints", () => {
     scene: { environment: { location: "Кухня" } },
     shot: {
       action: "Из-под занавески видны только две лапы Кузьмы.",
+      characterIdentityRequirements: "Кузьма: белый гусь, коричневая клетчатая кепка и заплатанный жилет.",
       continuity: ["Туловище и голова гуся скрыты."]
     }
   });
   assert.match(prompt, /Кухня/u);
   assert.match(prompt, /только две лапы/u);
+  assert.match(prompt, /коричневая клетчатая кепка/u);
   assert.match(prompt, /только лапы/u);
 });
