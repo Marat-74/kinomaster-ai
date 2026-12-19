@@ -221,7 +221,81 @@ export function createShotMediaTaskHandler(adapters) {
       throw new Error("Image adapter did not return a valid keyframe image");
     }
 
-    await context.updateProgress?.(65, { stage: "submitting_wan_video_job" });
+    await context.updateProgress?.(65, { stage: "visual_quality_control" });
+
+    // A missing or uncertain visual inspection must never pass a frame to motion.
+    let qc;
+    if (typeof adapters.inspectKeyframe !== "function") {
+      qc = {
+        version: "1.0",
+        status: "uncertain",
+        confidence: null,
+        summary: "Визуальный контролёр не подключён.",
+        issues: [{
+          code: "VISUAL_QC_UNAVAILABLE",
+          severity: "warning",
+          message: "Кадр не передан в видеодвижок: требуется проверка изображения."
+        }]
+      };
+    } else {
+      try {
+        qc = await adapters.inspectKeyframe({
+          imageDataUrl: keyframe.imageDataUrl,
+          scene,
+          shot,
+          signal
+        });
+      } catch (error) {
+        qc = {
+          version: "1.0",
+          status: "uncertain",
+          confidence: null,
+          summary: "Не удалось выполнить визуальную проверку.",
+          issues: [{
+            code: "VISUAL_QC_FAILED",
+            severity: "warning",
+            message: String(error?.message || error).slice(0, 300)
+          }]
+        };
+      }
+    }
+
+    throwIfAborted(signal);
+    const qcApproved = qc?.status === "approved"
+      && Number.isFinite(qc.confidence)
+      && qc.confidence >= 0.8
+      && (!Array.isArray(qc.issues) || qc.issues.length === 0);
+
+    if (!qcApproved) {
+      await context.updateProgress?.(100, {
+        stage: "visual_review_required",
+        qcStatus: qc?.status || "uncertain"
+      });
+      return {
+        pipelineVersion: SHOT_MEDIA_PIPELINE_VERSION,
+        projectId: task.projectId,
+        sceneId: scene.id,
+        shotId: shot.id,
+        characterIds,
+        keyframe: {
+          provider: keyframe.provider ?? null,
+          model: keyframe.model ?? null,
+          assetId: keyframe.assetId ?? null
+        },
+        qc: {
+          ...qc,
+          status: qc?.status || "uncertain"
+        },
+        video: {
+          videoId: null,
+          status: "blocked_by_visual_qc",
+          provider: "kinomaster-self-hosted",
+          model: "Wan 2.2 TI2V-5B"
+        }
+      };
+    }
+
+    await context.updateProgress?.(75, { stage: "submitting_wan_video_job" });
 
     const movementPrompt = [
       shot.visualPrompt,
@@ -260,6 +334,7 @@ export function createShotMediaTaskHandler(adapters) {
         model: keyframe.model ?? null,
         assetId: keyframe.assetId ?? null
       },
+      qc,
       video: {
         videoId: videoJob.videoId,
         status: videoJob.status ?? "queued",
@@ -348,6 +423,18 @@ export function createWorkerMediaAdapters(options = {}) {
         provider: data.provider ?? "cloudflare",
         model: data.model ?? null
       };
+    },
+
+    async inspectKeyframe({ imageDataUrl, scene, shot, signal }) {
+      const data = await postJson("/api/image/inspect", {
+        image_data_url: imageDataUrl,
+        scene,
+        shot
+      }, signal);
+      if (data.ok !== true || !data.qc || typeof data.qc.status !== "string") {
+        throw new Error(data.error || "KinoMaster visual QC returned no structured result");
+      }
+      return data.qc;
     },
 
     async createVideoJob({ prompt, referenceImageDataUrl, signal }) {
