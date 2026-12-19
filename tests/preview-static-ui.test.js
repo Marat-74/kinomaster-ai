@@ -29,7 +29,7 @@ test("project archives preserve and restore complete screenplay production plans
   assert.ok(rootHtml.includes("db.createObjectStore('projects',{keyPath:'jobId'})"));
   assert.ok(rootHtml.includes("schemaVersion:2,exportedAt"));
   assert.ok(rootHtml.includes("projects,scenes"));
-  assert.ok(rootHtml.includes("saveProjectSnapshot({jobId:String(jobId)"));
+  assert.ok(rootHtml.includes("await saveProjectSnapshot(projectSnapshot)"), "completed story jobs must persist the assembled project snapshot");
   assert.ok(rootHtml.includes("await renderStoryJobResult({status:'completed'"));
   assert.ok(rootHtml.includes("validateProjectSnapshots(archive)"));
   assert.ok(rootHtml.includes("sourceStory:String(payload.sourceStory||'')"));
