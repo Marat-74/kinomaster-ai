@@ -80,7 +80,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
  <button id="importProjectArchiveButton" type="button" class="secondary">Восстановить архив</button>
  <input id="importProjectArchiveFile" type="file" accept="application/json,.json" style="display:none">
 </div>
-<p id="projectArchiveStatus" class="small" role="status">Архив включает сценарий, одобренные изображения и ID готовых видео. Сами MP4-файлы пока остаются на сервере видеодвижка.</p>
+<p id="projectArchiveStatus" class="small" role="status">Архив включает полный сценарий, производственный план, персонажей, одобренные изображения и ID готовых видео. Сами MP4-файлы пока остаются на сервере видеодвижка.</p>
 <div class="grid">
 <div><label>Желаемая длительность (секунд)</label><input id="directorDuration" type="number" min="15" max="900" value="60"></div>
 <div><label>Формат кадра</label><select id="directorRatio"><option value="9:16">Вертикальный 9:16</option><option value="16:9">Горизонтальный 16:9</option><option value="1:1">Квадрат 1:1</option></select></div>
@@ -206,10 +206,11 @@ const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
 function openSceneCheckpointDb(){
  if(!window.indexedDB) return Promise.reject(new Error('Браузер не поддерживает локальное хранилище одобренных сцен.'));
  return new Promise((resolve,reject)=>{
-  const request=indexedDB.open('kinomaster-scene-checkpoints',1);
+  const request=indexedDB.open('kinomaster-scene-checkpoints',2);
   request.onupgradeneeded=()=>{
    const db=request.result;
    if(!db.objectStoreNames.contains('scenes')) db.createObjectStore('scenes',{keyPath:'checkpointId'});
+   if(!db.objectStoreNames.contains('projects')) db.createObjectStore('projects',{keyPath:'jobId'});
   };
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error||new Error('Не удалось открыть хранилище сцен.'));
@@ -250,8 +251,17 @@ async function listAllSceneCheckpoints(){
   });
  }finally{db.close();}
 }
+async function saveProjectSnapshot(snapshot){
+ const db=await openSceneCheckpointDb();
+ try{await new Promise((resolve,reject)=>{const transaction=db.transaction('projects','readwrite');transaction.objectStore('projects').put(snapshot);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||new Error('Не удалось сохранить сценарий.'));transaction.onabort=()=>reject(transaction.error||new Error('Сохранение сценария отменено.'));});}finally{db.close();}
+}
+async function listAllProjectSnapshots(){
+ const db=await openSceneCheckpointDb();
+ try{return await new Promise((resolve,reject)=>{const transaction=db.transaction('projects','readonly');const request=transaction.objectStore('projects').getAll();request.onsuccess=()=>resolve(Array.isArray(request.result)?request.result:[]);request.onerror=()=>reject(request.error||new Error('Не удалось прочитать сохранённые сценарии.'));});}finally{db.close();}
+}
 function validateProjectArchive(archive){
- if(!archive||archive.format!=='kinomaster-project-archive'||archive.schemaVersion!==1||!Array.isArray(archive.scenes)) throw new Error('Файл не является поддерживаемым архивом KinoMaster.');
+ if(!archive||archive.format!=='kinomaster-project-archive'||![1,2].includes(archive.schemaVersion)||!Array.isArray(archive.scenes)) throw new Error('Файл не является поддерживаемым архивом KinoMaster.');
+ if(archive.projects!=null&&!Array.isArray(archive.projects)) throw new Error('Некорректный список сценариев в архиве.');
  if(archive.scenes.length>200) throw new Error('В архиве слишком много сцен (максимум 200).');
  if(archive.characters!=null&&!Array.isArray(archive.characters)) throw new Error('Некорректная библиотека персонажей в архиве.');
  const characters=archive.characters||[];
@@ -281,8 +291,9 @@ async function exportProjectArchive(){
  try{
   status.textContent='Собираем сохранённые сцены...';
   const scenes=await listAllSceneCheckpoints();
-  if(!scenes.length){status.textContent='Пока нет сохранённых одобренных сцен для экспорта.';return;}
-  const archive={format:'kinomaster-project-archive',schemaVersion:1,exportedAt:new Date().toISOString(),characters:chars,scenes};
+  const projects=await listAllProjectSnapshots();
+  if(!scenes.length&&!projects.length){status.textContent='Пока нет сохранённых сценариев или одобренных сцен для экспорта.';return;}
+  const archive={format:'kinomaster-project-archive',schemaVersion:2,exportedAt:new Date().toISOString(),characters:chars,projects,scenes};
   const blob=new Blob([JSON.stringify(archive)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -300,6 +311,8 @@ async function importProjectArchive(file){
   status.textContent='Проверяем архив...';
   const archive=JSON.parse(await file.text());
   const scenes=validateProjectArchive(archive);
+  const {validateProjectSnapshots,mergeProjectSnapshots}=await import('./core/portable-project-archive.js');
+  const projects=validateProjectSnapshots(archive);
   let charactersImported=0,charactersSkipped=0,characterSaveWarning='';
   if(Array.isArray(archive.characters)&&archive.characters.length){
    const merged=chars.slice();
@@ -307,6 +320,10 @@ async function importProjectArchive(file){
    for(const character of archive.characters){if(known.has(String(character.id))){charactersSkipped++;continue;}merged.push(character);known.add(String(character.id));charactersImported++;}
    try{localStorage.setItem(KEY,JSON.stringify(merged));chars=merged;render();}catch(error){characterSaveWarning=' Библиотека персонажей не сохранена: '+String(error.message||error);}
   }
+  const existingProjects=await listAllProjectSnapshots();
+  const projectMerge=mergeProjectSnapshots(existingProjects,projects);
+  const existingProjectIds=new Set(existingProjects.map(item=>String(item.jobId)));
+  for(const snapshot of projects){if(!existingProjectIds.has(String(snapshot.jobId))) await saveProjectSnapshot(snapshot);}
   const db=await openSceneCheckpointDb();
   let imported=0,skipped=0;
   try{
@@ -327,7 +344,8 @@ async function importProjectArchive(file){
     transaction.onabort=()=>reject(transaction.error||new Error('Восстановление архива отменено.'));
    });
   }finally{db.close();}
-  status.textContent='Восстановлено сцен: '+imported+'. Пропущено совпадающих сцен: '+skipped+'. Существующие сцены не перезаписывались. Персонажей добавлено: '+charactersImported+', совпадающих пропущено: '+charactersSkipped+'. Открой тот же сценарий, чтобы загрузить восстановленные кадры.'+characterSaveWarning;
+  status.textContent='Восстановлено сценариев: '+projectMerge.imported+', совпадающих сценариев пропущено: '+projectMerge.skipped+'. Сцен добавлено: '+imported+', совпадающих сцен пропущено: '+skipped+'. Персонажей добавлено: '+charactersImported+', совпадающих пропущено: '+charactersSkipped+'.'+characterSaveWarning;
+  if(projects.length){const latest=projects.slice().sort((a,b)=>Date.parse(b.savedAt||0)-Date.parse(a.savedAt||0))[0];const accessKey=$('workerKey').value.trim();await renderStoryJobResult({status:'completed',model:'из архива',provider:'локальный архив',result:latest},accessKey,latest.jobId);}
  }catch(error){status.textContent='Архив не восстановлен: '+String(error.message||error);}
 }
 $('exportProjectArchive').onclick=exportProjectArchive;
@@ -337,8 +355,9 @@ $('importProjectArchiveFile').onchange=event=>{
  importProjectArchive(file).finally(()=>{event.target.value='';});
 };
 
-function renderStoryJobResult(job, accessKey, jobId){
+async function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
+ try{await saveProjectSnapshot({jobId:String(jobId),projectId:String(payload.productionPlan?.projectId||payload.project?.id||''),savedAt:new Date().toISOString(),project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan:payload.productionPlan||{},directorNotes:Array.isArray(payload.directorNotes)?payload.directorNotes:[]});}catch(storageError){$('projectArchiveStatus').textContent='Сценарий открыт, но не удалось сохранить его план в локальный архив: '+String(storageError.message||storageError);}
  const productionPlan=payload.productionPlan||{};
  const planSummary=productionPlan.summary||{};
  const heading=document.createElement('h3');
@@ -931,7 +950,7 @@ async function checkStoryJob(jobId, accessKey, button){
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok) throw new Error(data.error||'Не удалось проверить задание (HTTP '+response.status+')');
    const job=data.job||{};
-   if(job.status==='completed'){renderStoryJobResult(job,accessKey,jobId);return;}
+   if(job.status==='completed'){await renderStoryJobResult(job,accessKey,jobId);return;}
    if(job.status==='failed'){
     const detail=job.error?.details?('\n'+job.error.details):'';
     throw new Error((job.error?.message||'ИИ-режиссёр не смог подготовить сценарий')+detail);
