@@ -197,6 +197,42 @@ function renderDirectorCharacters(){
  target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
 }
 const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
+function openSceneCheckpointDb(){
+ if(!window.indexedDB) return Promise.reject(new Error('Браузер не поддерживает локальное хранилище одобренных сцен.'));
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('kinomaster-scene-checkpoints',1);
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains('scenes')) db.createObjectStore('scenes',{keyPath:'checkpointId'});
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Не удалось открыть хранилище сцен.'));
+ });
+}
+async function saveSceneCheckpoint(record){
+ const db=await openSceneCheckpointDb();
+ try{
+  await new Promise((resolve,reject)=>{
+   const transaction=db.transaction('scenes','readwrite');
+   transaction.objectStore('scenes').put(record);
+   transaction.oncomplete=resolve;
+   transaction.onerror=()=>reject(transaction.error||new Error('Не удалось сохранить сцену.'));
+   transaction.onabort=()=>reject(transaction.error||new Error('Сохранение сцены отменено.'));
+  });
+ }finally{db.close();}
+}
+async function loadSceneCheckpoint(jobId,sceneId){
+ const db=await openSceneCheckpointDb();
+ try{
+  return await new Promise((resolve,reject)=>{
+   const transaction=db.transaction('scenes','readonly');
+   const request=transaction.objectStore('scenes').get(String(jobId)+':'+String(sceneId));
+   request.onsuccess=()=>resolve(request.result||null);
+   request.onerror=()=>reject(request.error||new Error('Не удалось прочитать сохранённую сцену.'));
+  });
+ }finally{db.close();}
+}
+
 function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
  const productionPlan=payload.productionPlan||{};
@@ -376,6 +412,15 @@ function renderStoryJobResult(job, accessKey, jobId){
   const sceneTitle=document.createElement('h4');
   sceneTitle.textContent='Сцена '+(scene.sequence||'')+': '+(scene.description||'');
   sceneBox.append(sceneTitle);
+  const checkpointShots=new Map();
+  const shotUiEntries=new Map();
+  const saveSceneButton=document.createElement('button');
+  saveSceneButton.type='button';
+  saveSceneButton.className='secondary';
+  saveSceneButton.textContent='Сохранить одобренную сцену';
+  saveSceneButton.disabled=true;
+  const checkpointStatus=document.createElement('p');
+  checkpointStatus.className='small';
   for(const shot of (scene.shots||[])){
    const shotBox=document.createElement('div');
    shotBox.style.cssText='padding:10px 0;border-top:1px solid #31445f';
@@ -463,6 +508,9 @@ function renderStoryJobResult(job, accessKey, jobId){
     button.disabled=true;
     animateButton.disabled=true;
     keyframeQcApproved=false;
+    checkpointShots.delete(String(shot.id));
+    saveSceneButton.disabled=true;
+    checkpointStatus.textContent='Сцена изменяется. После повторной проверки всех кадров её можно будет сохранить заново.';
     if(filmClip.url){
      if(filmPlayer.currentSrc===filmClip.url){
       filmPlayer.pause();
@@ -594,6 +642,24 @@ function renderStoryJobResult(job, accessKey, jobId){
       &&(!Array.isArray(qc.issues)||qc.issues.length===0)
      );
      if(keyframeQcApproved){
+      checkpointShots.set(String(shot.id),{
+       shotId:String(shot.id),
+       sequence:shot.sequence||null,
+       description:shot.shotDescription||shot.action||'',
+       characterIds:Array.isArray(shot.characterIds)?shot.characterIds.map(String):[],
+       imageDataUrl:data.image_data_url,
+       imageModel:data.model||null,
+       qc:{status:qc.status,confidence:qc.confidence,summary:qc.summary||'',issues:[]}
+      });
+     }else{
+      checkpointShots.delete(String(shot.id));
+     }
+     const sceneReady=(scene.shots||[]).length>0&&(scene.shots||[]).every(item=>checkpointShots.has(String(item.id)));
+     saveSceneButton.disabled=!sceneReady;
+     checkpointStatus.textContent=sceneReady
+      ?'Все кадры сцены прошли визуальную проверку. Сцену можно сохранить на этом устройстве.'
+      :'Одобрено кадров: '+checkpointShots.size+' из '+(scene.shots||[]).length+'. Для сохранения должны пройти проверку все кадры.';
+     if(keyframeQcApproved){
       animateButton.disabled=false;
       videoStatus.textContent='Проверка пройдена ('+Math.round(qc.confidence*100)+'%). Можно запускать видеодвижок.';
       status.textContent='Кадр создан и прошёл визуальную проверку: '+(qc.summary||'соответствует сценарию')+'. Модель: '+(data.model||'Workers AI')+'.';
@@ -612,7 +678,62 @@ function renderStoryJobResult(job, accessKey, jobId){
    frameButtons.push(button);
    shotBox.append(description,button,status,image,animateButton,videoStatus,video);
    sceneBox.append(shotBox);
+   shotUiEntries.set(String(shot.id),{
+    image,status,animateButton,
+    setApproved:value=>{keyframeQcApproved=value;}
+   });
   }
+  saveSceneButton.onclick=async()=>{
+   const expected=(scene.shots||[]);
+   const shots=expected.map(item=>checkpointShots.get(String(item.id))).filter(Boolean);
+   if(!expected.length||shots.length!==expected.length){
+    checkpointStatus.textContent='Нельзя сохранить сцену: не все кадры прошли визуальную проверку.';
+    saveSceneButton.disabled=true;
+    return;
+   }
+   saveSceneButton.disabled=true;
+   checkpointStatus.textContent='Сохраняем сцену в локальное хранилище браузера...';
+   try{
+    await saveSceneCheckpoint({
+     checkpointId:String(jobId)+':'+String(scene.id),
+     schemaVersion:1,
+     jobId:String(jobId),
+     projectId:String(productionPlan.projectId||''),
+     sceneId:String(scene.id),
+     sequence:scene.sequence||null,
+     title:scene.title||scene.description||('Сцена '+(scene.sequence||'')),
+     savedAt:new Date().toISOString(),
+     shots
+    });
+    checkpointStatus.textContent='Сцена сохранена на этом устройстве. После перезагрузки страницы её кадры можно восстановить.';
+    saveSceneButton.textContent='Сцена сохранена';
+   }catch(error){
+    checkpointStatus.textContent='Не удалось сохранить сцену: '+String(error.message||error);
+    saveSceneButton.disabled=false;
+   }
+  };
+  sceneBox.append(saveSceneButton,checkpointStatus);
+  loadSceneCheckpoint(jobId,scene.id).then(record=>{
+   if(!record||!Array.isArray(record.shots)) return;
+   for(const saved of record.shots){
+    const ui=shotUiEntries.get(String(saved.shotId));
+    if(!ui||typeof saved.imageDataUrl!=='string'||!saved.imageDataUrl.startsWith('data:image/')) continue;
+    checkpointShots.set(String(saved.shotId),saved);
+    ui.image.src=saved.imageDataUrl;
+    ui.image.style.display='block';
+    ui.setApproved(true);
+    ui.animateButton.disabled=false;
+    ui.status.textContent='Восстановлен сохранённый одобренный кадр.';
+   }
+   const ready=(scene.shots||[]).length>0&&(scene.shots||[]).every(item=>checkpointShots.has(String(item.id)));
+   if(ready){
+    saveSceneButton.disabled=false;
+    saveSceneButton.textContent='Сцена сохранена';
+    checkpointStatus.textContent='Найдена сохранённая сцена. Все одобренные кадры восстановлены из локального хранилища.';
+   }
+  }).catch(error=>{
+   checkpointStatus.textContent='Не удалось проверить сохранённые сцены: '+String(error.message||error);
+  });
   gallery.append(sceneBox);
  }
  const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
