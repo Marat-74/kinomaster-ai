@@ -46,7 +46,7 @@ function hasExplicitLocationTransition(beat) {
 
   // A concrete movement between places is an explicit story event.
   const action = cleanText(beat.action || beat.description);
-  return /\b(?:входит|вош[её]л|вошла|выходит|вышел|вышла|переходит|переш[её]л|перешла|перебегает|перебежал|перебежала|заходит|заш[её]л|зашла|выбегает|выбежал|выбежала|возвращается|вернулся|вернулась)\b/iu.test(action);
+  return /(?<![\p{L}])(?:входит|вош[её]л|вошла|выходит|вышел|вышла|переходит|переш[её]л|перешла|перебегает|перебежал|перебежала|заходит|заш[её]л|зашла|выбегает|выбежал|выбежала|возвращается|вернулся|вернулась)(?![\p{L}])/iu.test(action);
 }
 
 function issue(code, message, details) {
