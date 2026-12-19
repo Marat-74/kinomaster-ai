@@ -306,8 +306,15 @@ function renderStoryJobResult(job, accessKey, jobId){
  let mergedObjectUrl=null;
  mergeButton.onclick=async()=>{
   const ready=filmClips.filter(clip=>clip.url);
-  if(ready.length<2){
-   mergeStatus.textContent='Для сборки нужно минимум два готовых видеофрагмента.';
+  if(ready.length===0){
+   mergeStatus.textContent='Нет готовых видеофрагментов. Сначала оживи хотя бы один одобренный кадр.';
+   return;
+  }
+  if(ready.length===1){
+   mergedDownload.href=ready[0].url;
+   mergedDownload.download='kinomaster-cartoon.mp4';
+   mergedDownload.style.display='inline-block';
+   mergeStatus.textContent='Готов один видеофрагмент. Он уже является MP4; доступна прямая ссылка без перекодирования.';
    return;
   }
   mergeButton.disabled=true;
@@ -491,6 +498,33 @@ function renderStoryJobResult(job, accessKey, jobId){
        video.src=check.video_url;
        video.style.display='block';
        filmClip.url=check.video_url;
+       filmClip.videoId=data.video_id;
+       try{
+        const savedRecord=await loadSceneCheckpoint(jobId,scene.id);
+        const record=savedRecord||{
+         checkpointId:String(jobId)+':'+String(scene.id),
+         schemaVersion:1,
+         jobId:String(jobId),
+         projectId:String(productionPlan.projectId||''),
+         sceneId:String(scene.id),
+         sequence:scene.sequence||null,
+         title:scene.title||scene.description||('Сцена '+(scene.sequence||'')),
+         savedAt:new Date().toISOString(),
+         shots:[...checkpointShots.values()]
+        };
+        const shotRecord=record.shots.find(item=>String(item.shotId)===String(shot.id))
+         ||checkpointShots.get(String(shot.id));
+        if(shotRecord){
+         shotRecord.videoId=data.video_id;
+         shotRecord.videoStatus='completed';
+         record.shots=record.shots.filter(item=>String(item.shotId)!==String(shot.id));
+         record.shots.push(shotRecord);
+         record.savedAt=new Date().toISOString();
+         await saveSceneCheckpoint(record);
+        }
+       }catch(storageError){
+        videoStatus.textContent='Видео готово, но не удалось сохранить его ID для восстановления: '+String(storageError.message||storageError);
+       }
        const readyCount=filmClips.filter(clip=>clip.url).length;
        filmStatus.textContent='Готово '+readyCount+' видеофрагментов. Их можно смотреть подряд в порядке сценария.';
        videoStatus.textContent='Готово: видео создано из этого ключевого кадра.';
@@ -684,7 +718,7 @@ function renderStoryJobResult(job, accessKey, jobId){
    shotBox.append(description,button,status,image,animateButton,videoStatus,video);
    sceneBox.append(shotBox);
    shotUiEntries.set(String(shot.id),{
-    image,status,animateButton,generateButton:button,
+    image,status,animateButton,generateButton:button,video,videoStatus,filmClip,
     setApproved:value=>{keyframeQcApproved=value;}
    });
   }
@@ -730,6 +764,27 @@ function renderStoryJobResult(job, accessKey, jobId){
     ui.generateButton.dataset.keyframeApproved='true';
     ui.animateButton.disabled=false;
     ui.status.textContent='Восстановлен сохранённый одобренный кадр.';
+    if(typeof saved.videoId==='string'&&saved.videoId){
+     ui.videoStatus.textContent='Восстанавливаем готовое видео из сохранённого задания...';
+     fetch(STORY_WORKER_URL+'/api/video/status?video_id='+encodeURIComponent(saved.videoId),{
+      method:'GET',headers:{'X-KinoMaster-Key':accessKey},cache:'no-store'
+     }).then(response=>response.json().then(data=>({response,data}))).then(({response,data})=>{
+      if(!response.ok||!data.ok) throw new Error(data.error||data.details||'Не удалось восстановить видео.');
+      if(data.video_url&&['completed','complete','succeeded','success','finished','done'].includes(String(data.status||'').toLowerCase())){
+       ui.video.src=data.video_url;
+       ui.video.style.display='block';
+       ui.filmClip.url=data.video_url;
+       ui.filmClip.videoId=saved.videoId;
+       const readyCount=filmClips.filter(clip=>clip.url).length;
+       filmStatus.textContent='Восстановлено '+readyCount+' готовых видеофрагментов. Сборка использует порядок сценария.';
+       ui.videoStatus.textContent='Готовое видео восстановлено.';
+      }else{
+       ui.videoStatus.textContent='Кадр сохранён, но видео ещё не готово. Можно проверить статус позже.';
+      }
+     }).catch(error=>{
+      ui.videoStatus.textContent='Не удалось восстановить видео: '+String(error.message||error);
+     });
+    }
    }
    const ready=(scene.shots||[]).length>0&&(scene.shots||[]).every(item=>checkpointShots.has(String(item.id)));
    if(ready){
