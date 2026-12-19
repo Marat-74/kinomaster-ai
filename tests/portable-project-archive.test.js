@@ -9,6 +9,8 @@ import {
 function snapshot(jobId = "job-1") {
   return {
     jobId,
+    sourceStory: "Петрович и Кузьма делят пирожок.",
+    projectSettings: { targetDurationSeconds: 60, aspectRatio: "9:16" },
     project: { id: "project-1", title: "Тестовый мультфильм" },
     screenplay: { scenes: [{ id: "scene-1" }] },
     semanticAnalysis: { version: "2.1" },
