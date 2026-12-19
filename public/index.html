@@ -75,6 +75,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <textarea id="directorStory" maxlength="20000" style="min-height:150px" placeholder="Например: Петрович оставил пирожки остывать на столе. Кузьма заметил их, решил незаметно стащить один, но Петрович услышал шорох..."></textarea>
 <label>Персонажи из библиотеки</label>
 <div id="directorCharacters" class="small">Добавь персонажей в библиотеку выше.</div>
+<div class="actions">
+ <button id="exportProjectArchive" type="button" class="secondary">Экспортировать архив проекта</button>
+ <button id="importProjectArchiveButton" type="button" class="secondary">Восстановить архив</button>
+ <input id="importProjectArchiveFile" type="file" accept="application/json,.json" style="display:none">
+</div>
+<p id="projectArchiveStatus" class="small" role="status">Архив включает сценарий, одобренные изображения и ID готовых видео. Сами MP4-файлы пока остаются на сервере видеодвижка.</p>
 <div class="grid">
 <div><label>Желаемая длительность (секунд)</label><input id="directorDuration" type="number" min="15" max="900" value="60"></div>
 <div><label>Формат кадра</label><select id="directorRatio"><option value="9:16">Вертикальный 9:16</option><option value="16:9">Горизонтальный 16:9</option><option value="1:1">Квадрат 1:1</option></select></div>
@@ -232,6 +238,87 @@ async function loadSceneCheckpoint(jobId,sceneId){
   });
  }finally{db.close();}
 }
+
+async function listAllSceneCheckpoints(){
+ const db=await openSceneCheckpointDb();
+ try{
+  return await new Promise((resolve,reject)=>{
+   const transaction=db.transaction('scenes','readonly');
+   const request=transaction.objectStore('scenes').getAll();
+   request.onsuccess=()=>resolve(Array.isArray(request.result)?request.result:[]);
+   request.onerror=()=>reject(request.error||new Error('Не удалось прочитать архив сцен.'));
+  });
+ }finally{db.close();}
+}
+function validateProjectArchive(archive){
+ if(!archive||archive.format!=='kinomaster-project-archive'||archive.schemaVersion!==1||!Array.isArray(archive.scenes)) throw new Error('Файл не является поддерживаемым архивом KinoMaster.');
+ if(archive.scenes.length>200) throw new Error('В архиве слишком много сцен (максимум 200).');
+ const seen=new Set();
+ for(const record of archive.scenes){
+  if(!record||typeof record.checkpointId!=='string'||!record.checkpointId||!Array.isArray(record.shots)||record.shots.length>500) throw new Error('Повреждена запись сцены в архиве.');
+  if(seen.has(record.checkpointId)) throw new Error('В архиве повторяется идентификатор сцены.');
+  seen.add(record.checkpointId);
+  for(const shot of record.shots){
+   if(!shot||typeof shot.shotId!=='string'||!/^data:image\\/(png|jpeg|webp);base64,/i.test(shot.imageDataUrl||'')) throw new Error('В архиве найден кадр без корректного PNG/JPEG/WEBP изображения.');
+   if(shot.imageDataUrl.length>16*1024*1024) throw new Error('Размер одного изображения превышает допустимый предел.');
+   if(shot.videoId!=null&&typeof shot.videoId!=='string') throw new Error('Некорректный ID видео в архиве.');
+  }
+ }
+ return archive.scenes;
+}
+async function exportProjectArchive(){
+ const status=$('projectArchiveStatus');
+ try{
+  status.textContent='Собираем сохранённые сцены...';
+  const scenes=await listAllSceneCheckpoints();
+  if(!scenes.length){status.textContent='Пока нет сохранённых одобренных сцен для экспорта.';return;}
+  const archive={format:'kinomaster-project-archive',schemaVersion:1,exportedAt:new Date().toISOString(),scenes};
+  const blob=new Blob([JSON.stringify(archive)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;link.download='kinomaster-project-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  const shots=scenes.reduce((sum,scene)=>sum+(scene.shots||[]).length,0);
+  status.textContent='Архив создан: '+scenes.length+' сцен, '+shots+' кадров. ID готовых видео сохранены; MP4-файлы в архив не включены.';
+ }catch(error){status.textContent='Не удалось создать архив: '+String(error.message||error);}
+}
+async function importProjectArchive(file){
+ const status=$('projectArchiveStatus');
+ if(!file)return;
+ if(file.size>100*1024*1024){status.textContent='Архив больше 100 МБ. Раздели его на несколько частей.';return;}
+ try{
+  status.textContent='Проверяем архив...';
+  const archive=JSON.parse(await file.text());
+  const scenes=validateProjectArchive(archive);
+  const db=await openSceneCheckpointDb();
+  let imported=0,skipped=0;
+  try{
+   await new Promise((resolve,reject)=>{
+    const transaction=db.transaction('scenes','readwrite');
+    const store=transaction.objectStore('scenes');
+    const request=store.getAll();
+    request.onsuccess=()=>{
+     const existing=new Set((request.result||[]).map(record=>String(record.checkpointId)));
+     for(const record of scenes){
+      if(existing.has(String(record.checkpointId))){skipped++;continue;}
+      store.add(record);imported++;
+     }
+    };
+    request.onerror=()=>reject(request.error||new Error('Не удалось проверить существующие сцены.'));
+    transaction.oncomplete=resolve;
+    transaction.onerror=()=>reject(transaction.error||new Error('Не удалось восстановить архив.'));
+    transaction.onabort=()=>reject(transaction.error||new Error('Восстановление архива отменено.'));
+   });
+  }finally{db.close();}
+  status.textContent='Восстановлено сцен: '+imported+'. Пропущено совпадающих сцен: '+skipped+'. Существующие сцены не перезаписывались. Открой тот же сценарий, чтобы загрузить восстановленные кадры.';
+ }catch(error){status.textContent='Архив не восстановлен: '+String(error.message||error);}
+}
+$('exportProjectArchive').onclick=exportProjectArchive;
+$('importProjectArchiveButton').onclick=()=>$('importProjectArchiveFile').click();
+$('importProjectArchiveFile').onchange=event=>{
+ const file=event.target.files&&event.target.files[0];
+ importProjectArchive(file).finally(()=>{event.target.value='';});
+};
 
 function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
