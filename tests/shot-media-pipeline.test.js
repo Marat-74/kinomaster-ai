@@ -62,6 +62,10 @@ test("runs reference -> keyframe -> Wan in order and preserves character IDs", a
       calls.push(["image", input.prompt, input.referenceImages]);
       return { imageDataUrl: IMAGE, provider: "mock-image", model: "mock-model" };
     },
+    inspectKeyframe: async input => {
+      calls.push(["qc", input.shot.id]);
+      return { status: "approved", confidence: 0.96, issues: [], summary: "Кадр соответствует заданию." };
+    },
     createVideoJob: async input => {
       calls.push(["video", input.referenceImageDataUrl, input.prompt]);
       return { videoId: "wan-job-123", status: "queued" };
@@ -78,7 +82,7 @@ test("runs reference -> keyframe -> Wan in order and preserves character IDs", a
     }
   }, { updateProgress: async () => {} });
 
-  assert.deepEqual(calls.map(call => call[0]), ["reference", "image", "video"]);
+  assert.deepEqual(calls.map(call => call[0]), ["reference", "image", "qc", "video"]);
   assert.deepEqual(calls[0][1], ["petrovich", "kuzma"]);
   assert.match(calls[1][1], /Канонические образы/);
   assert.equal(calls[1][2][0].dataUrl, IMAGE);
@@ -103,6 +107,7 @@ test("compacts oversized screenplay prompts before sending them to image generat
       sentPrompt = input.prompt;
       return { imageDataUrl: IMAGE };
     },
+    inspectKeyframe: async () => ({ status: "approved", confidence: 0.95, issues: [] }),
     createVideoJob: async () => ({ videoId: "wan-compact-test" })
   });
 
@@ -239,4 +244,76 @@ test("worker adapter retrieves the exact saved references from the Durable Objec
   assert.equal(requests[1].body.reference_images[0].character_id, "hero-2");
   assert.equal(requests[1].body.reference_images[0].data_url, IMAGE);
   assert.equal(keyframe.imageDataUrl, IMAGE);
+});
+
+
+test("blocks video generation when visual QC rejects the keyframe", async () => {
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => ({ imageDataUrl: IMAGE }),
+    inspectKeyframe: async () => ({
+      status: "rejected",
+      confidence: 0.98,
+      summary: "Нарушена поза.",
+      issues: [{ code: "POSE_MISMATCH", severity: "error", message: "Виден весь гусь, хотя должны быть видны только лапы." }]
+    }),
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "must-not-run" }; }
+  });
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  });
+  assert.equal(result.qc.status, "rejected");
+  assert.equal(result.video.status, "blocked_by_visual_qc");
+  assert.equal(result.video.videoId, null);
+  assert.equal(videoCalls, 0);
+});
+
+test("blocks video generation when visual QC is missing or uncertain", async () => {
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => ({ imageDataUrl: IMAGE }),
+    inspectKeyframe: async () => ({ status: "uncertain", confidence: 0.61, issues: [] }),
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "must-not-run" }; }
+  });
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  });
+  assert.equal(result.qc.status, "uncertain");
+  assert.equal(result.video.status, "blocked_by_visual_qc");
+  assert.equal(videoCalls, 0);
+});
+
+test("does not bypass QC when no visual inspector is configured", async () => {
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => ({ imageDataUrl: IMAGE }),
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "must-not-run" }; }
+  });
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  });
+  assert.equal(result.qc.status, "uncertain");
+  assert.equal(result.video.status, "blocked_by_visual_qc");
+  assert.equal(videoCalls, 0);
 });
