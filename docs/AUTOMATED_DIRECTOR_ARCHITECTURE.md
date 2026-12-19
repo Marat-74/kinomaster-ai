@@ -125,3 +125,12 @@ A generated keyframe is inspected against its shot action, scene location, conti
 The direct Preview storyboard UI also runs this gate before enabling its animation button. The task-pipeline handler independently enforces the same gate, so the control is not limited to presentation logic.
 
 Limitations: the first visual-QC version uses one generated image plus text requirements; it does not yet compare the output against all original character reference images side-by-side, and its confidence value is a model estimate rather than a calibrated accuracy guarantee. The model requires Workers AI availability and may require account-level model license acceptance. No live model call is made by CI tests.
+
+
+## Bounded shot-repair implementation update
+
+The shot media handler now retries only the current keyframe after a visual rejection or uncertain visual judgment. It preserves the original shot brief and adds a compact correction block from the QC findings; it explicitly forbids changing the story action, character identities, location, props, or neighboring shots unless the finding requires a local correction.
+
+The default is two repair attempts after the initial generation (three candidates maximum). Every candidate receives a separate QC history entry. An approved candidate proceeds to motion immediately and is not regenerated. If the limit is exhausted, or the inspector itself is unavailable/failed, the latest candidate remains blocked for review. Video submission remains fail-closed.
+
+This is implemented in the provider-neutral shot media pipeline and covered with mocked tests. It does not yet claim durable image-asset storage or prove that the direct browser storyboard bulk-generation flow is fully routed through this coordinator; those are separate integration/persistence steps.
