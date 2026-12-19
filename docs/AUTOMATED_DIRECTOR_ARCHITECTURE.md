@@ -143,3 +143,6 @@ The browser storyboard now offers **Save approved scene** only when every shot i
 Changing a shot invalidates that shot's in-memory approval and disables saving until all current shots pass QC again. The previously saved checkpoint is retained as the last approved version until the replacement scene is explicitly saved.
 
 Scope/limitations: this first persistence layer is local to the browser profile/device; it is not cloud-synced and does not yet create a portable project archive or assemble saved keyframes into a final video. IndexedDB quota/private-browsing restrictions can prevent saving, and the UI reports that failure. Cloud asset storage and cross-device project recovery remain future work.
+
+
+The direct storyboard UI also applies the same bounded two-repair policy before enabling motion. Its bulk-generation button skips shots already restored from a saved approved scene, so opening a saved scene does not silently regenerate its accepted frames.
