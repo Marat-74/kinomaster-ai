@@ -226,7 +226,7 @@ export function createShotMediaTaskHandler(adapters) {
 
       throwIfAborted(signal);
       if (!isObject(keyframe) || typeof keyframe.imageDataUrl !== "string"
-          || !/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(keyframe.imageDataUrl)) {
+          || !/^data:image[/](?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(keyframe.imageDataUrl)) {
         throw new Error("Image adapter did not return a valid keyframe image");
       }
 
