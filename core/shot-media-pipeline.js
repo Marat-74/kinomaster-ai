@@ -219,14 +219,9 @@ export function createShotMediaTaskHandler(adapters) {
       });
 
       keyframe = await adapters.generateKeyframe({
-        prompt: generationPrompt,
-        referenceImages,
-        scene,
-        shot,
-        revision: attempt + 1,
-        repairAttempt: attempt,
-        previousQc: attempt > 0 ? qc : null,
-        signal
+        prompt: generationPrompt, referenceImages, scene, shot,
+        revision: attempt + 1, repairAttempt: attempt,
+        previousQc: attempt > 0 ? qc : null, signal
       });
 
       throwIfAborted(signal);
@@ -235,68 +230,44 @@ export function createShotMediaTaskHandler(adapters) {
         throw new Error("Image adapter did not return a valid keyframe image");
       }
 
-      await context.updateProgress?.(65, {
-        stage: "visual_quality_control",
-        attempt: attempt + 1
-      });
+      await context.updateProgress?.(65, { stage: "visual_quality_control", attempt: attempt + 1 });
 
       if (typeof adapters.inspectKeyframe !== "function") {
         qc = {
-          version: "1.0",
-          status: "uncertain",
-          confidence: null,
+          version: "1.0", status: "uncertain", confidence: null,
           summary: "Визуальный контролёр не подключён.",
-          issues: [{
-            code: "VISUAL_QC_UNAVAILABLE",
-            severity: "warning",
-            message: "Кадр не передан в видеодвижок: требуется проверка изображения."
-          }]
+          issues: [{ code: "VISUAL_QC_UNAVAILABLE", severity: "warning",
+            message: "Кадр не передан в видеодвижок: требуется проверка изображения." }]
         };
       } else {
         try {
-          qc = await adapters.inspectKeyframe({
-            imageDataUrl: keyframe.imageDataUrl,
-            scene,
-            shot,
-            signal
-          });
+          qc = await adapters.inspectKeyframe({ imageDataUrl: keyframe.imageDataUrl, scene, shot, signal });
         } catch (error) {
           qc = {
-            version: "1.0",
-            status: "uncertain",
-            confidence: null,
+            version: "1.0", status: "uncertain", confidence: null,
             summary: "Не удалось выполнить визуальную проверку.",
-            issues: [{
-              code: "VISUAL_QC_FAILED",
-              severity: "warning",
-              message: String(error?.message || error).slice(0, 300)
-            }]
+            issues: [{ code: "VISUAL_QC_FAILED", severity: "warning",
+              message: String(error?.message || error).slice(0, 300) }]
           };
         }
       }
 
       throwIfAborted(signal);
-      const qcApproved = qc?.status === "approved"
-        && Number.isFinite(qc.confidence)
-        && qc.confidence >= 0.8
+      const attemptApproved = qc?.status === "approved"
+        && Number.isFinite(qc.confidence) && qc.confidence >= 0.8
         && (!Array.isArray(qc.issues) || qc.issues.length === 0);
-
       qcHistory.push({
-        attempt: attempt + 1,
-        status: qc?.status || "uncertain",
+        attempt: attempt + 1, status: qc?.status || "uncertain",
         confidence: Number.isFinite(qc?.confidence) ? qc.confidence : null,
         summary: String(qc?.summary || "").slice(0, 300),
         issues: Array.isArray(qc?.issues) ? qc.issues.slice(0, 8) : []
       });
 
-      if (qcApproved) break;
-      if (attempt >= maxVisualRepairAttempts || !shouldRetryVisualQc(qc)) break;
+      if (attemptApproved || attempt >= maxVisualRepairAttempts || !shouldRetryVisualQc(qc)) break;
 
       repairAttempts += 1;
       generationPrompt = buildVisualRepairPrompt({
-        basePrompt: keyframePrompt,
-        qc,
-        attempt: repairAttempts,
+        basePrompt: keyframePrompt, qc, attempt: repairAttempts,
         maxAttempts: maxVisualRepairAttempts
       });
     }
@@ -306,269 +277,7 @@ export function createShotMediaTaskHandler(adapters) {
       && qc.confidence >= 0.8
       && (!Array.isArray(qc.issues) || qc.issues.length === 0);
 
-This module connects validated screenplay shots to the existing image and
- * Wan image-to-video routes. Character lookup/reference preparation and HTTP
- * calls are injected so the pipeline can be tested without provider calls.
- *
- * resolveShotReference({ characterIds, shot, scene, signal }) must resolve
- * every ID from the character library and return one scene reference image:
- * { referenceImageDataUrl, identityPrompt? }. The returned image must be
- * composed/prepared from the library's real reference assets, not invented
- * character descriptions. The current image/video API accepts one reference
- * image per shot.
- */
 
-export const SHOT_MEDIA_TASK_TYPE = "shot_media_pipeline";
-export const SHOT_MEDIA_PIPELINE_VERSION = "1.0.0";
-
-import { buildVisualRepairPrompt, shouldRetryVisualQc } from "./visual-shot-repair.js";
-
-function isObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function buildCompactKeyframePrompt({ scene, shot, identityPrompt = "" }) {
-  const clean = value => String(value ?? "").replace(/\\s+/gu, " ").trim();
-  const action = clean(shot.action || shot.shotDescription || shot.visualPrompt);
-  const title = clean(scene.title);
-  const emotion = clean(shot.emotion);
-  const framing = clean(shot.camera?.framing);
-  const identity = clean(identityPrompt).slice(0, 420);
-  const fixed = "Сохранить внешность, одежду и пропорции героев по приложенным эталонным фото.";
-  const compose = text => [
-    title ? `Сцена: ${title}.` : "",
-    `Действие: ${text}.`,
-    emotion ? `Эмоция: ${emotion}.` : "",
-    framing ? `План: ${framing}.` : "",
-    identity ? `Персонажи: ${identity}` : "",
-    fixed
-  ].filter(Boolean).join("\\n");
-  let prompt = compose(action);
-  if (prompt.length > 2048) {
-    const overhead = compose("").length;
-    const limit = Math.max(250, 2048 - overhead - 1);
-    prompt = compose(action.slice(0, limit).trimEnd() + "…");
-  }
-  return prompt.slice(0, 2048);
-}
-
-function requireFunction(value, name) {
-  if (typeof value !== "function") {
-    throw new TypeError(`${name} must be a function`);
-  }
-}
-
-function requireText(value, name) {
-  if (typeof value !== "string" || !value.trim()) {
-    throw new TypeError(`${name} must be non-empty text`);
-  }
-}
-
-function throwIfAborted(signal) {
-  if (signal?.aborted) {
-    const error = new Error("Shot media pipeline was cancelled");
-    error.name = "AbortError";
-    error.code = "ABORTED";
-    error.retryable = false;
-    throw error;
-  }
-}
-
-function makeKey(projectId, sceneId, shotId) {
-  return [projectId, sceneId, shotId].map(value =>
-    encodeURIComponent(String(value))
-  ).join(":");
-}
-
-/**
- * Enqueue one idempotent media task per planned shot.
- * The manager owns execution, retries, cancellation and status history.
- */
-export async function enqueueProductionPlan(taskManager, plan, options = {}) {
-  requireFunction(taskManager?.enqueueMany, "taskManager.enqueueMany");
-
-  if (!isObject(plan) || !Array.isArray(plan.scenes) || !plan.scenes.length) {
-    throw new TypeError("plan must contain at least one scene");
-  }
-  requireText(plan.projectId, "plan.projectId");
-
-  const selectedIds = Array.isArray(plan.selectedCharacterIds)
-    ? [...plan.selectedCharacterIds]
-    : [];
-
-  if (!selectedIds.length || selectedIds.some(id => typeof id !== "string" || !id.trim())) {
-    throw new TypeError("plan.selectedCharacterIds must contain character IDs");
-  }
-
-  const selected = new Set(selectedIds);
-  const inputs = [];
-
-  for (const scene of plan.scenes) {
-    if (!isObject(scene) || !Array.isArray(scene.shots) || !scene.shots.length) {
-      throw new TypeError("Every planned scene must contain shots");
-    }
-    requireText(scene.id, "scene.id");
-
-    for (const shot of scene.shots) {
-      if (!isObject(shot)) throw new TypeError("Every shot must be an object");
-      requireText(shot.id, "shot.id");
-      requireText(shot.visualPrompt, "shot.visualPrompt");
-      if (!Array.isArray(shot.characterIds)) {
-        throw new TypeError(`shot ${shot.id} must contain characterIds`);
-      }
-      for (const characterId of shot.characterIds) {
-        if (!selected.has(characterId)) {
-          throw new Error(`Shot ${shot.id} references an unselected character: ${characterId}`);
-        }
-      }
-
-      const key = makeKey(plan.projectId, scene.id, shot.id);
-      inputs.push({
-        id: `media_${key}`,
-        projectId: plan.projectId,
-        type: SHOT_MEDIA_TASK_TYPE,
-        idempotencyKey: key,
-        dependencyIds: [],
-        maxAttempts: options.maxAttempts ?? 3,
-        payload: {
-          pipelineVersion: SHOT_MEDIA_PIPELINE_VERSION,
-          selectedCharacterIds: selectedIds,
-          scene,
-          shot
-        },
-        config: {
-          imageProvider: options.imageProvider ?? "kinomaster-image-adapter",
-          motionProvider: options.motionProvider ?? "kinomaster-wan-adapter"
-        }
-      });
-    }
-  }
-
-  return taskManager.enqueueMany(inputs);
-}
-
-/**
- * Create a task-manager handler that performs one shot:
- * library refs -> keyframe -> Wan image-to-video job.
- */
-export function createShotMediaTaskHandler(adapters) {
-  requireFunction(adapters?.resolveShotReference, "adapters.resolveShotReference");
-  requireFunction(adapters?.generateKeyframe, "adapters.generateKeyframe");
-  requireFunction(adapters?.createVideoJob, "adapters.createVideoJob");
-
-  return async (task, context = {}) => {
-    const payload = task?.payload;
-    if (!isObject(payload) || payload.pipelineVersion !== SHOT_MEDIA_PIPELINE_VERSION) {
-      throw new Error("Unsupported or missing shot media task payload");
-    }
-
-    const { scene, shot, selectedCharacterIds } = payload;
-    if (!isObject(scene) || !isObject(shot)) {
-      throw new Error("Shot media task is missing its scene or shot");
-    }
-    requireText(scene.id, "scene.id");
-    requireText(shot.id, "shot.id");
-    requireText(shot.visualPrompt, "shot.visualPrompt");
-
-    const characterIds = Array.isArray(shot.characterIds) ? shot.characterIds : [];
-    const selected = new Set(selectedCharacterIds ?? []);
-    if (characterIds.some(id => !selected.has(id))) {
-      throw new Error("Shot contains a character that was not selected for this project");
-    }
-
-    const signal = context.signal;
-    throwIfAborted(signal);
-    await context.updateProgress?.(5, { stage: "resolving_character_references" });
-
-    const reference = await adapters.resolveShotReference({
-      characterIds: [...characterIds],
-      selectedCharacterIds: [...(selectedCharacterIds ?? [])],
-      scene,
-      shot,
-      signal
-    });
-
-    throwIfAborted(signal);
-    const referenceImages = Array.isArray(reference?.referenceImages)
-      ? reference.referenceImages
-      : (typeof reference?.referenceImageDataUrl === "string"
-        ? [{ dataUrl: reference.referenceImageDataUrl }]
-        : []);
-    if (
-      referenceImages.length < 1
-      || referenceImages.length > 4
-      || referenceImages.some(item =>
-        !isObject(item)
-        || typeof item.dataUrl !== "string"
-        || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(item.dataUrl)
-      )
-    ) {
-      throw new Error("Character library adapter did not return 1-4 valid saved character reference images");
-    }
-
-    await context.updateProgress?.(25, { stage: "generating_keyframe" });
-
-    const keyframePrompt = buildCompactKeyframePrompt({
-      scene,
-      shot,
-      identityPrompt: reference.identityPrompt
-    });
-
-    const keyframe = await adapters.generateKeyframe({
-      prompt: keyframePrompt,
-      referenceImages,
-      scene,
-      shot,
-      signal
-    });
-
-    throwIfAborted(signal);
-    if (!isObject(keyframe) || typeof keyframe.imageDataUrl !== "string"
-        || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(keyframe.imageDataUrl)) {
-      throw new Error("Image adapter did not return a valid keyframe image");
-    }
-
-    await context.updateProgress?.(65, { stage: "visual_quality_control" });
-
-    // A missing or uncertain visual inspection must never pass a frame to motion.
-    let qc;
-    if (typeof adapters.inspectKeyframe !== "function") {
-      qc = {
-        version: "1.0",
-        status: "uncertain",
-        confidence: null,
-        summary: "Визуальный контролёр не подключён.",
-        issues: [{
-          code: "VISUAL_QC_UNAVAILABLE",
-          severity: "warning",
-          message: "Кадр не передан в видеодвижок: требуется проверка изображения."
-        }]
-      };
-    } else {
-      try {
-        qc = await adapters.inspectKeyframe({
-          imageDataUrl: keyframe.imageDataUrl,
-          scene,
-          shot,
-          signal
-        });
-      } catch (error) {
-        qc = {
-          version: "1.0",
-          status: "uncertain",
-          confidence: null,
-          summary: "Не удалось выполнить визуальную проверку.",
-          issues: [{
-            code: "VISUAL_QC_FAILED",
-            severity: "warning",
-            message: String(error?.message || error).slice(0, 300)
-          }]
-        };
-      }
-    }
-
-    throwIfAborted(signal);
-    const qcApproved = qc?.status === "approved"
       && Number.isFinite(qc.confidence)
       && qc.confidence >= 0.8
       && (!Array.isArray(qc.issues) || qc.issues.length === 0);
