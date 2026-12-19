@@ -146,3 +146,12 @@ Scope/limitations: this first persistence layer is local to the browser profile/
 
 
 The direct storyboard UI also applies the same bounded two-repair policy before enabling motion. Its bulk-generation button skips shots already restored from a saved approved scene, so opening a saved scene does not silently regenerate its accepted frames.
+
+
+## Ordered final-film assembly and video recovery
+
+The Preview storyboard renders scenes and shots in ascending screenplay sequence, so the generated clip registry and final MP4 assembly follow the intended story order even if the source arrays arrive out of order. Completed video job IDs are persisted alongside the corresponding approved keyframes in the browser's scene checkpoint. When the same job is reopened, the UI queries the existing self-hosted motion job and restores its MP4 URL before allowing assembly. The merge action waits while saved video jobs are being restored.
+
+If exactly one clip exists, the UI exposes it directly as the final MP4 instead of requiring a pointless concat pass. With multiple clips, the existing local FFmpeg/WebAssembly path concatenates them and re-encodes only if stream-copy compatibility fails. No external video-generation API is introduced; the existing self-hosted motion Worker remains the source of video files.
+
+Limitations: job IDs and scene assets remain local to the same browser profile. If the motion service expires or deletes a completed job's video, the checkpoint cannot recreate that video. This step assembles available completed shots; it does not invent missing shots or silently start new generation.
