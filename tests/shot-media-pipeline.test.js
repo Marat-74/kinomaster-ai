@@ -86,7 +86,9 @@ test("runs reference -> keyframe -> Wan in order and preserves character IDs", a
   assert.deepEqual(calls[0][1], ["petrovich", "kuzma"]);
   assert.match(calls[1][1], /Канонические образы/);
   assert.equal(calls[1][2][0].dataUrl, IMAGE);
-  assert.equal(calls[2][1], IMAGE);
+  assert.equal(calls[2][1], "shot_1");
+  assert.equal(calls[3][1], IMAGE);
+  assert.equal(result.qc.status, "approved");
   assert.equal(result.video.videoId, "wan-job-123");
   assert.deepEqual(result.characterIds, ["petrovich", "kuzma"]);
 });
