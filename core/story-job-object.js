@@ -151,6 +151,15 @@ export class StoryJobDurableObject {
         model: provider.lastUsedModel || provider.model,
         provider: provider.lastUsedProvider || provider.provider,
         result: {
+          sourceStory: String(started.input.story || ""),
+          projectSettings: {
+            language: started.input.language || "ru",
+            targetDurationSeconds: started.input.targetDurationSeconds || null,
+            selectedCharacterIds,
+            visualStyle: started.input.visualStyle || null,
+            aspectRatio: started.input.aspectRatio || null,
+            productionPreferences: started.input.productionPreferences || {}
+          },
           project: result.project,
           screenplay: result.screenplay,
           semanticAnalysis: result.semanticAnalysis,
