@@ -32,7 +32,7 @@ test("project archives preserve and restore complete screenplay production plans
   assert.ok(rootHtml.includes("await saveProjectSnapshot(projectSnapshot)"), "completed story jobs must persist the assembled project snapshot");
   assert.ok(rootHtml.includes("await renderStoryJobResult({status:'completed'"));
   assert.ok(rootHtml.includes("validateProjectSnapshots(archive)"));
-  assert.ok(rootHtml.includes("sourceStory:String(payload.sourceStory||'')"));
+  assert.ok(rootHtml.includes("sourceStory=resolveSourceStory(payload)"), "project snapshots must resolve screenplay text from supported payload fields");
   assert.ok(rootHtml.includes("function resolveSourceStory(payload)"));
   assert.ok(rootHtml.includes("payload?.semanticAnalysis?.source?.text"));
   assert.ok(rootHtml.includes("Сохранить сценарий и план"));
