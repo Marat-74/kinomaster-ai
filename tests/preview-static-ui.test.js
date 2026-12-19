@@ -33,6 +33,10 @@ test("project archives preserve and restore complete screenplay production plans
   assert.ok(rootHtml.includes("await renderStoryJobResult({status:'completed'"));
   assert.ok(rootHtml.includes("validateProjectSnapshots(archive)"));
   assert.ok(rootHtml.includes("sourceStory:String(payload.sourceStory||'')"));
+  assert.ok(rootHtml.includes("function resolveSourceStory(payload)"));
+  assert.ok(rootHtml.includes("payload?.semanticAnalysis?.source?.text"));
+  assert.ok(rootHtml.includes("Сохранить сценарий и план"));
+  assert.ok(rootHtml.includes("saveStoryButton.disabled=!sourceStory||!Array.isArray(productionPlan.scenes)"));
   assert.ok(rootHtml.includes("projectSettings:payload.projectSettings||{}"));
   assert.equal(archiveHelper, sourceHelper, "browser archive helper must be published with static assets");
   assert.ok(storyJobObject.includes("sourceStory: String(started.input.story || \"\"),"));
