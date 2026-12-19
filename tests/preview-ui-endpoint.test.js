@@ -33,5 +33,12 @@ test("preview AI director never sends the access key to Production", async () =>
   assert.ok(html.includes("Найдена сохранённая сцена"));
   assert.ok(html.includes("frameButton.dataset.keyframeApproved==='true'"));
   assert.ok(html.includes("generateButton.dataset.keyframeApproved='true'"));
+  assert.ok(html.includes("filmClip.videoId=data.video_id"));
+  assert.ok(html.includes("saved.videoId"));
+  assert.ok(html.includes("restoringSavedVideos>0"));
+  assert.ok(html.includes("const orderedScenes=(productionPlan.scenes||[]).slice().sort"));
+  assert.ok(html.includes("const orderedShots=(scene.shots||[]).slice().sort"));
+  assert.ok(html.includes("ready.length===1"));
+  assert.ok(html.includes("Сборка использует порядок сценария"));
 
 });
