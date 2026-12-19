@@ -277,11 +277,6 @@ export function createShotMediaTaskHandler(adapters) {
       && qc.confidence >= 0.8
       && (!Array.isArray(qc.issues) || qc.issues.length === 0);
 
-
-      && Number.isFinite(qc.confidence)
-      && qc.confidence >= 0.8
-      && (!Array.isArray(qc.issues) || qc.issues.length === 0);
-
     if (!qcApproved) {
       await context.updateProgress?.(100, {
         stage: "visual_review_required",
