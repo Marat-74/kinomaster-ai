@@ -333,3 +333,96 @@ test("does not bypass QC when no visual inspector is configured", async () => {
   assert.equal(result.video.status, "blocked_by_visual_qc");
   assert.equal(videoCalls, 0);
 });
+
+
+test("repairs only the failed shot and submits video after a later approval", async () => {
+  const prompts = [];
+  let inspections = 0;
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async input => {
+      prompts.push(input.prompt);
+      return { imageDataUrl: IMAGE, assetId: `candidate-${prompts.length}` };
+    },
+    inspectKeyframe: async () => {
+      inspections += 1;
+      return inspections === 1
+        ? { status: "rejected", confidence: 0.96, summary: "Нарушена видимость.",
+            issues: [{ code: "BODY_VISIBLE", severity: "error", message: "Виден корпус, должны быть видны только лапы." }] }
+        : { status: "approved", confidence: 0.94, summary: "Кадр исправлен.", issues: [] };
+    },
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "repaired-video" }; }
+  });
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  });
+
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /Виден корпус/u);
+  assert.match(prompts[1], /не переделывай соседние кадры/i);
+  assert.equal(inspections, 2);
+  assert.equal(videoCalls, 1);
+  assert.equal(result.qc.status, "approved");
+  assert.equal(result.keyframe.assetId, "candidate-2");
+  assert.equal(result.repair.attempts, 1);
+  assert.deepEqual(result.repair.history.map(item => item.status), ["rejected", "approved"]);
+});
+
+test("stops after two targeted repairs and leaves the shot blocked for review", async () => {
+  let imageCalls = 0;
+  let videoCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => ({ imageDataUrl: IMAGE, assetId: `candidate-${++imageCalls}` }),
+    inspectKeyframe: async () => ({
+      status: "rejected", confidence: 0.97, summary: "Персонаж показан неверно.",
+      issues: [{ code: "IDENTITY_MISMATCH", severity: "error", message: "Нарушена внешность персонажа." }]
+    }),
+    createVideoJob: async () => { videoCalls += 1; return { videoId: "must-not-run" }; }
+  });
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  });
+
+  assert.equal(imageCalls, 3);
+  assert.equal(result.repair.attempts, 2);
+  assert.equal(result.repair.history.length, 3);
+  assert.equal(result.video.status, "blocked_by_visual_qc");
+  assert.equal(videoCalls, 0);
+});
+
+test("does not waste image generations when the visual inspector is unavailable", async () => {
+  let imageCalls = 0;
+  const handler = createShotMediaTaskHandler({
+    resolveShotReference: async () => ({ referenceImageDataUrl: IMAGE }),
+    generateKeyframe: async () => { imageCalls += 1; return { imageDataUrl: IMAGE }; },
+    inspectKeyframe: async () => ({ status: "uncertain", confidence: null,
+      issues: [{ code: "VISUAL_QC_FAILED", severity: "warning", message: "Vision unavailable." }] }),
+    createVideoJob: async () => ({ videoId: "must-not-run" })
+  });
+  const result = await handler({
+    projectId: "project_demo",
+    payload: {
+      pipelineVersion: "1.0.0",
+      selectedCharacterIds: ["petrovich", "kuzma"],
+      scene: plan().scenes[0],
+      shot: plan().scenes[0].shots[0]
+    }
+  });
+  assert.equal(imageCalls, 1);
+  assert.equal(result.repair.attempts, 0);
+  assert.equal(result.video.status, "blocked_by_visual_qc");
+});
