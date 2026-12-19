@@ -357,7 +357,7 @@ $('importProjectArchiveFile').onchange=event=>{
 
 async function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
- try{await saveProjectSnapshot({jobId:String(jobId),projectId:String(payload.productionPlan?.projectId||payload.project?.id||''),savedAt:new Date().toISOString(),project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan:payload.productionPlan||{},directorNotes:Array.isArray(payload.directorNotes)?payload.directorNotes:[]});}catch(storageError){$('projectArchiveStatus').textContent='Сценарий открыт, но не удалось сохранить его план в локальный архив: '+String(storageError.message||storageError);}
+ try{await saveProjectSnapshot({jobId:String(jobId),projectId:String(payload.productionPlan?.projectId||payload.project?.id||''),savedAt:new Date().toISOString(),sourceStory:String(payload.sourceStory||''),projectSettings:payload.projectSettings||{},project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan:payload.productionPlan||{},directorNotes:Array.isArray(payload.directorNotes)?payload.directorNotes:[]});}catch(storageError){$('projectArchiveStatus').textContent='Сценарий открыт, но не удалось сохранить его план в локальный архив: '+String(storageError.message||storageError);}
  const productionPlan=payload.productionPlan||{};
  const planSummary=productionPlan.summary||{};
  const heading=document.createElement('h3');
@@ -930,7 +930,7 @@ async function renderStoryJobResult(job, accessKey, jobId){
   });
   gallery.append(sceneBox);
  }
- const safeJson=JSON.stringify({project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
+ const safeJson=JSON.stringify({sourceStory:payload.sourceStory||'',projectSettings:payload.projectSettings||{},project:payload.project||{},screenplay:payload.screenplay||{},semanticAnalysis:payload.semanticAnalysis||{},productionPlan,directorNotes:payload.directorNotes||[]},null,2);
  const pre=document.createElement('pre');
  pre.textContent=safeJson;
  pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#101c2d;padding:12px;border-radius:10px;font-size:13px;max-height:520px;overflow:auto';
