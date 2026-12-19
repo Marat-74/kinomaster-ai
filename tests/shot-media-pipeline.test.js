@@ -182,6 +182,12 @@ test("Worker adapters call the existing image and video routes with the referenc
       if (String(url).endsWith("/api/image/generate")) {
         return { ok: true, status: 200, json: async () => ({ ok: true, image_data_url: IMAGE, model: "mock-image" }) };
       }
+      if (String(url).endsWith("/api/image/inspect")) {
+        return { ok: true, status: 200, json: async () => ({
+          ok: true,
+          qc: { status: "approved", confidence: 0.96, issues: [] }
+        }) };
+      }
       return { ok: true, status: 202, json: async () => ({ ok: true, video_id: "wan-job-456", status: "queued" }) };
     }
   });
@@ -190,6 +196,11 @@ test("Worker adapters call the existing image and video routes with the referenc
     prompt: "test frame",
     referenceImageDataUrl: IMAGE
   });
+  const qc = await adapters.inspectKeyframe({
+    imageDataUrl: image.imageDataUrl,
+    scene: { id: "scene_1" },
+    shot: { id: "shot_1" }
+  });
   const video = await adapters.createVideoJob({
     prompt: "test movement",
     referenceImageDataUrl: image.imageDataUrl
@@ -197,8 +208,11 @@ test("Worker adapters call the existing image and video routes with the referenc
 
   assert.equal(requests[0].url, "https://preview.example/api/image/generate");
   assert.equal(requests[0].body.reference_images[0].data_url, IMAGE);
-  assert.equal(requests[1].url, "https://preview.example/api/video/create");
-  assert.equal(requests[1].body.reference_image_data_url, IMAGE);
+  assert.equal(requests[1].url, "https://preview.example/api/image/inspect");
+  assert.equal(requests[1].body.image_data_url, IMAGE);
+  assert.equal(qc.status, "approved");
+  assert.equal(requests[2].url, "https://preview.example/api/video/create");
+  assert.equal(requests[2].body.reference_image_data_url, IMAGE);
   assert.equal(video.videoId, "wan-job-456");
 });
 
