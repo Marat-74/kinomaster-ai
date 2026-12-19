@@ -197,33 +197,6 @@ function renderDirectorCharacters(){
  target.innerHTML=chars.map(c=>'<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="director-chosen" value="'+esc(c.id)+'" style="width:auto;margin-top:4px" '+(previous.has(String(c.id))?'checked':'')+'><span><b>'+esc(c.name)+'</b><br><span class="small">'+esc(c.appearance||'Внешность пока не описана')+'</span></span></label>').join('');
 }
 const STORY_JOB_STORAGE_KEY='kinoLastStoryJobId';
-function compactFrameText(value,maxLength){
- const raw=typeof value==='string'?value:(value&&typeof value==='object'?JSON.stringify(value):String(value??''));
- return raw.replace(/\s+/gu,' ').trim().slice(0,maxLength);
-}
-function buildKeyframePrompt({scene,shot,selected,identityPrompt,style}){
- const action=compactFrameText(shot.action||shot.shotDescription||shot.description||shot.visualPrompt,360);
- const sceneTitle=compactFrameText(scene.title,70);
- const sceneDescription=compactFrameText(scene.description,150);
- const environment=compactFrameText({...((scene.environment&&typeof scene.environment==='object')?scene.environment:{}),...((shot.environment&&typeof shot.environment==='object')?shot.environment:{})},130);
- const continuity=compactFrameText(scene.continuity,150);
- const characterDescriptions=selected.map(c=>compactFrameText(c.name,40)+': '+compactFrameText(c.appearance||'внешность по эталонной фотографии',115)).join('; ').slice(0,260);
- const identity=compactFrameText(identityPrompt,180);
- const parts=[
-  'Один вертикальный ключевой кадр мультфильма 9:16. Стиль: '+compactFrameText(style,80)+'.',
-  sceneTitle?'Сцена: '+sceneTitle+'.':'',
-  sceneDescription?'Контекст места и событий: '+sceneDescription+'.':'',
-  environment?'Окружение и место действия: '+environment+'.':'',
-  continuity?'Непрерывность сцены: '+continuity+'.':'',
-  'Действие именно этого кадра: '+action+'.',
-  'Персонажи: '+characterDescriptions+'.',
-  identity?'Эталонная идентичность: '+identity+'.':'',
-  'Сохраняй точные внешность, одежду, пропорции и число героев по референсам.',
-  'Не меняй место действия и положение предметов без прямого указания в действии. Не переносить предметы между руками, столом и другими местами самопроизвольно.',
-  'Покажи только описанное действие и эмоцию. Не добавляй новых событий, предметов или персонажей. Без текста и водяных знаков.'
- ];
- return parts.filter(Boolean).join('\n').slice(0,1850);
-}
 function renderStoryJobResult(job, accessKey, jobId){
  const payload=job.result||{};
  const productionPlan=payload.productionPlan||{};
@@ -423,6 +396,7 @@ function renderStoryJobResult(job, accessKey, jobId){
    animateButton.disabled=true;
    const videoStatus=document.createElement('p');
    videoStatus.className='small';
+   let keyframeQcApproved=false;
    const filmClip={url:null,label:'Сцена '+(scene.sequence||'')+', кадр '+(shot.sequence||'')};
    filmClips.push(filmClip);
    const video=document.createElement('video');
@@ -433,6 +407,11 @@ function renderStoryJobResult(job, accessKey, jobId){
    animateButton.onclick=async()=>{
     if(!image.src.startsWith('data:image/')){
      videoStatus.textContent='Сначала создай изображение ключевого кадра.';
+     return;
+    }
+    if(!keyframeQcApproved){
+     videoStatus.textContent='Кадр ещё не прошёл автоматическую проверку. Видеогенерация заблокирована.';
+     animateButton.disabled=true;
      return;
     }
     if(!confirm('Запустить собственный движок KinoMaster для создания 5-секундного движения персонажей? Задание будет обрабатываться на нашем GPU-узле. Продолжить?')) return;
@@ -483,6 +462,7 @@ function renderStoryJobResult(job, accessKey, jobId){
    button.onclick=async()=>{
     button.disabled=true;
     animateButton.disabled=true;
+    keyframeQcApproved=false;
     if(filmClip.url){
      if(filmPlayer.currentSrc===filmClip.url){
       filmPlayer.pause();
@@ -524,13 +504,29 @@ function renderStoryJobResult(job, accessKey, jobId){
      if(!refsResponse.ok||!refsData.ok||!Array.isArray(refsData.referenceImages)) throw new Error(refsData.error||'Не удалось получить сохранённые фотографии именно для этого кадра.');
      const resolvedIds=refsData.referenceImages.map(item=>String(item.characterId));
      if(resolvedIds.length!==ids.length||ids.some((id,index)=>String(id)!==resolvedIds[index])) throw new Error('Состав референсов не совпал с персонажами кадра. Генерация остановлена.');
-     const prompt=buildKeyframePrompt({
-      scene,
-      shot,
-      selected,
-      identityPrompt:refsData.identityPrompt||'',
-      style:$('directorStyle').value
-     });
+     const compactText=(value,max)=>String(value??'').replace(/\s+/gu,' ').trim().slice(0,max);
+     const action=compactText(shot.action||shot.shotDescription||shot.description||shot.visualPrompt,360);
+     const sceneTitle=compactText(scene.title,70);
+     const sceneDescription=compactText(scene.description,150);
+     const environment=compactText(JSON.stringify({...((scene.environment&&typeof scene.environment==='object')?scene.environment:{}),...((shot.environment&&typeof shot.environment==='object')?shot.environment:{})}),130);
+     const continuity=compactText(
+      shot.continuityContext?.prompt
+      || (Array.isArray(shot.continuity)?shot.continuity.map(item=>typeof item==='string'?item:item?.description||'').filter(Boolean).join('; '):scene.continuity),
+      520
+     );
+     const characterDescriptions=selected.map(c=>compactText(c.name,40)+': '+compactText(c.appearance||'внешность по эталонной фотографии',115)).join('; ').slice(0,260);
+     const prompt=[
+      'Один вертикальный ключевой кадр мультфильма 9:16. Стиль: '+compactText($('directorStyle').value,80)+'.',
+      sceneTitle?'Сцена: '+sceneTitle+'.':'',
+      sceneDescription?'Контекст места и событий: '+sceneDescription+'.':'',
+      environment&&environment!=='{}'?'Окружение: '+environment+'.':'',
+      continuity?'Контекст непрерывности: '+continuity:'',
+      'Действие именно этого кадра: '+action+'.',
+      'Персонажи: '+characterDescriptions+'.',
+      compactText(refsData.identityPrompt,180),
+      'Сохраняй точные внешность, одежду, пропорции и число героев по референсам.',
+      'Не меняй место действия и положение предметов без прямого указания. Не добавляй новых событий, предметов или персонажей. Без текста и водяных знаков.'
+     ].filter(Boolean).join('\n').slice(0,1850);
      const response=await fetch(STORY_WORKER_URL+'/api/image/generate',{
       method:'POST',
       headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
@@ -544,9 +540,41 @@ function renderStoryJobResult(job, accessKey, jobId){
      if(!response.ok||!data.ok||!data.image_data_url){const reason=[data.error,data.details].filter(Boolean).join(': ')||'Модель не вернула изображение';throw new Error(reason+' (HTTP '+response.status+').');}
      image.src=data.image_data_url;
      image.style.display='block';
-     animateButton.disabled=false;
-     videoStatus.textContent='Кадр готов. Видео можно создать отдельно на собственном движке KinoMaster.';
-     status.textContent='Ключевой кадр создан моделью '+(data.model||'Workers AI')+'.';
+     status.textContent='Кадр создан. Проверяем соответствие сценарию...';
+     videoStatus.textContent='Автоматический контролёр проверяет изображение. До завершения проверки видео недоступно.';
+     const qcResponse=await fetch(STORY_WORKER_URL+'/api/image/inspect',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
+      body:JSON.stringify({
+       image_data_url:data.image_data_url,
+       scene,
+       shot:{
+        ...shot,
+        action,
+        characterIdentityRequirements:selected.map(c=>compactText(c.name,40)+': '+compactText(c.appearance||'внешность по эталонной фотографии',115)).join('; ').slice(0,700),
+        continuityContext:shot.continuityContext||{prompt:continuity}
+       }
+      }),
+      cache:'no-store'
+     });
+     const qcData=await qcResponse.json().catch(()=>({}));
+     const qc=qcData.qc;
+     keyframeQcApproved=Boolean(
+      qcResponse.ok&&qcData.ok&&qc&&qc.status==='approved'
+      &&Number.isFinite(qc.confidence)&&qc.confidence>=0.8
+      &&(!Array.isArray(qc.issues)||qc.issues.length===0)
+     );
+     if(keyframeQcApproved){
+      animateButton.disabled=false;
+      videoStatus.textContent='Проверка пройдена ('+Math.round(qc.confidence*100)+'%). Можно запускать видеодвижок.';
+      status.textContent='Кадр создан и прошёл визуальную проверку: '+(qc.summary||'соответствует сценарию')+'. Модель: '+(data.model||'Workers AI')+'.';
+     }else{
+      animateButton.disabled=true;
+      const issues=Array.isArray(qc?.issues)?qc.issues.map(item=>item.message).filter(Boolean).slice(0,3).join(' '):'';
+      const reason=qc?.summary||issues||qcData.details||qcData.error||'Контролёр не подтвердил соответствие кадра.';
+      videoStatus.textContent='Видео заблокировано: '+reason+' Статус проверки: '+(qc?.status||'неизвестен')+'.';
+      status.textContent='Кадр создан, но не прошёл автоматическую проверку. Можно пересоздать изображение.';
+     }
      button.textContent='Создать заново';
     }catch(error){
      status.textContent='Не удалось создать кадр: '+String(error.message||error);
@@ -713,7 +741,33 @@ $('makeVideo').onclick=async()=>{
  };
 
  try{
-  status.textContent='Отправляем запрос в собственный движок KinoMaster...';
+  status.textContent='Проверяем исходное изображение перед запуском видеодвижка...';
+
+  const qcResponse=await fetch(WORKER_URL+'/api/image/inspect',{
+   method:'POST',
+   headers,
+   body:JSON.stringify({
+    image_data_url:character.image,
+    scene:{},
+    shot:{
+     action:prompt,
+     characterIdentityRequirements:character.name+': '+String(character.appearance||'внешность по эталонной фотографии').slice(0,500)
+    }
+   })
+  });
+  const qcData=await qcResponse.json().catch(()=>({}));
+  const qc=qcData.qc;
+  const qcApproved=Boolean(
+   qcResponse.ok&&qcData.ok&&qc&&qc.status==='approved'
+   &&Number.isFinite(qc.confidence)&&qc.confidence>=0.8
+   &&(!Array.isArray(qc.issues)||qc.issues.length===0)
+  );
+  if(!qcApproved){
+   const reason=qc?.summary||qcData.details||qcData.error||'Контролёр не подтвердил соответствие изображения.';
+   throw new Error('Видеогенерация остановлена: '+reason);
+  }
+
+  status.textContent='Изображение проверено. Отправляем запрос в собственный движок KinoMaster...';
 
   const response=await fetch(WORKER_URL+'/api/video/create',{
    method:'POST',
