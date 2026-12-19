@@ -4,6 +4,10 @@ import {
   validateScene,
   SCENE_STATUSES
 } from "./engine-contracts.js";
+import {
+  validateContinuity,
+  buildShotContinuityContext
+} from "./continuity-engine.js";
 
 export const SCREENPLAY_PRODUCTION_PLANNER_VERSION = "1.0";
 
@@ -140,7 +144,7 @@ function getBeatDescription(beat, sceneIndex, beatIndex) {
   return description;
 }
 
-function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex) {
+function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex, previousBeat = null) {
   if (!isObject(beat)) {
     throw new ScreenplayProductionPlannerError(
       "Every beat must be an object",
@@ -186,15 +190,28 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex) {
     }
   }
 
-  const shotEnvironment = beat.environment ?? scene.environment ?? {};
+  const shotEnvironment = {
+    ...(isObject(scene.environment) ? scene.environment : {}),
+    ...(isObject(beat.environment) ? beat.environment : {})
+  };
+  const continuityContext = buildShotContinuityContext({
+    scene,
+    beat,
+    previousBeat
+  });
+  // An unannounced location change is not allowed to leak into the image prompt.
+  if (continuityContext.location && !continuityContext.transitionAllowed) {
+    shotEnvironment.location = continuityContext.location;
+  }
   const visualPrompt = [
     `Описание сцены: ${scene.description}`,
     `Действие кадра: ${description}`,
     `Персонажи: ${characterIds.join(", ") || "не указаны"}`,
     `Окружение: ${JSON.stringify(shotEnvironment)}`,
     "Сохранять утверждённый внешний вид персонажей и непрерывность сцены.",
-    "Не добавлять события, которых нет в сценарии."
-  ].join("\n");
+    "Не добавлять события, которых нет в сценарии.",
+    continuityContext.prompt
+  ].filter(Boolean).join("\n");
 
   return {
     sceneId,
@@ -202,6 +219,14 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex) {
     characterIds: [...characterIds],
     shotDescription: description,
     environment: structuredClone(shotEnvironment),
+    continuity: [
+      ...(Array.isArray(scene.continuity) ? scene.continuity : []),
+      ...(Array.isArray(beat.continuity) ? beat.continuity : [])
+    ],
+    continuityContext,
+    stateBefore: isObject(beat.stateBefore) ? structuredClone(beat.stateBefore) : null,
+    stateAfter: isObject(beat.stateAfter) ? structuredClone(beat.stateAfter) : null,
+    transition: isObject(beat.transition) ? structuredClone(beat.transition) : null,
     camera: normalizeCamera(beat.camera),
     durationSeconds,
     visualPrompt,
@@ -306,7 +331,8 @@ export function planScreenplayProduction(input = {}) {
           sceneId,
           beatIndex + 1,
           sceneIndex,
-          beatIndex
+          beatIndex,
+          beatIndex > 0 ? sourceScene.beats[beatIndex - 1] : null
         )
     );
 
@@ -319,6 +345,12 @@ export function planScreenplayProduction(input = {}) {
       environment: isObject(sourceScene.environment)
         ? sourceScene.environment
         : {},
+      continuity: Array.isArray(sourceScene.continuity)
+        ? sourceScene.continuity
+        : [],
+      transition: isObject(sourceScene.transition)
+        ? sourceScene.transition
+        : null,
       shots,
       estimatedDurationSeconds: durationSeconds,
       status: SCENE_STATUSES.PLANNED
@@ -338,6 +370,8 @@ export function planScreenplayProduction(input = {}) {
 
     plannedScenes.push(scene);
   }
+
+  const continuityReport = validateContinuity(input.screenplay.scenes);
 
   const totalDurationSeconds = plannedScenes.reduce(
     (total, scene) =>
@@ -360,6 +394,7 @@ export function planScreenplayProduction(input = {}) {
     ],
 
     scenes: plannedScenes,
+    continuityReport,
 
     summary: {
       sceneCount: plannedScenes.length,
@@ -375,6 +410,9 @@ export function planScreenplayProduction(input = {}) {
       "Каждый сценарный бит преобразован в отдельный кадр.",
       "Идентификаторы выбранных персонажей проверены.",
       "Сцены проверены контрактами движка.",
+      continuityReport.valid
+        ? "Проверка непрерывности: нарушений локаций не обнаружено."
+        : "Проверка непрерывности обнаружила " + continuityReport.summary.issueCount + " потенциальных нарушений; требуется исправить план до генерации.",
       "Генерация изображений, видео и звука не запускалась."
     ]
   };
