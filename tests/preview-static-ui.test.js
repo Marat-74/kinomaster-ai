@@ -6,6 +6,8 @@ test("isolated Preview serves the test UI as static assets", async () => {
   const rootHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const configText = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  const archiveHelper = await readFile(new URL("../public/core/portable-project-archive.js", import.meta.url), "utf8");
+  const sourceHelper = await readFile(new URL("../core/portable-project-archive.js", import.meta.url), "utf8");
   const config = JSON.parse(configText);
 
   assert.equal(publicHtml, rootHtml, "published Preview page must match the tested branch UI");
@@ -29,4 +31,7 @@ test("project archives preserve and restore complete screenplay production plans
   assert.ok(rootHtml.includes("saveProjectSnapshot({jobId:String(jobId)"));
   assert.ok(rootHtml.includes("await renderStoryJobResult({status:'completed'"));
   assert.ok(rootHtml.includes("validateProjectSnapshots(archive)"));
+  assert.ok(rootHtml.includes("sourceStory:String(payload.sourceStory||'')"));
+  assert.ok(rootHtml.includes("projectSettings:payload.projectSettings||{}"));
+  assert.equal(archiveHelper, sourceHelper, "browser archive helper must be published with static assets");
 });
