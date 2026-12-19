@@ -13,9 +13,12 @@ test("preview AI director never sends the access key to Production", async () =>
     /const STORY_WORKER_URL='https:\/\/kinomaster-ai\.mar1ik-b07\.workers\.dev';/
   );
   assert.match(html, /'X-KinoMaster-Key':accessKey/);
-  assert.ok(html.includes("function buildKeyframePrompt("));
-  assert.ok(html.includes("const prompt=buildKeyframePrompt("));
   assert.ok(html.includes(".slice(0,1850)"));
-  assert.ok(html.includes("Непрерывность сцены"));
+  assert.ok(html.includes("Контекст непрерывности: '+continuity"));
+  assert.ok(html.includes("keyframeQcApproved=false"));
+  assert.ok(html.includes("'/api/image/inspect'"));
+  assert.ok(html.includes("qc.status==='approved'"));
+  assert.ok(html.includes("animateButton.disabled=true"));
+  assert.ok(html.includes("Визуальная проверка"));
 
 });
