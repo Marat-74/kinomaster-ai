@@ -37,7 +37,9 @@ export function validateProjectSnapshots(archive) {
       throw new PortableProjectArchiveError("В архиве повторяется ID сценария.");
     }
     seen.add(snapshot.jobId);
-    if (!isPlainObject(snapshot.project) ||
+    if (typeof snapshot.sourceStory !== "string" || !snapshot.sourceStory.trim() ||
+        !isPlainObject(snapshot.projectSettings) ||
+        !isPlainObject(snapshot.project) ||
         !isPlainObject(snapshot.screenplay) ||
         !isPlainObject(snapshot.productionPlan) ||
         !Array.isArray(snapshot.productionPlan.scenes) ||
