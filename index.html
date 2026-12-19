@@ -419,7 +419,8 @@ function renderStoryJobResult(job, accessKey, jobId){
   allStatus.textContent='Готово: обработано '+completed+' кадров. Если отдельный кадр не создался, смотри сообщение под ним.';
   allButton.disabled=false;
  };
- for(const scene of (productionPlan.scenes||[])){
+ const orderedScenes=(productionPlan.scenes||[]).slice().sort((a,b)=>(Number(a.sequence)||0)-(Number(b.sequence)||0));
+ for(const scene of orderedScenes){
   const sceneBox=document.createElement('section');
   sceneBox.style.cssText='padding:12px;border:1px solid #31445f;border-radius:12px';
   const sceneTitle=document.createElement('h4');
@@ -434,7 +435,8 @@ function renderStoryJobResult(job, accessKey, jobId){
   saveSceneButton.disabled=true;
   const checkpointStatus=document.createElement('p');
   checkpointStatus.className='small';
-  for(const shot of (scene.shots||[])){
+  const orderedShots=(scene.shots||[]).slice().sort((a,b)=>(Number(a.sequence)||0)-(Number(b.sequence)||0));
+  for(const shot of orderedShots){
    const shotBox=document.createElement('div');
    shotBox.style.cssText='padding:10px 0;border-top:1px solid #31445f';
    const description=document.createElement('p');
