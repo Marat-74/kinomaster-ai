@@ -114,3 +114,14 @@ These findings are the starting point for implementation, not a claim that the f
 ## Safety and deployment policy
 
 All work starts on `preview-secret-check`. Do not modify `main`, Production Worker, production secrets, or production routing without explicit user permission. Avoid large prompt expansions; keep model context compact and test with fixtures before spending image-generation quota.
+
+
+## Visual QC implementation update
+
+The Preview branch now has a provider-neutral visual-QC contract and an authenticated Worker endpoint backed by Cloudflare Workers AI vision. The current default model is Meta Llama 3.2 11B Vision Instruct; the model can be overridden with `KEYFRAME_QC_MODEL`.
+
+A generated keyframe is inspected against its shot action, scene location, continuity notes, and explicit visibility constraints. Only an explicit approval with confidence at least 0.80 and no reported issues may proceed to the motion stage. Rejected, uncertain, unavailable, malformed, or failed inspections block motion submission and preserve a review result. Re-generating a keyframe clears its previous approval.
+
+The direct Preview storyboard UI also runs this gate before enabling its animation button. The task-pipeline handler independently enforces the same gate, so the control is not limited to presentation logic.
+
+Limitations: the first visual-QC version uses one generated image plus text requirements; it does not yet compare the output against all original character reference images side-by-side, and its confidence value is a model estimate rather than a calibrated accuracy guarantee. The model requires Workers AI availability and may require account-level model license acceptance. No live model call is made by CI tests.
