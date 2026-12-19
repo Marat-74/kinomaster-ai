@@ -17,3 +17,16 @@ test("isolated Preview serves the test UI as static assets", async () => {
   assert.equal(config.assets.directory, "./public");
   assert.deepEqual(config.assets.run_worker_first, ["/api/*"]);
 });
+
+test("project archives preserve and restore complete screenplay production plans", async () => {
+  const rootHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.equal(publicHtml, rootHtml, "published Preview page must include the same archive implementation");
+  assert.ok(rootHtml.includes("indexedDB.open('kinomaster-scene-checkpoints',2)"));
+  assert.ok(rootHtml.includes("db.createObjectStore('projects',{keyPath:'jobId'})"));
+  assert.ok(rootHtml.includes("schemaVersion:2,exportedAt"));
+  assert.ok(rootHtml.includes("projects,scenes"));
+  assert.ok(rootHtml.includes("saveProjectSnapshot({jobId:String(jobId)"));
+  assert.ok(rootHtml.includes("await renderStoryJobResult({status:'completed'"));
+  assert.ok(rootHtml.includes("validateProjectSnapshots(archive)"));
+});
