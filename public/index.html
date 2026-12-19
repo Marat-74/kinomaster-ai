@@ -259,7 +259,7 @@ function validateProjectArchive(archive){
   if(seen.has(record.checkpointId)) throw new Error('В архиве повторяется идентификатор сцены.');
   seen.add(record.checkpointId);
   for(const shot of record.shots){
-   if(!shot||typeof shot.shotId!=='string'||!/^data:image\\/(png|jpeg|webp);base64,/i.test(shot.imageDataUrl||'')) throw new Error('В архиве найден кадр без корректного PNG/JPEG/WEBP изображения.');
+   if(!shot||typeof shot.shotId!=='string'||!/^data:image\/(png|jpeg|webp);base64,/i.test(shot.imageDataUrl||'')) throw new Error('В архиве найден кадр без корректного PNG/JPEG/WEBP изображения.');
    if(shot.imageDataUrl.length>16*1024*1024) throw new Error('Размер одного изображения превышает допустимый предел.');
    if(shot.videoId!=null&&typeof shot.videoId!=='string') throw new Error('Некорректный ID видео в архиве.');
   }
