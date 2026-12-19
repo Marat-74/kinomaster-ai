@@ -261,7 +261,7 @@ function validateProjectArchive(archive){
   if(!character||character.id==null||!String(character.id)||typeof character.name!=='string'||!character.name.trim()) throw new Error('В архиве найден персонаж без ID или имени.');
   if(characterIds.has(String(character.id))) throw new Error('В архиве повторяется ID персонажа.');
   characterIds.add(String(character.id));
-  if(character.image!=null&&(!/^data:image\\/(png|jpeg|webp);base64,/i.test(character.image)||character.image.length>16*1024*1024)) throw new Error('Некорректное или слишком большое эталонное изображение персонажа.');
+  if(character.image!=null&&(!/^data:image\/(png|jpeg|webp);base64,/i.test(character.image)||character.image.length>16*1024*1024)) throw new Error('Некорректное или слишком большое эталонное изображение персонажа.');
  }
  const seen=new Set();
  for(const record of archive.scenes){
@@ -327,7 +327,7 @@ async function importProjectArchive(file){
     transaction.onabort=()=>reject(transaction.error||new Error('Восстановление архива отменено.'));
    });
   }finally{db.close();}
-  status.textContent='Восстановлено сцен: '+imported+'. Пропущено совпадающих сцен: '+skipped+'. Существующие сцены не перезаписывались. Открой тот же сценарий, чтобы загрузить восстановленные кадры.';
+  status.textContent='Восстановлено сцен: '+imported+'. Пропущено совпадающих сцен: '+skipped+'. Существующие сцены не перезаписывались. Персонажей добавлено: '+charactersImported+', совпадающих пропущено: '+charactersSkipped+'. Открой тот же сценарий, чтобы загрузить восстановленные кадры.'+characterSaveWarning;
  }catch(error){status.textContent='Архив не восстановлен: '+String(error.message||error);}
 }
 $('exportProjectArchive').onclick=exportProjectArchive;
