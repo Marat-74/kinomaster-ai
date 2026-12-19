@@ -7,6 +7,10 @@ import { buildSemanticBenchmarkPrompt } from "./core/semantic-benchmark-prompt.j
 import { validateSemanticEvents } from "./core/semantic-event-contracts.js";
 import { StoryJobDurableObject } from "./core/story-job-object.js";
 import { extractCharacterReferenceAssets } from "./core/character-reference-assets.js";
+import {
+  buildVisualQcPrompt,
+  normalizeVisualQcResult
+} from "./core/visual-quality-control.js";
 
 export { StoryJobDurableObject };
 
@@ -138,6 +142,7 @@ function isStoryProviderConfigured(env) {
 }
 const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const IMG2IMG_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
+const DEFAULT_VISUAL_QC_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 
 export default {
   async fetch(request, env) {
@@ -159,6 +164,8 @@ export default {
         status: "ok",
         service: "KinoMaster AI",
         image_generation: Boolean(env.AI),
+        visual_quality_control: Boolean(env.AI),
+        visual_quality_control_model: env.KEYFRAME_QC_MODEL || DEFAULT_VISUAL_QC_MODEL,
         story_generation: isStoryProviderConfigured(env),
         story_provider: getStoryProvider(env),
         story_model: getStoryModel(env),
@@ -184,6 +191,7 @@ export default {
       url.pathname === "/api/video/create" ||
       url.pathname === "/api/video/status" ||
       url.pathname === "/api/image/generate" ||
+      url.pathname === "/api/image/inspect" ||
       url.pathname === "/api/story/direct" ||
       url.pathname === "/api/story/semantic" ||
       url.pathname === "/api/story/jobs" ||
@@ -570,6 +578,61 @@ export default {
           error: "Ошибка генерации изображения",
           details: String(error.message || error)
         }, 500);
+      }
+    }
+
+    // ВИЗУАЛЬНЫЙ КОНТРОЛЬ КАЧЕСТВА КЛЮЧЕВОГО КАДРА.
+    if (url.pathname === "/api/image/inspect") {
+      if (request.method !== "POST") return json({ error: "Разрешён только POST" }, 405);
+      if (!env.AI || typeof env.AI.run !== "function") {
+        return json({ error: "Не подключена модель Workers AI для визуальной проверки" }, 503);
+      }
+
+      try {
+        const rawBody = await request.text();
+        if (rawBody.length > 12 * 1024 * 1024) {
+          return json({ error: "Изображение для проверки превышает лимит 12 МБ" }, 413);
+        }
+        const body = JSON.parse(rawBody);
+        const imageDataUrl = String(body.image_data_url || "").trim();
+        if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
+          return json({ error: "Для визуальной проверки требуется изображение PNG, JPG или WEBP" }, 400);
+        }
+        if (imageDataUrl.length > 11 * 1024 * 1024) {
+          return json({ error: "Изображение для проверки слишком большое" }, 413);
+        }
+
+        const model = String(env.KEYFRAME_QC_MODEL || DEFAULT_VISUAL_QC_MODEL).trim();
+        const prompt = buildVisualQcPrompt({
+          scene: body.scene || {},
+          shot: body.shot || {}
+        });
+        const response = await env.AI.run(model, {
+          messages: [{
+            role: "user",
+            content: prompt
+          }],
+          image: imageDataUrl
+        });
+
+        const rawAnswer = typeof response === "string"
+          ? response
+          : response?.response || response?.result || response?.description || "";
+        const qc = normalizeVisualQcResult(rawAnswer, { model });
+
+        return json({
+          ok: true,
+          provider: "cloudflare-workers-ai",
+          model,
+          qc
+        });
+      } catch (error) {
+        return json({
+          error: "Не удалось выполнить визуальную проверку кадра",
+          details: String(error?.message || error),
+          component: "visual-quality-control",
+          retryable: false
+        }, 502);
       }
     }
 
