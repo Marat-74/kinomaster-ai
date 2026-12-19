@@ -253,6 +253,16 @@ async function listAllSceneCheckpoints(){
 function validateProjectArchive(archive){
  if(!archive||archive.format!=='kinomaster-project-archive'||archive.schemaVersion!==1||!Array.isArray(archive.scenes)) throw new Error('Файл не является поддерживаемым архивом KinoMaster.');
  if(archive.scenes.length>200) throw new Error('В архиве слишком много сцен (максимум 200).');
+ if(archive.characters!=null&&!Array.isArray(archive.characters)) throw new Error('Некорректная библиотека персонажей в архиве.');
+ const characters=archive.characters||[];
+ if(characters.length>200) throw new Error('В архиве слишком много персонажей (максимум 200).');
+ const characterIds=new Set();
+ for(const character of characters){
+  if(!character||character.id==null||!String(character.id)||typeof character.name!=='string'||!character.name.trim()) throw new Error('В архиве найден персонаж без ID или имени.');
+  if(characterIds.has(String(character.id))) throw new Error('В архиве повторяется ID персонажа.');
+  characterIds.add(String(character.id));
+  if(character.image!=null&&(!/^data:image\\/(png|jpeg|webp);base64,/i.test(character.image)||character.image.length>16*1024*1024)) throw new Error('Некорректное или слишком большое эталонное изображение персонажа.');
+ }
  const seen=new Set();
  for(const record of archive.scenes){
   if(!record||typeof record.checkpointId!=='string'||!record.checkpointId||!Array.isArray(record.shots)||record.shots.length>500) throw new Error('Повреждена запись сцены в архиве.');
@@ -272,14 +282,14 @@ async function exportProjectArchive(){
   status.textContent='Собираем сохранённые сцены...';
   const scenes=await listAllSceneCheckpoints();
   if(!scenes.length){status.textContent='Пока нет сохранённых одобренных сцен для экспорта.';return;}
-  const archive={format:'kinomaster-project-archive',schemaVersion:1,exportedAt:new Date().toISOString(),scenes};
+  const archive={format:'kinomaster-project-archive',schemaVersion:1,exportedAt:new Date().toISOString(),characters:chars,scenes};
   const blob=new Blob([JSON.stringify(archive)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   link.href=url;link.download='kinomaster-project-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
   const shots=scenes.reduce((sum,scene)=>sum+(scene.shots||[]).length,0);
-  status.textContent='Архив создан: '+scenes.length+' сцен, '+shots+' кадров. ID готовых видео сохранены; MP4-файлы в архив не включены.';
+  status.textContent='Архив создан: '+scenes.length+' сцен, '+shots+' кадров и '+chars.length+' персонажей. ID готовых видео сохранены; MP4-файлы в архив не включены.';
  }catch(error){status.textContent='Не удалось создать архив: '+String(error.message||error);}
 }
 async function importProjectArchive(file){
@@ -290,6 +300,13 @@ async function importProjectArchive(file){
   status.textContent='Проверяем архив...';
   const archive=JSON.parse(await file.text());
   const scenes=validateProjectArchive(archive);
+  let charactersImported=0,charactersSkipped=0,characterSaveWarning='';
+  if(Array.isArray(archive.characters)&&archive.characters.length){
+   const merged=chars.slice();
+   const known=new Set(merged.map(character=>String(character.id)));
+   for(const character of archive.characters){if(known.has(String(character.id))){charactersSkipped++;continue;}merged.push(character);known.add(String(character.id));charactersImported++;}
+   try{localStorage.setItem(KEY,JSON.stringify(merged));chars=merged;render();}catch(error){characterSaveWarning=' Библиотека персонажей не сохранена: '+String(error.message||error);}
+  }
   const db=await openSceneCheckpointDb();
   let imported=0,skipped=0;
   try{
