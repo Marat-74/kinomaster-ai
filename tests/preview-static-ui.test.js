@@ -23,6 +23,7 @@ test("project archives preserve and restore complete screenplay production plans
   const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const archiveHelper = await readFile(new URL("../public/core/portable-project-archive.js", import.meta.url), "utf8");
   const sourceHelper = await readFile(new URL("../core/portable-project-archive.js", import.meta.url), "utf8");
+  const storyJobObject = await readFile(new URL("../core/story-job-object.js", import.meta.url), "utf8");
   assert.equal(publicHtml, rootHtml, "published Preview page must include the same archive implementation");
   assert.ok(rootHtml.includes("indexedDB.open('kinomaster-scene-checkpoints',2)"));
   assert.ok(rootHtml.includes("db.createObjectStore('projects',{keyPath:'jobId'})"));
@@ -34,4 +35,7 @@ test("project archives preserve and restore complete screenplay production plans
   assert.ok(rootHtml.includes("sourceStory:String(payload.sourceStory||'')"));
   assert.ok(rootHtml.includes("projectSettings:payload.projectSettings||{}"));
   assert.equal(archiveHelper, sourceHelper, "browser archive helper must be published with static assets");
+  assert.ok(storyJobObject.includes("sourceStory: String(started.input.story || \"\"),"));
+  assert.ok(storyJobObject.includes("projectSettings: {"));
+  assert.ok(storyJobObject.includes("productionPreferences: started.input.productionPreferences || {}"));
 });
