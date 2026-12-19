@@ -42,3 +42,20 @@ test("preview AI director never sends the access key to Production", async () =>
   assert.ok(html.includes("Сборка использует порядок сценария"));
 
 });
+
+test("portable project archive is exposed in the Preview UI and never overwrites existing scenes", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.equal(html, publicHtml);
+  assert.match(html, /kinomaster-project-archive/);
+  assert.match(html, /schemaVersion:1/);
+  assert.match(html, /listAllSceneCheckpoints/);
+  assert.match(html, /getAll\(\)/);
+  assert.match(html, /store\.add\(record\)/);
+  assert.match(html, /existing\.has\(String\(record\.checkpointId\)\)/);
+  assert.match(html, /100\*1024\*1024/);
+  assert.match(html, /16\*1024\*1024/);
+  assert.match(html, /shot\.videoId/);
+  assert.match(html, /MP4-файлы в архив не включены/);
+  assert.match(html, /importProjectArchiveFile/);
+});
