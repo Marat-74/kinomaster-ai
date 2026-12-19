@@ -201,6 +201,12 @@ export function createShotMediaTaskHandler(adapters) {
       throw new Error("Character library adapter did not return 1-4 valid saved character reference images");
     }
 
+    const keyframePrompt = buildCompactKeyframePrompt({
+      scene,
+      shot,
+      identityPrompt: reference.identityPrompt
+    });
+
     const maxVisualRepairAttempts = Math.min(2, Math.max(0,
       Number.isInteger(adapters.maxVisualRepairAttempts) ? adapters.maxVisualRepairAttempts : 2
     ));
