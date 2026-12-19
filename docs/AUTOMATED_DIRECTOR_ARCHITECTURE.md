@@ -134,3 +134,12 @@ The shot media handler now retries only the current keyframe after a visual reje
 The default is two repair attempts after the initial generation (three candidates maximum). Every candidate receives a separate QC history entry. An approved candidate proceeds to motion immediately and is not regenerated. If the limit is exhausted, or the inspector itself is unavailable/failed, the latest candidate remains blocked for review. Video submission remains fail-closed.
 
 This is implemented in the provider-neutral shot media pipeline and covered with mocked tests. It does not yet claim durable image-asset storage or prove that the direct browser storyboard bulk-generation flow is fully routed through this coordinator; those are separate integration/persistence steps.
+
+
+## Approved scene checkpoints — Preview
+
+The browser storyboard now offers **Save approved scene** only when every shot in that scene has passed visual QC. The checkpoint stores the scene/shot order, approved keyframe data URLs, character IDs, image model metadata, and QC summary in the browser's IndexedDB database. When the same story job is opened again in the same browser profile, saved keyframes are restored and their animation controls remain available.
+
+Changing a shot invalidates that shot's in-memory approval and disables saving until all current shots pass QC again. The previously saved checkpoint is retained as the last approved version until the replacement scene is explicitly saved.
+
+Scope/limitations: this first persistence layer is local to the browser profile/device; it is not cloud-synced and does not yet create a portable project archive or assemble saved keyframes into a final video. IndexedDB quota/private-browsing restrictions can prevent saving, and the UI reports that failure. Cloud asset storage and cross-device project recovery remain future work.
