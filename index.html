@@ -510,6 +510,7 @@ function renderStoryJobResult(job, accessKey, jobId){
     keyframeQcApproved=false;
     checkpointShots.delete(String(shot.id));
     saveSceneButton.disabled=true;
+    saveSceneButton.textContent='Сохранить одобренную сцену';
     checkpointStatus.textContent='Сцена изменяется. После повторной проверки всех кадров её можно будет сохранить заново.';
     if(filmClip.url){
      if(filmPlayer.currentSrc===filmClip.url){
