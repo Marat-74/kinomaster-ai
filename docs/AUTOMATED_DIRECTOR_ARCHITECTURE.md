@@ -159,8 +159,8 @@ Limitations: job IDs and scene assets remain local to the same browser profile. 
 
 ## Portable project archive — Preview
 
-The Director panel now exports all locally saved scene checkpoints to a versioned JSON archive. The archive includes scene metadata, ordered approved shots, embedded keyframe image data URLs, QC records and completed video job IDs. Import validates the archive format, limits scene/shot counts and image payload size, accepts only PNG/JPEG/WEBP image data URLs, and rejects duplicate scene IDs inside the archive.
+The Director panel now exports all locally saved scene checkpoints to a versioned JSON archive. The archive includes the local character library (profiles and available reference images), scene metadata, ordered approved shots, embedded keyframe image data URLs, QC records and completed video job IDs. Import validates the archive format, limits scene/shot counts and image payload size, accepts only PNG/JPEG/WEBP image data URLs, and rejects duplicate scene IDs inside the archive.
 
-Import is deliberately non-destructive: if a checkpoint ID already exists on the device, the imported copy is skipped rather than overwriting the local scene. This protects newer work from an older backup. After import, the user reopens the matching story job to restore its scenes and query saved video job IDs.
+Character profiles are merged by stable character ID; existing local profiles are kept. Import is deliberately non-destructive: if a checkpoint ID already exists on the device, the imported copy is skipped rather than overwriting the local scene. This protects newer work from an older backup. After import, the user reopens the matching story job to restore its scenes and query saved video job IDs.
 
 Limitations: the JSON archive currently embeds approved images but not MP4 file bytes. Completed video IDs are retained so the same motion service can be queried for the MP4, while an expired/deleted remote video cannot be reconstructed from the ID alone. The export is capped at 100 MB on import; very large projects may need to be split in a later archive format. The feature performs no AI calls and does not change Production.
