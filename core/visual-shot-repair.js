@@ -4,7 +4,7 @@
  */
 
 function clean(value, max = 260) {
-  return typeof value === "string" ? value.trim().replace(/\\s+/gu, " ").slice(0, max) : "";
+  return typeof value === "string" ? value.trim().replace(/\s+/gu, " ").slice(0, max) : "";
 }
 
 export function shouldRetryVisualQc(qc) {
