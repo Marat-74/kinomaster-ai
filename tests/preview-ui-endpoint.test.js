@@ -20,5 +20,11 @@ test("preview AI director never sends the access key to Production", async () =>
   assert.ok(html.includes("qc.status==='approved'"));
   assert.ok(html.includes("animateButton.disabled=true"));
   assert.ok(html.includes("Автоматический контролёр проверяет изображение"));
+  assert.ok(html.includes("for(let attempt=0;attempt<=2;attempt++)"));
+  assert.ok(html.includes("ТОЧЕЧНОЕ ИСПРАВЛЕНИЕ ТЕКУЩЕГО КАДРА"));
+  assert.ok(html.includes("Не переделывай соседние кадры и всю сцену"));
+  assert.ok(html.includes("после '+repairAttempts+' автоматических исправлений"));
+  const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.equal(html, publicHtml);
 
 });
