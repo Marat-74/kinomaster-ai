@@ -551,6 +551,7 @@ function renderStoryJobResult(job, accessKey, jobId){
        shot:{
         ...shot,
         action,
+        characterIdentityRequirements:selected.map(c=>compactText(c.name,40)+': '+compactText(c.appearance||'внешность по эталонной фотографии',115)).join('; ').slice(0,700),
         continuityContext:shot.continuityContext||{prompt:continuity}
        }
       }),
