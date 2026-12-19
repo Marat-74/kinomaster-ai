@@ -396,6 +396,7 @@ function renderStoryJobResult(job, accessKey, jobId){
    animateButton.disabled=true;
    const videoStatus=document.createElement('p');
    videoStatus.className='small';
+   let keyframeQcApproved=false;
    const filmClip={url:null,label:'Сцена '+(scene.sequence||'')+', кадр '+(shot.sequence||'')};
    filmClips.push(filmClip);
    const video=document.createElement('video');
@@ -406,6 +407,11 @@ function renderStoryJobResult(job, accessKey, jobId){
    animateButton.onclick=async()=>{
     if(!image.src.startsWith('data:image/')){
      videoStatus.textContent='Сначала создай изображение ключевого кадра.';
+     return;
+    }
+    if(!keyframeQcApproved){
+     videoStatus.textContent='Кадр ещё не прошёл автоматическую проверку. Видеогенерация заблокирована.';
+     animateButton.disabled=true;
      return;
     }
     if(!confirm('Запустить собственный движок KinoMaster для создания 5-секундного движения персонажей? Задание будет обрабатываться на нашем GPU-узле. Продолжить?')) return;
@@ -533,9 +539,40 @@ function renderStoryJobResult(job, accessKey, jobId){
      if(!response.ok||!data.ok||!data.image_data_url){const reason=[data.error,data.details].filter(Boolean).join(': ')||'Модель не вернула изображение';throw new Error(reason+' (HTTP '+response.status+').');}
      image.src=data.image_data_url;
      image.style.display='block';
-     animateButton.disabled=false;
-     videoStatus.textContent='Кадр готов. Видео можно создать отдельно на собственном движке KinoMaster.';
-     status.textContent='Ключевой кадр создан моделью '+(data.model||'Workers AI')+'.';
+     status.textContent='Кадр создан. Проверяем соответствие сценарию...';
+     videoStatus.textContent='Автоматический контролёр проверяет изображение. До завершения проверки видео недоступно.';
+     const qcResponse=await fetch(STORY_WORKER_URL+'/api/image/inspect',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-KinoMaster-Key':accessKey},
+      body:JSON.stringify({
+       image_data_url:data.image_data_url,
+       scene,
+       shot:{
+        ...shot,
+        action,
+        continuityContext:shot.continuityContext||{prompt:continuity}
+       }
+      }),
+      cache:'no-store'
+     });
+     const qcData=await qcResponse.json().catch(()=>({}));
+     const qc=qcData.qc;
+     keyframeQcApproved=Boolean(
+      qcResponse.ok&&qcData.ok&&qc&&qc.status==='approved'
+      &&Number.isFinite(qc.confidence)&&qc.confidence>=0.8
+      &&(!Array.isArray(qc.issues)||qc.issues.length===0)
+     );
+     if(keyframeQcApproved){
+      animateButton.disabled=false;
+      videoStatus.textContent='Проверка пройдена ('+Math.round(qc.confidence*100)+'%). Можно запускать видеодвижок.';
+      status.textContent='Кадр создан и прошёл визуальную проверку: '+(qc.summary||'соответствует сценарию')+'. Модель: '+(data.model||'Workers AI')+'.';
+     }else{
+      animateButton.disabled=true;
+      const issues=Array.isArray(qc?.issues)?qc.issues.map(item=>item.message).filter(Boolean).slice(0,3).join(' '):'';
+      const reason=qc?.summary||issues||qcData.details||qcData.error||'Контролёр не подтвердил соответствие кадра.';
+      videoStatus.textContent='Видео заблокировано: '+reason+' Статус проверки: '+(qc?.status||'неизвестен')+'.';
+      status.textContent='Кадр создан, но не прошёл автоматическую проверку. Можно пересоздать изображение.';
+     }
      button.textContent='Создать заново';
     }catch(error){
      status.textContent='Не удалось создать кадр: '+String(error.message||error);
