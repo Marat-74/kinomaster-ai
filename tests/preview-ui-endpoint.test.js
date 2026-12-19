@@ -57,5 +57,8 @@ test("portable project archive is exposed in the Preview UI and never overwrites
   assert.match(html, /16\*1024\*1024/);
   assert.match(html, /shot\.videoId/);
   assert.match(html, /MP4-файлы в архив не включены/);
+  assert.match(html, /characters:chars/);
+  assert.match(html, /archive\.characters/);
+  assert.match(html, /charactersImported/);
   assert.match(html, /importProjectArchiveFile/);
 });
