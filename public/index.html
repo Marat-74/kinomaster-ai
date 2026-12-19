@@ -462,6 +462,7 @@ function renderStoryJobResult(job, accessKey, jobId){
    button.onclick=async()=>{
     button.disabled=true;
     animateButton.disabled=true;
+    keyframeQcApproved=false;
     if(filmClip.url){
      if(filmPlayer.currentSrc===filmClip.url){
       filmPlayer.pause();
