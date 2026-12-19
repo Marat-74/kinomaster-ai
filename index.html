@@ -399,6 +399,7 @@ function renderStoryJobResult(job, accessKey, jobId){
   allButton.disabled=true;
   let completed=0;
   for(const frameButton of frameButtons){
+   if(frameButton.dataset.keyframeApproved==='true'){completed++;continue;}
    allStatus.textContent='Генерируем кадр '+(completed+1)+' из '+frameButtons.length+'...';
    await frameButton.onclick();
    completed++;
@@ -508,6 +509,7 @@ function renderStoryJobResult(job, accessKey, jobId){
     button.disabled=true;
     animateButton.disabled=true;
     keyframeQcApproved=false;
+    button.dataset.keyframeApproved='false';
     checkpointShots.delete(String(shot.id));
     saveSceneButton.disabled=true;
     saveSceneButton.textContent='Сохранить одобренную сцену';
@@ -643,6 +645,7 @@ function renderStoryJobResult(job, accessKey, jobId){
       &&(!Array.isArray(qc.issues)||qc.issues.length===0)
      );
      if(keyframeQcApproved){
+      button.dataset.keyframeApproved='true';
       checkpointShots.set(String(shot.id),{
        shotId:String(shot.id),
        sequence:shot.sequence||null,
@@ -653,6 +656,7 @@ function renderStoryJobResult(job, accessKey, jobId){
        qc:{status:qc.status,confidence:qc.confidence,summary:qc.summary||'',issues:[]}
       });
      }else{
+      button.dataset.keyframeApproved='false';
       checkpointShots.delete(String(shot.id));
      }
      const sceneReady=(scene.shots||[]).length>0&&(scene.shots||[]).every(item=>checkpointShots.has(String(item.id)));
@@ -680,7 +684,7 @@ function renderStoryJobResult(job, accessKey, jobId){
    shotBox.append(description,button,status,image,animateButton,videoStatus,video);
    sceneBox.append(shotBox);
    shotUiEntries.set(String(shot.id),{
-    image,status,animateButton,
+    image,status,animateButton,generateButton:button,
     setApproved:value=>{keyframeQcApproved=value;}
    });
   }
@@ -723,6 +727,7 @@ function renderStoryJobResult(job, accessKey, jobId){
     ui.image.src=saved.imageDataUrl;
     ui.image.style.display='block';
     ui.setApproved(true);
+    ui.generateButton.dataset.keyframeApproved='true';
     ui.animateButton.disabled=false;
     ui.status.textContent='Восстановлен сохранённый одобренный кадр.';
    }
