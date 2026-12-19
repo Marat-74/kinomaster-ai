@@ -1,0 +1,116 @@
+# KinoMaster AI — Universal Automated Director Architecture
+
+Status: design baseline for the Preview branch. This document does not change Production.
+
+## Goal
+
+Turn KinoMaster from a prompt-to-storyboard generator into a reusable production pipeline. User-specific stories must use the same engine rules; no per-story code patches or hand-written corrective prompts.
+
+## Separation of responsibilities
+
+1. **Project and story input** — story text, language, target duration, aspect ratio, style.
+2. **Character library** — stable character IDs, visual identity, clothing, personality, voice, reference assets, and optional age/appearance variants.
+3. **Story director** — creates a complete story structure: scenes, ordered beats, dialogue, acting, camera intent, and explicit transitions.
+4. **Production planner** — converts the screenplay into ordered scenes and shots without losing continuity metadata.
+5. **Continuity engine** — tracks scene/shot location, character presence and appearance constraints, props, object states, and event order. A location or prop-state change must be supported by an explicit story action or transition.
+6. **Image generator** — generates one shot from the shot brief, character references, scene state, and previous-shot context.
+7. **Visual quality control** — compares the generated image with the shot brief and required state. It returns structured findings with severity and evidence; it must not silently approve uncertain results.
+8. **Repair coordinator** — retries only failed shots, with bounded attempts and a compact correction prompt. It must not regenerate approved shots.
+9. **Project persistence and review** — stores screenplay, production plan, shot prompts, generated image assets, QC reports, approval status, and version history independently of the current browser page.
+10. **Assembly and motion** — assembles approved shots in sequence; only then submits approved keyframes to the motion engine, voice, sound, and editing stages.
+
+## Universal data model
+
+Each project has:
+- stable project ID and schema version;
+- source story and production settings;
+- selected character IDs and immutable snapshots of the character profiles used by this project;
+- ordered scenes and shots;
+- assets and asset checksums/locations;
+- review and approval records;
+- generation/QC attempts and bounded retry history.
+
+Each scene has:
+- stable scene ID and sequence;
+- declared location, time, environment, and participants;
+- initial continuity state;
+- ordered shots;
+- explicit entry/exit transition.
+
+Each shot has:
+- stable shot ID and sequence;
+- action and visible result;
+- participating character IDs;
+- dialogue assigned to a speaker ID;
+- camera direction and duration;
+- environment override only when justified;
+- state before and after the shot;
+- continuity constraints and source-event references;
+- image asset, QC result, approval state, and revision number.
+
+## Required invariants
+
+- Character IDs and approved identity references remain stable throughout a project.
+- Clothing or age variants are explicit variants, not accidental redesigns.
+- A scene location remains stable until an explicit transition changes it.
+- Props do not appear, disappear, move, or change condition without a recorded action.
+- A character cannot be in two places in the same moment.
+- A shot cannot silently skip a required action or reverse event order.
+- Dialogue is spoken only by the assigned character; no narrator is introduced unless requested.
+- The image prompt describes one shot, not a new interpretation of the whole story.
+- A generated image is not considered approved merely because generation succeeded.
+- An approved shot is immutable to automatic retries; edits create a new revision.
+- Retries are bounded and consume a visible budget; after the limit, the shot is flagged for user review.
+
+## Quality gates
+
+**Gate A — screenplay validation:** source-event coverage, dialogue attribution, scene order, duration budget, character IDs, explicit location changes, and causal sequence.
+
+**Gate B — production-plan validation:** stable scene/shot IDs, required fields, state-before/state-after consistency, valid transitions, and preserved metadata.
+
+**Gate C — image QC:** character identity and count, clothing, location, composition, action, pose/occlusion requirements (for example, “only the feet are visible”), and prop state.
+
+**Gate D — sequence QC:** adjacent-shot continuity, location transitions, screen direction, character/prop positions, and temporal logic.
+
+**Gate E — assembly readiness:** every required shot has an approved image, duration, audio/dialogue plan, and a valid sequence position.
+
+## User workflow
+
+The normal workflow is:
+1. Enter a story and select characters.
+2. Review/approve the complete screenplay and its scene outline.
+3. Let KinoMaster generate and validate the production plan.
+4. Generate shots in controlled batches; automatic QC and bounded repair happen before the user sees the review set.
+5. User approves the complete scene or requests a targeted revision.
+6. Approved scenes are saved as immutable checkpoints.
+7. Assemble all approved scenes.
+8. Generate motion/audio and final edit from the approved assembly.
+
+The user should not have to inspect every raw generation attempt. The user approves finished scenes and receives only unresolved exceptions.
+
+## Current implementation findings from Preview audit
+
+- A screenplay production planner and engine scene/shot contracts already exist.
+- The planner currently builds visual prompts from scene description, beat description, character IDs, and environment, but does not carry a complete before/after state contract through each shot.
+- Scene-level and beat-level continuity metadata are not consistently preserved into the production shot.
+- The image-generation UI currently has a bulk “create all keyframes” path, which can generate a whole plan without an intervening quality gate.
+- The browser currently holds generated keyframe results in page elements; a durable project asset/revision workflow is not yet demonstrated by the inspected UI path.
+- The image endpoint confirms that an image was returned, but does not itself run visual quality control.
+- The motion stage is separate and currently consumes a generated keyframe; it should remain downstream of approval.
+
+These findings are the starting point for implementation, not a claim that the full automated pipeline already exists.
+
+## Implementation order
+
+1. Define and test versioned continuity/state contracts.
+2. Preserve continuity and transition metadata in the planner and shot prompts.
+3. Add deterministic screenplay/production validation and useful diagnostics.
+4. Add visual QC as a separate provider-neutral interface; initially support “pass / fail / uncertain” and structured reasons.
+5. Add bounded shot-only repair and protect approved revisions.
+6. Add durable project/asset persistence and scene checkpoints.
+7. Replace unrestricted bulk generation with gated batch production.
+8. Add assembly readiness checks and connect the motion/audio pipeline.
+
+## Safety and deployment policy
+
+All work starts on `preview-secret-check`. Do not modify `main`, Production Worker, production secrets, or production routing without explicit user permission. Avoid large prompt expansions; keep model context compact and test with fixtures before spending image-generation quota.
