@@ -741,7 +741,33 @@ $('makeVideo').onclick=async()=>{
  };
 
  try{
-  status.textContent='Отправляем запрос в собственный движок KinoMaster...';
+  status.textContent='Проверяем исходное изображение перед запуском видеодвижка...';
+
+  const qcResponse=await fetch(WORKER_URL+'/api/image/inspect',{
+   method:'POST',
+   headers,
+   body:JSON.stringify({
+    image_data_url:character.image,
+    scene:{},
+    shot:{
+     action:prompt,
+     characterIdentityRequirements:character.name+': '+String(character.appearance||'внешность по эталонной фотографии').slice(0,500)
+    }
+   })
+  });
+  const qcData=await qcResponse.json().catch(()=>({}));
+  const qc=qcData.qc;
+  const qcApproved=Boolean(
+   qcResponse.ok&&qcData.ok&&qc&&qc.status==='approved'
+   &&Number.isFinite(qc.confidence)&&qc.confidence>=0.8
+   &&(!Array.isArray(qc.issues)||qc.issues.length===0)
+  );
+  if(!qcApproved){
+   const reason=qc?.summary||qcData.details||qcData.error||'Контролёр не подтвердил соответствие изображения.';
+   throw new Error('Видеогенерация остановлена: '+reason);
+  }
+
+  status.textContent='Изображение проверено. Отправляем запрос в собственный движок KinoMaster...';
 
   const response=await fetch(WORKER_URL+'/api/video/create',{
    method:'POST',
