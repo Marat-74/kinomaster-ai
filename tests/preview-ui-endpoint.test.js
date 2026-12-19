@@ -19,6 +19,6 @@ test("preview AI director never sends the access key to Production", async () =>
   assert.ok(html.includes("'/api/image/inspect'"));
   assert.ok(html.includes("qc.status==='approved'"));
   assert.ok(html.includes("animateButton.disabled=true"));
-  assert.ok(html.includes("Визуальная проверка"));
+  assert.ok(html.includes("Автоматический контролёр проверяет изображение"));
 
 });
