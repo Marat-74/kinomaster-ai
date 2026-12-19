@@ -76,3 +76,12 @@ test("does not allow a descriptive noun alone to authorize a location jump", () 
   assert.equal(result.location, "Двор");
   assert.equal(result.transitionAllowed, false);
 });
+
+
+test("accepts a declared cut to a new location at a scene boundary", () => {
+  const result = validateContinuity([
+    { environment: { location: "Двор" }, beats: [{ description: "Петрович стоит во дворе." }] },
+    { environment: { location: "Кухня" }, transition: { type: "cut" }, beats: [{ description: "Петрович входит на кухню." }] }
+  ]);
+  assert.equal(result.valid, true);
+});
