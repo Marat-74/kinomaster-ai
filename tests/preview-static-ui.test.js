@@ -6,8 +6,6 @@ test("isolated Preview serves the test UI as static assets", async () => {
   const rootHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const configText = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-  const archiveHelper = await readFile(new URL("../public/core/portable-project-archive.js", import.meta.url), "utf8");
-  const sourceHelper = await readFile(new URL("../core/portable-project-archive.js", import.meta.url), "utf8");
   const config = JSON.parse(configText);
 
   assert.equal(publicHtml, rootHtml, "published Preview page must match the tested branch UI");
@@ -23,6 +21,8 @@ test("isolated Preview serves the test UI as static assets", async () => {
 test("project archives preserve and restore complete screenplay production plans", async () => {
   const rootHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const publicHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const archiveHelper = await readFile(new URL("../public/core/portable-project-archive.js", import.meta.url), "utf8");
+  const sourceHelper = await readFile(new URL("../core/portable-project-archive.js", import.meta.url), "utf8");
   assert.equal(publicHtml, rootHtml, "published Preview page must include the same archive implementation");
   assert.ok(rootHtml.includes("indexedDB.open('kinomaster-scene-checkpoints',2)"));
   assert.ok(rootHtml.includes("db.createObjectStore('projects',{keyPath:'jobId'})"));
