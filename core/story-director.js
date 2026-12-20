@@ -61,19 +61,39 @@ function normalizeSemanticSourceText(value) {
 }
 
 function extractOriginalSentences(story) {
-  const text = String(story ?? "").normalize("NFC").trim();
-  if (!text) return [];
-
-  // Intl.Segmenter handles Russian dialogue quotes, parenthetical punctuation,
-  // and sentence-ending punctuation more reliably than a raw punctuation regex.
-  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
-    return [...new Intl.Segmenter("ru", { granularity: "sentence" }).segment(text)]
-      .map(item => item.segment.trim())
-      .filter(Boolean);
+  const source = String(story ?? "").normalize("NFC").trim();
+  if (!source) return [];
+  const result = [];
+  let start = 0;
+  let quote = null;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quote === null && (char === "«" || char === "“" || char === "„")) {
+      quote = char === "«" ? "»" : char === "“" ? "”" : "“";
+      continue;
+    }
+    if (quote !== null && char === quote) {
+      quote = null;
+      continue;
+    }
+    if (quote === null && (char === '"' || char === "'")) {
+      quote = char;
+      continue;
+    }
+    if (quote === null && /[.!?…]/u.test(char)) {
+      let end = index + 1;
+      while (end < source.length && /[.!?…»”"']/u.test(source[end])) end += 1;
+      if (end === source.length || /\s/u.test(source[end])) {
+        const sentence = source.slice(start, end).trim();
+        if (sentence) result.push(sentence);
+        start = end;
+        index = end - 1;
+      }
+    }
   }
-
-  // Compatibility fallback for runtimes without Intl.Segmenter.
-  return text.match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/gu) || [];
+  const tail = source.slice(start).trim();
+  if (tail) result.push(tail);
+  return result;
 }
 
 function validateSemanticEventSourceCoverage(story, semanticEvents) {
