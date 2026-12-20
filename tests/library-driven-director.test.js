@@ -1480,12 +1480,13 @@ test("semantic analysis preserves quoted sentences, action order and negative po
   const placementEvent = analysis.events.find(event => /ставит на деревянный стол/u.test(event.sourceText));
   const appearanceEvent = analysis.events.find(event => /появляется Кузьма/u.test(event.sourceText));
   const noticeEvent = analysis.events.find(event => /Он замечает пирог/u.test(event.sourceText));
-  const negativeEvent = analysis.events.find(event => /не ворует и не ест/u.test(event.clauseText || event.sourceText));
+  const negativeEvents = analysis.events.filter(event => /не ворует|не ест/u.test(event.clauseText || event.sourceText));
   assert.equal(dialogueEvent.sourceText, "Петрович: «Вот это пирог получился! Пусть пока остывает».");
   assert.ok(placementEvent.actions.some(action => action.id === "placement.put"));
   assert.ok(appearanceEvent.actions.some(action => action.id === "movement.appear"));
   assert.ok(noticeEvent.actions.some(action => action.id === "perception.notice"));
   assert.equal(noticeEvent.actions.find(action => action.id === "perception.notice").actorPhrase, "Кузьма");
-  assert.equal(negativeEvent.negated, true);
-  assert.ok(negativeEvent.actions.some(action => action.id === "consumption.eat"));
+  assert.ok(negativeEvents.length >= 1);
+  assert.ok(negativeEvents.every(event => event.negated));
+  assert.ok(negativeEvents.some(event => event.actions.some(action => action.id === "consumption.eat")));
 });
