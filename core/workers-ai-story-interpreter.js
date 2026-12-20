@@ -28,7 +28,8 @@ function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-const MAX_INPUT_ESTIMATED_TOKENS = 17500;
+// The model context is 24k total; reserve 3,072 output tokens and a safety margin.
+const MAX_INPUT_ESTIMATED_TOKENS = 20000;
 const MAX_COMPLETION_TOKENS = 3072;
 
 function estimateInputTokens(system, user, schema) {
