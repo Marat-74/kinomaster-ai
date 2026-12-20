@@ -60,9 +60,25 @@ function normalizeSemanticSourceText(value) {
     .trim();
 }
 
+function extractOriginalSentences(story) {
+  const text = String(story ?? "").normalize("NFC").trim();
+  if (!text) return [];
+
+  // Intl.Segmenter handles Russian dialogue quotes, parenthetical punctuation,
+  // and sentence-ending punctuation more reliably than a raw punctuation regex.
+  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+    return [...new Intl.Segmenter("ru", { granularity: "sentence" }).segment(text)]
+      .map(item => item.segment.trim())
+      .filter(Boolean);
+  }
+
+  // Compatibility fallback for runtimes without Intl.Segmenter.
+  return text.match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/gu) || [];
+}
+
 function validateSemanticEventSourceCoverage(story, semanticEvents) {
   const sourceSentences = new Set(
-    (String(story).match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/gu) || [])
+    extractOriginalSentences(story)
       .map(normalizeSemanticSourceText)
       .filter(Boolean)
   );
