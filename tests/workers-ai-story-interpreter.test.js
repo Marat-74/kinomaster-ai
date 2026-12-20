@@ -211,3 +211,32 @@ test("accepts a complete prompt within the raised input budget", async () => {
 
   assert.equal(called, true);
 });
+
+
+test("does not count the structured-output schema as conversational context", async () => {
+  let called = false;
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async (_model, input) => {
+        called = true;
+        assert.ok(input.response_format.json_schema.properties.field_249);
+        return { response: "{}" };
+      }
+    }
+  });
+
+  const properties = Object.fromEntries(
+    Array.from({ length: 250 }, (_, index) => [
+      `field_${String(index).padStart(3, "0")}`,
+      `Output field description ${index}`
+    ])
+  );
+
+  await interpreter({
+    system: "с".repeat(30000),
+    user: "короткий сюжет",
+    responseFormat: properties
+  });
+
+  assert.equal(called, true);
+});
