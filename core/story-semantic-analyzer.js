@@ -100,7 +100,9 @@ function inferActorPhrase(text, relation) {
   const prefix = clean(source.slice(0, index))
     .replace(/^(?:и|а|но|затем|потом|после этого)\s+/iu, "");
   const suffix = clean(source.slice(index + String(form).length));
-  const postVerbalSubject = suffix.match(/^(?:[—–,:]\s*)?([А-ЯЁ][а-яё-]+)(?=\s|$|[,.!?;:])/u);
+  const postVerbalSubject = relation.id === "movement.appear"
+    ? suffix.match(/^(?:[—–,:]\s*)?([А-ЯЁ][а-яё-]+)(?=\s|$|[,.!?;:])/u)
+    : null;
   if (postVerbalSubject) return postVerbalSubject[1];
   const capitalizedSubjects = [...prefix.matchAll(/[А-ЯЁ][а-яё-]+/gu)];
   return capitalizedSubjects.length
@@ -121,40 +123,42 @@ export function analyzeStoryMeaning(story) {
 
   for (const sentence of splitSentences(story)) {
     if (PRODUCTION_LINE.test(sentence)) continue;
-    const actions = findActionRelations(sentence);
-    const orderedActions = actions.map((action, actionIndex) => {
-      const inferredActor = inferActorPhrase(sentence, action);
-      const isPronounActor = /^(?:он|она|они|оно)$/iu.test(String(inferredActor || ""));
-      const actorPhrase = isPronounActor ? lastExplicitActor : (inferredActor || lastExplicitActor);
-      if (inferredActor && !isPronounActor) {
-        lastExplicitActor = inferredActor;
-      }
-      return {
-        ...action,
-        order: actionIndex + 1,
-        actorPhrase,
-        targetPhrase: inferTargetPhrase(sentence, action)
-      };
-    });
+    // Keep the original sentence as the source anchor, while preserving
+    // independently ordered clauses and actions for semantic coverage.
+    for (const clause of splitClauses(sentence)) {
+      if (!clause) continue;
+      const actions = findActionRelations(clause);
+      const orderedActions = actions.map((action, actionIndex) => {
+        const inferredActor = inferActorPhrase(clause, action);
+        const isPronounActor = /^(?:он|она|они|оно)$/iu.test(String(inferredActor || ""));
+        const actorPhrase = isPronounActor ? lastExplicitActor : (inferredActor || lastExplicitActor);
+        if (inferredActor && !isPronounActor) lastExplicitActor = inferredActor;
+        return {
+          ...action,
+          order: actionIndex + 1,
+          actorPhrase,
+          targetPhrase: inferTargetPhrase(clause, action)
+        };
+      });
 
-    events.push({
-      id: "EVT-" + String(events.length + 1).padStart(3, "0"),
-      sequence: events.length + 1,
-      // Keep the complete original sentence. Individual actions are represented
-      // in actions[]; sourceText is never a shortened clause or model paraphrase.
-      sourceText: sentence,
-      actions: orderedActions,
-      negated: detectNegation(sentence),
-      embeddedNegation: hasEmbeddedNegation(sentence),
-      modality: detectModality(sentence),
-      interpretationGuidance: [
-        "Preserve the event's actor and affected participant/object.",
-        "Preserve action direction, manner, result, negation, and modality.",
-        "A negated action is not a completed event or an intention to perform it.",
-        "Do not replace an action with its antonym or turn an attempt/intention into a completed event.",
-        "Resolve pronouns and omitted subjects using the surrounding story, not by guessing."
-      ]
-    });
+      events.push({
+        id: "EVT-" + String(events.length + 1).padStart(3, "0"),
+        sequence: events.length + 1,
+        sourceText: sentence,
+        clauseText: clause,
+        actions: orderedActions,
+        negated: detectNegation(clause),
+        embeddedNegation: hasEmbeddedNegation(clause),
+        modality: detectModality(clause),
+        interpretationGuidance: [
+          "Preserve the event's actor and affected participant/object.",
+          "Preserve action direction, manner, result, negation, and modality.",
+          "A negated action is not a completed event or an intention to perform it.",
+          "Do not replace an action with its antonym or turn an attempt/intention into a completed event.",
+          "Resolve pronouns and omitted subjects using the surrounding story, not by guessing."
+        ]
+      });
+    }
   }
 
   return {
@@ -163,15 +167,14 @@ export function analyzeStoryMeaning(story) {
     events,
     globalRules: [
       "Events are ordered by their appearance in the source story.",
-      "Keep one complete original sentence in sourceText even when it contains multiple actions.",
-      "A sentence may contain multiple independent actions; preserve each action in actions[] in source order.",
+      "Every sourceText is a complete original sentence; clauseText identifies the clause being interpreted.",
+      "A sentence may contain multiple independent actions; preserve each action in source order.",
       "Negated actions remain marked as negated and must not be treated as performed.",
       "Production instructions are not plot events.",
       "Unknown wording must be interpreted compositionally from context; do not silently discard it."
     ]
   };
 }
-
 export function compareStoryEventMeaning(sourceEventText, candidateText) {
   const sourceActions = findActionRelations(sourceEventText);
   const candidateSegments = splitSentences(candidateText).flatMap(splitClauses);
