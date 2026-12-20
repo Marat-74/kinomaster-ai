@@ -214,7 +214,8 @@ function cleanStoryBody(story) {
 }
 
 function isSceneRecapInstruction(sentence) {
-  return /^(?:в\s+(?:первой|первую|третьей|третью|последней)|во\s+(?:второй|вторую))\s+сцене\b/iu.test(String(sentence || "").trim());
+  const text = String(sentence || "").trim();
+  return /^(?:в первой сцене|в первую сцену|во второй сцене|во вторую сцену|в третьей сцене|в последней сцене)/iu.test(text);
 }
 
 function extractStoryParagraphs(story) {
