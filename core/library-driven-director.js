@@ -1265,6 +1265,7 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
     return new RegExp("^(?:(?:и|но|тогда|затем)\\\\s+)?" + name + "\\\\s+", "iu")
       .test(normalizeText(text));
   };
+  let lastKnownActorId = null;
 
   for (const scene of interpretation.scenes) {
     const baseEnvironment = isObject(scene.environment) ? scene.environment : {};
@@ -1274,6 +1275,8 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
     for (const beat of scene.beats || []) {
       const sourceText = String(beat.description || beat.action || "").trim();
       if (!sourceText || (Array.isArray(beat.dialogue) && beat.dialogue.length > 0)) {
+        const speakerId = beat.dialogue?.[0]?.characterId;
+        if (speakerId && selected.some(character => character.id === speakerId)) lastKnownActorId = speakerId;
         beat.environment = { ...baseEnvironment, location: currentLocation };
         rebuilt.push(beat);
         continue;
@@ -1281,6 +1284,26 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
 
       const separators = /,\s*(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|отодвинул[аи]?|обнаружил[аи]?|заметил[аи]?|посмотрел[аи]?|протянул[аи]?|нахмурилс[яь]|рассмеялс[яь]|обернулс[яь]|поднял[аи]?|ун[её]с[лаи]?)(?=[\s,;.!?]|$))|\s+и\s+(?=(?:побежал[ао]?|побежит|взял[аи]?|отдал[аи]?|передал[аи]?|прин[её]с[лаи]?|отн[её]с[лаи]?|покормил[аи]?|накормил[аи]?|вернул[аи]?|подош[её]л|вош[её]л|выш[её]л|достал[аи]?|положил[аи]?|поставил[аи]?|открыл[аи]?|закрыл[аи]?|отодвинул[аи]?|обнаружил[аи]?|заметил[аи]?|посмотрел[аи]?|протянул[аи]?|нахмурилс[яь]|рассмеялс[яь]|обернулс[яь]|поднял[аи]?|ун[её]с[лаи]?)(?=[\s,;.!?]|$))/giu;
       const parts = sourceText.split(separators).map(part => part.trim()).filter(Boolean);
+      const normalizedSourceText = normalizeText(sourceText);
+      const beginsWithPronoun = /^(?:он|она|они|оно)(?=\s|$)/u.test(normalizedSourceText);
+      const postVerbalActor = selected.find(character => {
+        const first = normalizeText(character.name).split(" ")[0];
+        return first && new RegExp("(^|\\s)(?:появляется|появился|появилась|появились|выходит|вышел|вышла|возникает|показывается)\\s+" + first + "(?=\\s|$)", "u").test(normalizedSourceText);
+      });
+      const afterCommaActor = selected.find(character => {
+        const first = normalizeText(character.name).split(" ")[0];
+        return first && new RegExp(",\\s*" + first + "\\s+(?:[а-яё]+)", "u").test(normalizedSourceText);
+      });
+      const explicitStartActor = selected.find(character => isExplicitSubject(sourceText, character));
+      const namedCharacters = findMentionedCharacters(sourceText, selected);
+      const priorActor = selected.find(character => character.id === lastKnownActorId) || null;
+      const resolvedActor = beginsWithPronoun
+        ? (priorActor || selected.find(character => character.id === (beat.characterIds || [])[0]) || null)
+        : (explicitStartActor || postVerbalActor || afterCommaActor
+          || (namedCharacters.length === 1 ? namedCharacters[0] : null)
+          || selected.find(character => character.id === (beat.characterIds || [])[0])
+          || findFirstMentionedCharacter(sourceText));
+      if (resolvedActor && !beginsWithPronoun) lastKnownActorId = resolvedActor.id;
       if (parts.length === 1) {
         const onlyPart = parts[0];
         if (/(?:^|[\s,;])(?:в сарай|в сарае|у сарая)(?=[\s,;.!?]|$)/iu.test(onlyPart)) {
@@ -1292,11 +1315,20 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
           && findMentionedCharacters(onlyPart, selected).length) {
           currentLocation = "Место передачи не уточнено";
         }
+        if (resolvedActor) {
+          const directInteraction = /(?:переда|отда|протян|протягив|вручи|пода[её]|дает|да[её]т|дарит|замеч|увид|обнаруж|наш[её]л|смотрит\s+на|подош[её]л\s+к|позвал|догнал|поймал|схват)/iu.test(normalizedSourceText);
+          const participants = [
+            resolvedActor.id,
+            ...(directInteraction ? namedCharacters.map(character => character.id) : []),
+            ...(Array.isArray(beat.characterIds) ? beat.characterIds.filter(id => !selected.some(character => character.id === id)) : [])
+          ];
+          beat.characterIds = [...new Set(participants)];
+        }
         beat.environment = { ...baseEnvironment, location: currentLocation };
         rebuilt.push(beat);
         continue;
       }
-      const originalActor = selected.find(character => isExplicitSubject(sourceText, character))
+      const originalActor = resolvedActor
         || selected.find(character => character.id === (beat.characterIds || [])[0])
         || findFirstMentionedCharacter(sourceText)
         || null;
