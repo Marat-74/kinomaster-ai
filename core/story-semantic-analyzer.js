@@ -99,14 +99,13 @@ function inferActorPhrase(text, relation) {
   if (index < 0) return null;
   const prefix = clean(source.slice(0, index))
     .replace(/^(?:и|а|но|затем|потом|после этого)\s+/iu, "");
-  const capitalizedSubjects = [...prefix.matchAll(/[А-ЯЁ][а-яё-]+/gu)];
-  const leadingSubject = capitalizedSubjects.length
-    ? capitalizedSubjects[capitalizedSubjects.length - 1][0]
-    : null;
-  if (leadingSubject) return leadingSubject;
   const suffix = clean(source.slice(index + String(form).length));
   const postVerbalSubject = suffix.match(/^(?:[—–,:]\s*)?([А-ЯЁ][а-яё-]+)(?=\s|$)/u);
-  return postVerbalSubject?.[1] || null;
+  if (postVerbalSubject) return postVerbalSubject[1];
+  const capitalizedSubjects = [...prefix.matchAll(/[А-ЯЁ][а-яё-]+/gu)];
+  return capitalizedSubjects.length
+    ? capitalizedSubjects[capitalizedSubjects.length - 1][0]
+    : null;
 }
 
 function inferTargetPhrase(text, relation) {
