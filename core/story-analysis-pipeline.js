@@ -64,7 +64,7 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
   // The original story remains complete in the user payload. Semantic analysis
   // is a supporting hint, so bound its size instead of duplicating every
   // low-level parser detail in the model context.
-  const MAX_PROMPT_EVENTS = 60;
+  const MAX_PROMPT_EVENTS = 32;
   const compactText = (value, limit = 100) => {
     if (typeof value === "string") return value.slice(0, limit);
     if (value === null || value === undefined) return null;
@@ -82,7 +82,7 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
   // hint budget. The full story is still passed unchanged in directorUser.story.
   const selectedEvents = sourceEvents.length <= MAX_PROMPT_EVENTS
     ? sourceEvents
-    : [...sourceEvents.slice(0, 45), ...sourceEvents.slice(-(MAX_PROMPT_EVENTS - 45))];
+    : [...sourceEvents.slice(0, 24), ...sourceEvents.slice(-(MAX_PROMPT_EVENTS - 24))];
   const events = selectedEvents.map(event => {
     const legacy = legacyEvents.get(event.index + 1) || {};
     return {
@@ -93,32 +93,32 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
       actorAmbiguous: Boolean(event.actorAmbiguous),
       characterIds: compactList(event.characterIds, 8),
       action: compactText(event.action, 80) ?? "unspecified",
-      actionSequence: (event.actionSequence || []).slice(0, 5).map(item => ({
+      actionSequence: (event.actionSequence || []).slice(0, 3).map(item => ({
         action: compactText(item.action, 60),
         object: compactText(item.object ?? item.target, 60)
       })),
       targetCharacterId: event.targetCharacterId ?? null,
-      resolvedReferences: (event.resolvedReferences || []).slice(0, 5).map(reference => ({
+      resolvedReferences: (event.resolvedReferences || []).slice(0, 3).map(reference => ({
         pronoun: compactText(reference.pronoun, 30),
         referent: compactText(reference.referent, 60),
         characterId: reference.characterId ?? null,
         kind: compactText(reference.kind, 30)
       })),
-      embeddedPropositions: (event.embeddedPropositions || []).slice(0, 2).map(item => ({
-        actions: compactList(item.actions, 4),
+      embeddedPropositions: (event.embeddedPropositions || []).slice(0, 1).map(item => ({
+        actions: compactList(item.actions, 3),
         actorCharacterId: item.actorCharacterId ?? null,
         actorName: compactText(item.actorName, 60),
         modality: item.modality ?? "asserted",
         causal: Boolean(item.causal)
       })),
-      spatialReferences: compactList(event.spatialReferences, 4),
+      spatialReferences: compactList(event.spatialReferences, 2),
       emotion: compactText(event.emotion, 40),
-      intents: compactList(event.intents, 4),
+      intents: compactList(event.intents, 3),
       negated: Boolean(legacy.negated),
       embeddedNegation: Boolean(legacy.embeddedNegation),
       modality: legacy.modality ?? "asserted",
-      temporalMarkers: compactList(event.temporalMarkers, 4),
-      causalMarkers: compactList(event.causalMarkers, 4)
+      temporalMarkers: compactList(event.temporalMarkers, 2),
+      causalMarkers: compactList(event.causalMarkers, 2)
     };
   });
 
@@ -137,10 +137,10 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
     })),
     analysis: {
       eventCount: analysis.analysis?.eventCount ?? sourceEvents.length,
-      identifiedCharacters: compactList(analysis.analysis?.identifiedCharacters, 12),
-      unresolvedEvents: compactList(analysis.analysis?.unresolvedEvents, 12),
-      detectedIntents: compactList(analysis.analysis?.detectedIntents, 12),
-      detectedEmotions: compactList(analysis.analysis?.detectedEmotions, 12),
+      identifiedCharacters: compactList(analysis.analysis?.identifiedCharacters, 8),
+      unresolvedEvents: compactList(analysis.analysis?.unresolvedEvents, 8),
+      detectedIntents: compactList(analysis.analysis?.detectedIntents, 8),
+      detectedEmotions: compactList(analysis.analysis?.detectedEmotions, 8),
       needsDeeperInterpretation: Boolean(analysis.analysis?.needsDeeperInterpretation)
     }
   };
