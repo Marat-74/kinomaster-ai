@@ -312,3 +312,32 @@ test("rejects semantic events whose source text is not present in the user's sto
       && /complete original sentence/.test(error.message)
   );
 });
+
+
+test("accepts semantic source sentences containing quoted dialogue and punctuation", () => {
+  const input = makeInput();
+  input.story = "Петрович сказал: «Вот пирог!» — и отошёл от стола. Кузьма улыбнулся.";
+  const interpretation = makeInterpretation();
+  interpretation.storyAnalysis.semanticEvents = interpretation.storyAnalysis.semanticEvents.map((event, index) => ({
+    ...event,
+    id: `EVT-${String(index + 1).padStart(3, "0")}`,
+    sourceText: index === 0
+      ? "Петрович сказал: «Вот пирог!» — и отошёл от стола."
+      : "Кузьма улыбнулся."
+  }));
+  assert.doesNotThrow(() => createStructuredScreenplay(input, interpretation));
+});
+
+test("accepts exact source sentences with parenthetical punctuation", () => {
+  const input = makeInput();
+  input.story = "Кузьма увидел пирог (он был ещё горячим). Петрович отошёл.";
+  const interpretation = makeInterpretation();
+  interpretation.storyAnalysis.semanticEvents = interpretation.storyAnalysis.semanticEvents.map((event, index) => ({
+    ...event,
+    id: `EVT-${String(index + 1).padStart(3, "0")}`,
+    sourceText: index === 0
+      ? "Кузьма увидел пирог (он был ещё горячим)."
+      : "Петрович отошёл."
+  }));
+  assert.doesNotThrow(() => createStructuredScreenplay(input, interpretation));
+});
