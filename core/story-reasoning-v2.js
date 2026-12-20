@@ -11,12 +11,12 @@ export class StoryReasoningError extends Error {
 
 const ACTION_RULES = [
   ["running", /\b(?:runs?|running|ran)|(?:бежит|бегут|побежал|побежала|убегает|убегают|убежал|убежала)/iu],
-  ["walking", /\b(?:walks?|walking|walked)|(?:ид[её]т|идут|шагает|шагают|подош[её]л|подошла|подходят)/iu],
+  ["walking", /\b(?:walks?|walking|walked)|(?:ид[её]т|идут|шагает|шагают|подош[её]л|подошла|подходят|подходит)/iu],
   ["sitting", /\b(?:sits?|sitting|sat)|(?:сидит|сидят|сел|села|уселся|уселась)/iu],
   ["eating", /\b(?:eats?|eating|ate)|(?:ест|едят|поедает|съел|съела|кушает)/iu],
   ["feeding", /(?:кормит|кормят|покормил|покормила|покормили|накормил|накормил[аи]?|покормит|накормит)/iu],
   ["requesting", /(?:попросил|попросила|попросили|просит|попросить|умолял|умоляла|приказал|приказала|велел|велела)/iu],
-  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|стащит|стащил|стащила|утащил|утащила|забирает|схватил|схватила|взял|взяла|бер[её]т|забрал|забрала)/iu],
+  ["taking_object", /\b(?:steals?|stealing|takes?|taking|grabs?|grabbed)|(?:крад[её]т|стащить|стащит|стащил|стащила|утащил|утащила|забирает(?!ся|сь)|схватил|схватила|взял|взяла|бер[её]т|забрал|забрала)/iu],
   ["giving_object", /(?:отдал|отдала|отдали|передал|передала|передали|вручает|вручил|вручила|протянул|протянула)/iu],
   ["carrying_object", /(?:отн[её]с|отнесла|отнесли|прин[её]с|принесла|принесли|нес[её]т|н[её]с|ун[её]с|унесла)/iu],
   ["discovering", /(?:обнаружил|обнаружила|обнаружили|выяснил|выяснила|заметил|заметила)/iu],
@@ -28,7 +28,17 @@ const ACTION_RULES = [
   ["speaking", /\b(?:says?|said|speaks?|speaking|talks?|talking)|(?:говорит|сказал|сказала|произн[её]с|произн[её]сла|кричит|крикнул|ответил|ответила)/iu],
   ["looking", /\b(?:looks?|looking|watches?|watching)|(?:смотрит|посмотрел|посмотрела|наблюдает|замечает|увидел|увидела)/iu],
   ["helping", /\b(?:helps?|helping|helped)|(?:помогает|помог|помогла|выручает)/iu],
-  ["anger", /(?:рассердился|рассердилась|разозлился|разозлилась|разгневался|разгневалась)/iu]
+  ["anger", /(?:рассердился|рассердилась|разозлился|разозлилась|разгневался|разгневалась)/iu],
+  ["placing", /(?:ставит|ставил|ставила|ставили|поставил|поставила|поставили|положил|положила)/iu],
+  ["adjusting", /(?:поправляет|поправил|поправила|подправляет|подправил)/iu],
+  ["rubbing_hands", /(?:потирает руки|потирал руки|потирала руки)/iu],
+  ["inspecting", /(?:осматривает|осмотрел|осмотрела|осматривал|осматривала)/iu],
+  ["departing", /(?:отходит|отошел|отошла|отошли|уходит|ушел|ушла|уходят)/iu],
+  ["appearing", /(?:появляется|появился|появилась|появились|выходит из-за угла)/iu],
+  ["stopping", /(?:останавливается|остановился|остановилась|остановились|замер|замерла)/iu],
+  ["looking_around", /(?:оглядывается|оглянулся|оглянулась|оглянулись|осматривается)/iu],
+  ["climbing", /(?:забирается|забрался|забралась|забрались|взбирается|взобрался|взобралась)/iu],
+  ["smiling", /(?:улыбается|улыбнулся|улыбнулась|улыбнулись)/iu]
 ];
 
 const EMOTION_RULES = [
@@ -43,19 +53,19 @@ const INTENT_RULES = [
   ["steal", /\b(?:steal|steals|stealing|rob)|(?:украсть|стащить|стащит|стащил|стащила|ворует|крад[её]т|похитить)/iu],
   ["escape", /\b(?:escape|escapes|flee|runs away)|(?:убежать|сбежать|спастись|скрыться|удирает|убегает)/iu],
   ["help", /\b(?:help|assist|rescue)|(?:помочь|помогать|спасти|выручить)/iu],
-  ["eat", /\b(?:eat|eats|food|hungry)|(?:поесть|есть|еда|голодный|голодная|пирожок|пирожки)/iu]
+  ["eat", /\b(?:eat|eats|eating|food|hungry)|(?:поесть|съесть|съедать|есть|попробовать|попробую|попробует|отведать|голодный|голодная)/iu]
 ];
 
 const CAUSAL_MARKERS = [
   ["because", /\b(?:because|since)|(?:потому что|так как|из-за того что)/iu],
   ["therefore", /\b(?:therefore|so|thus)|(?:поэтому|в результате|из-за этого)/iu],
-  ["contrast", /\b(?:but|however)|(?:но|однако|зато)/iu]
+  ["contrast", /\b(?:but|however)\b|(?<![\p{L}\p{N}_])(?:но|однако|зато)(?![\p{L}\p{N}_])/iu]
 ];
 
 const TEMPORAL_RULES = [
   ["before", /\b(?:before|earlier)|(?:до того как|раньше|прежде)/iu],
   ["after", /\b(?:after|then|later)|(?:после этого|затем|потом|далее)/iu],
-  ["simultaneous", /\b(?:while|as)|(?:пока|в то время как|одновременно)/iu]
+  ["simultaneous", /\b(?:while|as)\b|(?:в то время как|одновременно|пока\s+(?:он|она|они|Петрович|Кузьма)\s+)/iu]
 ];
 
 const PRONOUN_PATTERN =
@@ -74,12 +84,75 @@ function normalizeText(value) {
     .trim();
 }
 
+function isSceneRecapInstruction(text) {
+  return /^(?:в первой сцене|в первую сцену|во второй сцене|во вторую сцену|в третьей сцене|в последней сцене)/iu.test(normalizeText(text));
+}
+
+function isProductionInstruction(text) {
+  const value = normalizeText(text);
+  return /^(?:настройки|параметры|формат|язык|ориентация|длительность|хронометраж)\s*:/iu.test(value)
+    || /^(?:использовать|выбрать|брать)\s+(?:персонажей|героев)\s+из\s+библиотеки/iu.test(value)
+    || /^(?:действие|обе сцены|все сцены|вся история)\b.*(?:происходит|происходят|только|не переносить)/iu.test(value)
+    || /^(?:не переносить|не добавлять|не менять|сохранять|сохранить|пока не)\b/iu.test(value)
+    || /^не\s+(?:ворует|ест|крадет|крадёт|трогает)\b/iu.test(value)
+    || /(?:русский язык|вертикальный формат\s*9:16)/iu.test(value);
+}
+
+function splitQuoteAwareSentences(text) {
+  const source = String(text ?? "").normalize("NFC").trim();
+  const result = [];
+  let start = 0;
+  let quote = null;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quote === null && (char === "«" || char === "“" || char === "„")) {
+      quote = char === "«" ? "»" : char === "“" ? "”" : "“";
+      continue;
+    }
+    if (quote !== null && char === quote) {
+      quote = null;
+      const nextSentence = source.slice(index + 1).match(/^\s+([А-ЯЁ])/u);
+      if (/[.!?…]/u.test(source[index - 1] || "")
+        && (index + 1 >= source.length || nextSentence)) {
+        const sentence = normalizeText(source.slice(start, index + 1));
+        if (sentence) result.push(sentence);
+        start = index + 1;
+      }
+      continue;
+    }
+    if (quote === null && (char === '"' || char === "'")) {
+      quote = char;
+      continue;
+    }
+    if (quote === null && /[.!?…]/u.test(char)) {
+      let end = index + 1;
+      while (end < source.length && /[.!?…»”"']/u.test(source[end])) end += 1;
+      if (end === source.length || /\s/u.test(source[end])) {
+        const sentence = normalizeText(source.slice(start, end));
+        if (sentence) result.push(sentence);
+        start = end;
+        index = end - 1;
+      }
+    }
+  }
+  const tail = normalizeText(source.slice(start));
+  if (tail) result.push(tail);
+  return result;
+}
+
 function splitIntoUnits(text) {
-  return String(text)
-    .normalize("NFC")
-    .split(/(?:\r?\n+|(?<=[.!?…])\s+)/u)
-    .map(normalizeText)
-    .filter(Boolean);
+  const lines = String(text ?? "").normalize("NFC").split(/\r?\n/);
+  const firstLine = normalizeText(lines[0] || "");
+  if (lines.length > 1 && firstLine && !/[.!?…]$/u.test(firstLine)) lines.shift();
+  const body = lines
+    .filter(line => !/^\s*сцена\s+\d+\s*[.:—–-]?\s*.*$/iu.test(normalizeText(line)))
+    .join("\n");
+  const paragraphs = body.split(/\r?\n\s*\r?\n/);
+  const sentences = paragraphs.flatMap(splitQuoteAwareSentences);
+  const hasPlot = sentences.some(sentence => !isProductionInstruction(sentence) && !isSceneRecapInstruction(sentence));
+  return sentences.filter(sentence =>
+    !isProductionInstruction(sentence) && (!hasPlot || !isSceneRecapInstruction(sentence))
+  );
 }
 
 function allMatches(text, rules) {
@@ -167,6 +240,14 @@ function findLastMentionedCharacter(text, characters) {
 
 function inferActor(text, mentions, previousEvents, characters) {
   const value = String(text || "").toLocaleLowerCase("ru-RU");
+  if (/^(?:он|она|они)(?=\\s|[,;:]|$)/iu.test(value)) {
+    const previous = [...previousEvents].reverse().find(event =>
+      event.actorCharacterId || event.characterIds?.length === 1
+    );
+    const previousId = previous?.actorCharacterId || previous?.characterIds?.[0];
+    const character = characters.find(item => item.id === previousId);
+    if (character) return { actorCharacterId: character.id, actorName: character.name, actorAmbiguous: false };
+  }
   for (const character of characters) {
     const nominativeNames = [character.name, ...character.aliases]
       .map(name => String(name).toLocaleLowerCase("ru-RU"));
@@ -298,13 +379,17 @@ function inferSpatialReferences(text) {
 
 function makeEvent(unit, index, characters, previousEvents) {
   const mentions = characterMentions(unit, characters);
-  const actions = allMatches(unit, ACTION_RULES);
   const emotion = firstMatch(unit, EMOTION_RULES);
   const targetCharacterId = resolvePronounTarget(unit, mentions, previousEvents);
   const actor = inferActor(unit, mentions, previousEvents, characters);
   const lastMentionedCharacter = findLastMentionedCharacter(unit, characters);
   const resolvedReferences = resolveStoryReferences(unit, previousEvents, characters);
   const actionSequence = orderedActionSequence(unit);
+  const dialogueSpeaker = unit.match(/^([^:]{2,60}):\s*[«“"]/u);
+  if (dialogueSpeaker && !actionSequence.some(item => item.action === "speaking")) {
+    actionSequence.unshift({ action: "speaking", matchedText: dialogueSpeaker[1] + ":", index: 0 });
+  }
+  const actions = [...new Set(actionSequence.map(item => item.action))];
   const embeddedPropositions = extractEmbeddedPropositions(unit, actor, previousEvents, characters);
   const spatialReferences = inferSpatialReferences(unit);
   const embeddedMarker = unit.match(/(?:,?\s+)что\s+/iu);
@@ -312,27 +397,49 @@ function makeEvent(unit, index, characters, previousEvents) {
     ? unit.slice(0, embeddedMarker.index)
     : unit;
   const topLevelActions = orderedActionSequence(topLevelText);
+  if (dialogueSpeaker && !topLevelActions.some(item => item.action === "speaking")) {
+    topLevelActions.unshift({ action: "speaking", matchedText: dialogueSpeaker[1] + ":", index: 0 });
+  }
+  const directInteraction = actionSequence.some(item =>
+    ["taking_object", "giving_object", "looking", "asking", "requesting", "helping"].includes(item.action)
+  );
+  const participantIds = actor.actorCharacterId
+    ? [actor.actorCharacterId, ...(directInteraction ? mentions.map(item => item.id) : [])]
+    : mentions.map(item => item.id);
+  const participants = [...new Set(participantIds)];
+  const negated = /(?:^|[\\s,;:])не\\s+(?:ворует|крад[её]т|ест|съедает|бер[её]т|забирает)(?!ся)(?=[\\s,;.!?]|$)/iu.test(unit);
+  const intents = allMatches(unit, INTENT_RULES).filter(intent => {
+    if (!negated) return true;
+    if (intent === "steal") return !/не\\s+(?:ворует|крад[её]т)/iu.test(unit);
+    if (intent === "eat") return !/не\\s+(?:ест|съедает)/iu.test(unit);
+    return true;
+  });
 
   return {
     id: "event-" + (index + 1),
     index,
     text: unit,
-    characterIds: mentions.map((character) => character.id),
-    characterNames: mentions.map((character) => character.name),
+    characterIds: participants,
+    characterNames: participants.map(id => characters.find(character => character.id === id)?.name).filter(Boolean),
     ...actor,
-    actions,
+    actions: negated ? actions.filter(action => !["eating", "taking_object"].includes(action)) : actions,
     action: actionSequence[0]?.action ?? "unspecified",
-    actionSequence,
-    topLevelActions,
+    actionSequence: negated
+      ? actionSequence.filter(item => !["eating", "taking_object"].includes(item.action))
+      : actionSequence,
+    topLevelActions: negated
+      ? topLevelActions.filter(item => !["eating", "taking_object"].includes(item.action))
+      : topLevelActions,
     targetCharacterId,
     resolvedReferences,
     embeddedPropositions,
     spatialReferences,
-    lastMentionedCharacterId: lastMentionedCharacter?.id ?? null,
+    lastMentionedCharacterId: lastMentionedCharacter?.id ?? actor.actorCharacterId ?? null,
     emotion,
-    intents: allMatches(unit, INTENT_RULES),
+    intents,
     causalMarkers: allMatches(unit, CAUSAL_MARKERS),
     temporalMarkers: allMatches(unit, TEMPORAL_RULES),
+    negated,
     hasUnresolvedPronoun:
       PRONOUN_PATTERN.test(unit) &&
       mentions.length === 0 &&
