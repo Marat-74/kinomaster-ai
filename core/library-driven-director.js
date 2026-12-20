@@ -194,45 +194,57 @@ function cleanStoryTitle(story) {
 function cleanStoryBody(story) {
   const value = String(story ?? "").trim();
   const explicitTitle = value.match(/^\s*название\s*:[^\r\n]*(?:\r?\n)+/i);
-  if (explicitTitle) return value.slice(explicitTitle[0].length).trim();
+  let body = explicitTitle ? value.slice(explicitTitle[0].length).trim() : value;
 
-  // cleanStoryTitle already treats a short first line as the project title.
-  // Remove a clearly title-formatted heading (dash + closing quotation mark)
-  // from the plot body so it is never audited as a story event.
-  const lines = value.split(/\r?\n/);
+  const lines = body.split(/\r?\n/);
   const firstLine = (lines[0] || "").trim();
   const looksLikeStandaloneTitle = lines.length > 1
     && firstLine.length >= 4
     && firstLine.length <= 80
     && !/[.!?…]$/u.test(firstLine)
     && !/^(?:утро|вечер|ночь|рассвет)$/iu.test(firstLine);
-  if (looksLikeStandaloneTitle || (lines.length > 1 && /[—–-]/u.test(firstLine) && /[»”"]$/u.test(firstLine))) {
-    return lines.slice(1).join("\n").trim();
+  if (!explicitTitle && looksLikeStandaloneTitle) {
+    body = lines.slice(1).join("\n").trim();
   }
-  return value;
+
+  return body.split(/\r?\n/)
+    .filter(line => !/^\s*сцена\s+\d+\s*[.:—–-]?\s*.*$/iu.test(line.trim()))
+    .join("\n")
+    .trim();
+}
+
+function isSceneRecapInstruction(sentence) {
+  return /^в\s+(?:первой|первую|во\s+второй|вторую|третьей|третью|последней)\s+сцене\b/iu.test(String(sentence || "").trim());
 }
 
 function extractStoryParagraphs(story) {
   return cleanStoryBody(story)
     .split(/\r?\n\s*\r?\n/)
-    .map(part => part.trim())
+    .map(part => splitStorySentences(part)
+      .filter(sentence => !isProductionConstraint(sentence) && !isSceneRecapInstruction(sentence))
+      .join(" ")
+      .trim())
     .filter(Boolean)
     .filter(part => !/^конец[.!…]*$/i.test(part));
 }
 
 function splitParagraphIntoBeats(paragraph) {
-  const lines = paragraph.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const lines = String(paragraph || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const beats = [];
   for (const line of lines) {
-    if (/^(—|–|-)\s*/.test(line)) {
+    const namedDialogue = line.match(/^([^:]{2,60}):\s*[«“"]([\s\S]*?)[»”"]\s*[.!?…]*$/u);
+    if (namedDialogue) {
+      beats.push({ kind: "dialogue", speakerName: namedDialogue[1].trim(), text: namedDialogue[2].trim() });
+      continue;
+    }
+    if (/^(—|–|-)\s*/u.test(line)) {
       beats.push({ kind: "dialogue", text: line.replace(/^(—|–|-)\s*/, "").trim() });
-    } else {
-      const sentences = line.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [line];
-      for (const sentence of sentences) {
-        const cleaned = sentence.trim();
-        if (cleaned && !isProductionConstraint(cleaned)) {
-          beats.push({ kind: "narration", text: cleaned });
-        }
+      continue;
+    }
+    for (const sentence of splitStorySentences(line)) {
+      const cleaned = sentence.trim();
+      if (cleaned && !isProductionConstraint(cleaned) && !isSceneRecapInstruction(cleaned)) {
+        beats.push({ kind: "narration", text: cleaned });
       }
     }
   }
@@ -435,17 +447,17 @@ function storyCoverageTokens(value) {
 function isProductionConstraint(sentence) {
   const text = String(sentence || "").trim();
   return isCrossLanguageProductionConstraint(text)
-    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн[а-яё]* движен[а-яё]* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/i.test(text)
-    // Project settings and production directions are constraints, not plot beats.
+    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн[а-яё]* движен[а-яё]* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/iu.test(text)
     || /^(?:настройки|параметры|формат|язык|ориентация|длительность|хронометраж)\s*:/iu.test(text)
     || /(?:русский|английский)\s+язык(?=\s|$)/iu.test(text)
     || /(?:вертикальный|горизонтальный)\s+формат(?=\s|:|$)/iu.test(text)
     || /^(?:использовать|выбрать|брать)\s+(?:персонажей|героев)\s+из\s+библиотеки(?=\s|[.,!?;:]|$)/iu.test(text)
     || /^(?:действие|обе сцены|все сцены|вся история)(?=\s|$).*(?:происходит|происходят|только|не переносить|без перехода)/iu.test(text)
     || /^(?:не переносить|не добавлять|не менять|сохранять|сохранить|не описывать)(?=\s|$)/iu.test(text)
-    // "Пока не ..." and its split negative clauses mark excluded future actions, not events.
     || /^пока\s+не(?=\s|$)/iu.test(text)
-    || /^не\s+(?:вору|ест|крад|забира|трога)\w*/iu.test(text);
+    || /^не\s+(?:вору|ест|крад|забира|трога)\w*/iu.test(text)
+    || /^сцена\s+\d+\s*[.:]?$/iu.test(text)
+    || isSceneRecapInstruction(text);
 }
 
 function semanticCoverageTokens(value) {
@@ -489,10 +501,38 @@ function semanticCoverageTokens(value) {
 }
 
 function splitStorySentences(text) {
-  return String(text || "")
-    .match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/g)
-    ?.map(sentence => sentence.trim())
-    .filter(Boolean) || [];
+  const source = String(text || "").trim();
+  const result = [];
+  let start = 0;
+  let quote = null;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quote === null && (char === "«" || char === "“" || char === "„")) {
+      quote = char === "«" ? "»" : char === "“" ? "”" : "“";
+      continue;
+    }
+    if (quote !== null && char === quote) {
+      quote = null;
+      continue;
+    }
+    if (quote === null && (char === '"' || char === "'")) {
+      quote = char;
+      continue;
+    }
+    if (quote === null && /[.!?…]/u.test(char)) {
+      let end = index + 1;
+      while (end < source.length && /[.!?…»”"']/u.test(source[end])) end += 1;
+      if (end === source.length || /\s/u.test(source[end])) {
+        const sentence = source.slice(start, end).trim();
+        if (sentence) result.push(sentence);
+        start = end;
+        index = end - 1;
+      }
+    }
+  }
+  const tail = source.slice(start).trim();
+  if (tail) result.push(tail);
+  return result;
 }
 
 function isDialogueAttributionFragment(value) {
@@ -1198,7 +1238,10 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
       seenFallbackBeatKeys.add(beatKey);
       const emotion = inferEmotion(rawBeat.text);
       if (rawBeat.kind === "dialogue") {
-        const speaker = inferDialogueSpeaker(rawBeat.text, paragraph, previousParagraph, selected, lastSpeakerId);
+        const speaker = rawBeat.speakerName
+          ? selected.find(character => normalizeText(character.name) === normalizeText(rawBeat.speakerName))
+            || inferDialogueSpeaker(rawBeat.text, paragraph, previousParagraph, selected, lastSpeakerId)
+          : inferDialogueSpeaker(rawBeat.text, paragraph, previousParagraph, selected, lastSpeakerId);
         const speakerId = speaker?.id || allIds[0];
         if (speakerId) lastSpeakerId = speakerId;
         const cleanDialogue = rawBeat.text.replace(/^["«]|["»]$/g, "").trim();
