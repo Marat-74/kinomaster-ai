@@ -89,31 +89,22 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
       id: event.id,
       sequence: event.index + 1,
       actorCharacterId: event.actorCharacterId ?? null,
-      actorName: compactText(event.actorName, 60),
+      actorName: compactText(event.actorName, 50),
       actorAmbiguous: Boolean(event.actorAmbiguous),
-      characterIds: compactList(event.characterIds, 8),
-      action: compactText(event.action, 80) ?? "unspecified",
+      characterIds: compactList(event.characterIds, 3),
+      action: compactText(event.action, 50) ?? "unspecified",
       actionSequence: (event.actionSequence || []).slice(0, 3).map(item => ({
-        action: compactText(item.action, 60),
-        object: compactText(item.object ?? item.target, 60)
+        action: compactText(item.action, 35),
+        object: compactText(item.object ?? item.target, 40)
       })),
       targetCharacterId: event.targetCharacterId ?? null,
-      resolvedReferences: (event.resolvedReferences || []).slice(0, 3).map(reference => ({
-        pronoun: compactText(reference.pronoun, 30),
-        referent: compactText(reference.referent, 60),
-        characterId: reference.characterId ?? null,
-        kind: compactText(reference.kind, 30)
+      resolvedReferences: (event.resolvedReferences || []).slice(0, 2).map(reference => ({
+        pronoun: compactText(reference.pronoun, 20),
+        referent: compactText(reference.referent, 40),
+        characterId: reference.characterId ?? null
       })),
-      embeddedPropositions: (event.embeddedPropositions || []).slice(0, 1).map(item => ({
-        actions: compactList(item.actions, 3),
-        actorCharacterId: item.actorCharacterId ?? null,
-        actorName: compactText(item.actorName, 60),
-        modality: item.modality ?? "asserted",
-        causal: Boolean(item.causal)
-      })),
-      spatialReferences: compactList(event.spatialReferences, 2),
-      emotion: compactText(event.emotion, 40),
-      intents: compactList(event.intents, 3),
+      emotion: compactText(event.emotion, 30),
+      intents: compactList(event.intents, 2),
       negated: Boolean(legacy.negated),
       embeddedNegation: Boolean(legacy.embeddedNegation),
       modality: legacy.modality ?? "asserted",
