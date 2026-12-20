@@ -863,19 +863,10 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     const first = normalizeText(character.name).split(" ")[0];
     if (first.length < 3) return false;
     const source = String(text || "").toLocaleLowerCase("ru-RU").replace(/ё/g, "е");
-    const escaped = first.replace(/[.*+?^${}()|[\]\\]/g, "\\  const findSubjectCharacter = (text) => selected.find(character => {
-    const first = normalizeText(character.name).split(" ")[0];
-    if (first.length < 3) return false;
-    const normalized = normalizeText(text);
-    const explicitSubject = new RegExp("(^|[.!?;,]\\s*|\\bи\\s+)" + first + "(?=\\s+(?:[а-яё]+))", "u");
-    const postVerbalSubject = new RegExp("(^|\\s)(?:появляется|появился|появилась|появились|выходит|вышел|вышла|возникает|показывается)\\s+" + first + "(?=\\s|$)", "u");
-    return explicitSubject.test(normalized) || postVerbalSubject.test(normalized);
-  });");
-    // Match a nominative character name that introduces an action, including
-    // postposed subjects after a participial clause:
+    // Match a nominative subject after a subordinate clause, e.g.
     // "Убедившись, что Петровича рядом нет, Кузьма хитро улыбается."
     const subjectPattern = new RegExp(
-      "(?:^|[,;.!?]\\s*|\\bи\\s+)" + escaped
+      "(?:^|[,;.!?]\\s*|\\bи\\s+)" + first
         + "\\s+(?:(?:[а-яё-]+)\\s+){0,2}"
         + "[а-яё]+(?:ет|ит|ат|ят|ут|ют|ёт|ется|ится|ает|яет|ывает|ивает|ают|яют|ал|ала|али|ало|ил|ила|или|ило|лся|лась|лись)"
         + "(?=[\\s,;.!?]|$)",
@@ -883,7 +874,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     );
     const postVerbalSubject = new RegExp(
       "(?:^|\\s)(?:появляется|появился|появилась|появились|выходит|вышел|вышла|возникает|показывается)\\s+"
-        + escaped + "(?=[\\s,;.!?]|$)",
+        + first + "(?=[\\s,;.!?]|$)",
       "u"
     );
     return subjectPattern.test(source) || postVerbalSubject.test(source);
