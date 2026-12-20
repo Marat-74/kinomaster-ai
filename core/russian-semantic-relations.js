@@ -128,7 +128,7 @@ const groups = [
   { id:"contact.pull", concept:"apply_force_toward", category:"physical_action",
     synonyms:["потянуть","тянуть","притянуть","подтянуть","тащить к себе"],
     opposites:["оттолкнуть","отталкивать","отпустить"],
-    frames:["agent applies force to move an entity toward self or a target"] }
+    frames:["agent applies force to move an entity toward self or a target"] },
   { id:"movement.appear", concept:"appear_or_emerge", category:"movement",
     synonyms:["появиться","появляется","появился","появилась","появились","показаться","показывается","выйти из-за угла"],
     opposites:["исчезнуть","скрыться"], frames:["participant enters the visible scene; do not infer any later action from appearance alone"] },
