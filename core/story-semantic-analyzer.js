@@ -100,7 +100,7 @@ function inferActorPhrase(text, relation) {
   const prefix = clean(source.slice(0, index))
     .replace(/^(?:и|а|но|затем|потом|после этого)\s+/iu, "");
   const suffix = clean(source.slice(index + String(form).length));
-  const postVerbalSubject = suffix.match(/^(?:[—–,:]\s*)?([А-ЯЁ][а-яё-]+)(?=\s|$)/u);
+  const postVerbalSubject = suffix.match(/^(?:[—–,:]\s*)?([А-ЯЁ][а-яё-]+)(?=\s|$|[,.!?;:])/u);
   if (postVerbalSubject) return postVerbalSubject[1];
   const capitalizedSubjects = [...prefix.matchAll(/[А-ЯЁ][а-яё-]+/gu)];
   return capitalizedSubjects.length
