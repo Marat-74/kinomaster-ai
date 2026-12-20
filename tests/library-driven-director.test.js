@@ -958,7 +958,12 @@ test("fallback excludes production instructions and negative future constraints 
     dialogue: []
   }];
 
-  const result = await directLibraryStory(input, async () => structuredClone(interpretation));
+  let result;
+  try {
+    result = await directLibraryStory(input, async () => structuredClone(interpretation));
+  } catch (error) {
+    assert.fail("Fallback rejected: " + JSON.stringify(error.details));
+  }
   const beats = result.screenplay.scenes.flatMap(scene => scene.beats);
   const beatText = beats.map(beat => [beat.description, beat.action].filter(Boolean).join(" ")).join(" ");
   const sceneText = result.screenplay.scenes.map(scene => scene.description).join(" ");
