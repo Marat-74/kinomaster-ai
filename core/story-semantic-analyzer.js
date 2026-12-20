@@ -122,8 +122,9 @@ export function analyzeStoryMeaning(story) {
     const actions = findActionRelations(sentence);
     const orderedActions = actions.map((action, actionIndex) => {
       const inferredActor = inferActorPhrase(sentence, action);
-      const actorPhrase = inferredActor || lastExplicitActor;
-      if (inferredActor && !/^(?:он|она|они|оно)$/iu.test(inferredActor)) {
+      const isPronounActor = /^(?:он|она|они|оно)$/iu.test(String(inferredActor || ""));
+      const actorPhrase = isPronounActor ? lastExplicitActor : (inferredActor || lastExplicitActor);
+      if (inferredActor && !isPronounActor) {
         lastExplicitActor = inferredActor;
       }
       return {
