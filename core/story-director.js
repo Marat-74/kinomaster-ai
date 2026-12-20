@@ -82,15 +82,18 @@ function validateSemanticEventSourceCoverage(story, semanticEvents) {
       .map(normalizeSemanticSourceText)
       .filter(Boolean)
   );
-  for (const event of semanticEvents) {
+
+  return semanticEvents.flatMap(event => {
     const source = normalizeSemanticSourceText(event.sourceText);
-    if (!source || !sourceSentences.has(source)) {
-      throw new StoryDirectorError(
-        "A semantic event sourceText must match a complete original sentence",
-        { eventId: event.id, sourceText: event.sourceText }
-      );
-    }
-  }
+    if (source && sourceSentences.has(source)) return [];
+
+    return [{
+      code: "SEMANTIC_SOURCE_TEXT_MISMATCH",
+      eventId: event.id,
+      sourceText: event.sourceText,
+      message: "sourceText does not match a complete original sentence"
+    }];
+  });
 }
 
 
@@ -765,9 +768,9 @@ export function createStructuredScreenplay(input, interpretation) {
   const characterIds = validateCharacters(characters);
 
   validateInterpretation(interpretation, characterIds);
-  if (Array.isArray(interpretation.storyAnalysis.semanticEvents)) {
-    validateSemanticEventSourceCoverage(input.story, interpretation.storyAnalysis.semanticEvents);
-  }
+  const semanticSourceWarnings = Array.isArray(interpretation.storyAnalysis.semanticEvents)
+    ? validateSemanticEventSourceCoverage(input.story, interpretation.storyAnalysis.semanticEvents)
+    : [];
 
   const language = input.language || "ru";
 
@@ -801,6 +804,9 @@ export function createStructuredScreenplay(input, interpretation) {
     metadata: {
       directorVersion: STORY_DIRECTOR_VERSION,
       analysis: interpretation.storyAnalysis,
+      ...(semanticSourceWarnings.length > 0
+        ? { semanticSourceWarnings }
+        : {}),
       source: "language_model_interpretation"
     }
   });
@@ -812,6 +818,7 @@ export function createStructuredScreenplay(input, interpretation) {
     semanticEvents: Array.isArray(interpretation.storyAnalysis.semanticEvents)
       ? interpretation.storyAnalysis.semanticEvents
       : [],
+    semanticSourceWarnings,
 
     directorNotes: [
       "История преобразована в структурированный сценарий.",
@@ -821,6 +828,9 @@ export function createStructuredScreenplay(input, interpretation) {
       "Структурированные события с ролями, полярностью и модальностью сохранены в metadata анализа.",
       "Планы, ракурсы и движения камеры сохранены в beats.",
       "Для отсутствующих настроек камеры применены значения по умолчанию.",
+      ...(semanticSourceWarnings.length > 0
+        ? [`Обнаружено несовпадение исходного текста у ${semanticSourceWarnings.length} семантических событий; события сохранены, подробности находятся в semanticSourceWarnings.`]
+        : []),
       "Внешняя генерация изображений и видео не запускалась."
     ]
   };
