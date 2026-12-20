@@ -253,15 +253,14 @@ function splitParagraphIntoBeats(paragraph) {
 
 function inferEmotion(text) {
   const value = normalizeText(text);
-  if (/(сме|радост|улыба|доволь|ура|весел)/.test(value)) return "happy";
+  if (/(хитр|крад|незамет|подозр|любопыт)/.test(value)) return "curious";
   if (/(зл|серд|крич|разозл|руг|нахмур)/.test(value)) return "angry";
   if (/(испуг|страш|боится|дрож)/.test(value)) return "afraid";
   if (/(удив|неожидан|вдруг|изумл)/.test(value)) return "surprised";
   if (/(груст|печал|опускает голову|вздых)/.test(value)) return "sad";
-  if (/(хитр|крад|незамет|подозр|любопыт)/.test(value)) return "curious";
+  if (/(сме|радост|улыба|доволь|ура|весел)/.test(value)) return "happy";
   return "neutral";
 }
-
 function inferEnvironment(text, previousLocation) {
   const value = normalizeText(text);
   // A window, curtain, table or plate can be outdoors. Change location only
@@ -908,8 +907,11 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       }
       // Reject unsupported model emotions. A neutral action such as placing a pie
       // must not become angry unless the source text actually signals anger.
-      if (beat.emotion === "angry" && !/(зл|серд|нахмур|крич|руг|разозл|возмущ)/iu.test(normalizedBeatText)) {
-        beat.emotion = inferEmotion(text);
+      const sourceEmotion = inferEmotion(text);
+      if (sourceEmotion !== "neutral") {
+        beat.emotion = sourceEmotion;
+      } else if (beat.emotion === "angry" && !/(зл|серд|нахмур|крич|руг|разозл|возмущ)/iu.test(normalizedBeatText)) {
+        beat.emotion = "neutral";
       }
       if (beat.dialogue?.length) {
         const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
