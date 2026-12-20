@@ -916,6 +916,12 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         const singleExplicitMention = findMentionedCharacters(text, selected);
         if (singleExplicitMention.length === 1) actor = singleExplicitMention[0];
       }
+      if (!actor && Array.isArray(beat.characterIds)) {
+        const knownBeatCharacters = [...new Set(beat.characterIds)]
+          .map(id => selected.find(character => character.id === id))
+          .filter(Boolean);
+        if (knownBeatCharacters.length === 1) actor = knownBeatCharacters[0];
+      }
       if (actor) {
         lastActorId = actor.id;
         // Preserve the acting character and every explicitly named participant.
