@@ -80,3 +80,61 @@ test("null clears a previously known state field", () => {
   ] }]);
   assert.equal(result.scenes[0][1].stateAfter.props.pie.holderId, null);
 });
+
+import { planScreenplayProduction } from "../core/screenplay-production-planner.js";
+
+test("production planner carries the ledger into shots without limiting cast size", () => {
+  const characterIds = ["petrovich", "kuzma", "dog", "cat"];
+  const screenplay = {
+    characterIds,
+    scenes: [{
+      description: "Герои находятся во дворе.",
+      characterIds,
+      durationSeconds: 6,
+      environment: { location: "двор" },
+      beats: [
+        {
+          id: "beat-table",
+          description: "Петрович оставляет пирог на столе.",
+          action: "Петрович ставит пирог на стол.",
+          characterIds: ["petrovich"],
+          durationSeconds: 2,
+          stateAfter: {
+            characters: { petrovich: { location: "у стола" } },
+            props: { pie: { location: "на столе", holderId: null } }
+          }
+        },
+        {
+          id: "beat-leaves",
+          description: "Петрович отходит от стола.",
+          action: "Петрович отходит от стола.",
+          characterIds: ["petrovich"],
+          durationSeconds: 2,
+          stateAfter: { characters: { petrovich: { location: "за углом" } } }
+        },
+        {
+          id: "beat-goose",
+          description: "Кузьма подходит к пирогу.",
+          action: "Кузьма подходит к столу.",
+          characterIds: ["kuzma"],
+          durationSeconds: 2,
+          stateAfter: { characters: { kuzma: { location: "у стола" } } }
+        }
+      ]
+    }]
+  };
+  const result = planScreenplayProduction({
+    projectId: "multi-cast-project",
+    selectedCharacterIds: characterIds,
+    screenplay
+  });
+  const shots = result.scenes[0].shots;
+  assert.deepEqual(shots.map(shot => shot.characterIds), [
+    ["petrovich"], ["petrovich"], ["kuzma"]
+  ]);
+  assert.equal(shots[1].stateBefore.props.pie.location, "на столе");
+  assert.equal(shots[2].stateBefore.characters.petrovich.location, "за углом");
+  assert.equal(shots[2].stateAfter.props.pie.holderId, null);
+  assert.match(shots[2].visualPrompt, /ПОДТВЕРЖДЁННОЕ СОСТОЯНИЕ СЦЕНЫ/u);
+  assert.equal(result.continuityLedger.summary.beatsWithExplicitState, 3);
+});
