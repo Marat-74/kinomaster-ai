@@ -240,7 +240,7 @@ function findLastMentionedCharacter(text, characters) {
 
 function inferActor(text, mentions, previousEvents, characters) {
   const value = String(text || "").toLocaleLowerCase("ru-RU");
-  if (/^(?:он|она|они)(?=\\s|[,;:]|$)/iu.test(value)) {
+  if (value.startsWith("он ") || value.startsWith("она ") || value.startsWith("они ")) {
     const previous = [...previousEvents].reverse().find(event =>
       event.actorCharacterId || event.characterIds?.length === 1
     );
