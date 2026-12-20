@@ -264,7 +264,7 @@ function splitParagraphIntoBeats(paragraph) {
 function inferEmotion(text) {
   const value = normalizeText(text);
   if (/(хитр|крад|незамет|подозр|любопыт)/.test(value)) return "curious";
-  if (/(зл|серд|крич|разозл|руг|нахмур)/.test(value)) return "angry";
+  if (/(злой|злая|злое|злые|злится|злился|злилась|злость|сердит|сердится|сердился|крич|разозл|ругает|ругался|ругалась|нахмур|возмущ)/.test(value)) return "angry";
   if (/(испуг|страш|боится|дрож)/.test(value)) return "afraid";
   if (/(удив|неожидан|вдруг|изумл)/.test(value)) return "surprised";
   if (/(груст|печал|опускает голову|вздых)/.test(value)) return "sad";
