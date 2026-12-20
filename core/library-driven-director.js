@@ -1434,6 +1434,34 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
   return true;
 }
 
+function repairSemanticEventSourceTexts(interpretation, story) {
+  const events = interpretation?.storyAnalysis?.semanticEvents;
+  if (!Array.isArray(events) || !events.length) return;
+  const originals = extractStoryParagraphs(story).flatMap(splitStorySentences);
+  const normalize = value => normalizeText(value).replace(/\s+/gu, " ").trim();
+  const tokens = value => new Set(normalize(value).split(/\s+/u).filter(token => token.length >= 3));
+  for (const event of events) {
+    if (!isObject(event) || !isText(event.sourceText)) continue;
+    const current = normalize(event.sourceText);
+    if (originals.some(sentence => normalize(sentence) === current)) continue;
+    const sourceTokens = tokens(event.sourceText);
+    if (!sourceTokens.size) continue;
+    let best = null;
+    for (const sentence of originals) {
+      const candidateTokens = tokens(sentence);
+      if (!candidateTokens.size) continue;
+      const overlap = [...sourceTokens].filter(token => candidateTokens.has(token)).length;
+      const score = overlap / sourceTokens.size;
+      if (!best || score > best.score) best = { sentence, score };
+    }
+    // A paraphrase may omit descriptive words, but must still identify one
+    // unambiguous original sentence by its content words.
+    if (best && best.score >= 0.6) {
+      event.sourceText = best.sentence;
+    }
+  }
+}
+
 function parseInterpretation(value) {
   if (typeof value !== "string") {
     return value;
@@ -1710,6 +1738,7 @@ export async function directLibraryStory(input = {}, interpreter, promptOverride
         prompt.bundle.story,
         selectedCharacters
       );
+      repairSemanticEventSourceTexts(interpretation, prompt.bundle.story);
       repairScreenplaySemantics(interpretation, prompt.bundle.story, selectedCharacters);
       repairContradictorySceneSummaries(interpretation);
       const usedFallbackScenes = ensureFallbackScenes(
