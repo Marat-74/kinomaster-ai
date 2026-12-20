@@ -303,13 +303,29 @@ test("rejects malformed structured semantic events", () => {
   );
 });
 
-test("rejects semantic events whose source text is not present in the user's story", () => {
+test("preserves semantic events and reports a warning when source text is not an original sentence", () => {
   const interpretation = makeInterpretation();
   interpretation.storyAnalysis.semanticEvents[0].sourceText = "Петрович украл золотую корону.";
+
+  const result = createStructuredScreenplay(makeInput(), interpretation);
+
+  assert.equal(result.semanticEvents.length, 2);
+  assert.equal(result.semanticEvents[0].sourceText, "Петрович украл золотую корону.");
+  assert.equal(result.semanticSourceWarnings.length, 1);
+  assert.equal(result.semanticSourceWarnings[0].eventId, "EVT-001");
+  assert.equal(result.semanticSourceWarnings[0].sourceText, "Петрович украл золотую корону.");
+  assert.equal(result.screenplay.metadata.semanticSourceWarnings.length, 1);
+  assert.ok(result.directorNotes.some(note => note.includes("события сохранены")));
+});
+
+test("keeps semantic source validation strict for malformed event structures", () => {
+  const interpretation = makeInterpretation();
+  delete interpretation.storyAnalysis.semanticEvents[0].recipient;
+
   assert.throws(
     () => createStructuredScreenplay(makeInput(), interpretation),
     error => error instanceof StoryDirectorError
-      && /complete original sentence/.test(error.message)
+      && /semanticEvents failed contract validation/.test(error.message)
   );
 });
 
