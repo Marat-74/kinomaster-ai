@@ -441,8 +441,9 @@ function isProductionConstraint(sentence) {
     || /^(?:использовать|выбрать|брать)\s+(?:персонажей|героев)\s+из\s+библиотеки\b/iu.test(text)
     || /^(?:действие|обе сцены|все сцены|вся история)\b.*(?:происходит|происходят|только|не переносить|без перехода)/iu.test(text)
     || /^(?:не переносить|не добавлять|не менять|сохранять|сохранить|не описывать)\b/iu.test(text)
-    // "Пока не ..." in this context marks an excluded future action, not an event.
-    || /^пока\s+не\b/iu.test(text);
+    // "Пока не ..." and its split negative clauses mark excluded future actions, not events.
+    || /^пока\s+не\b/iu.test(text)
+    || /^не\s+(?:вору|ест|крад|забира|трога)\w*/iu.test(text);
 }
 
 function semanticCoverageTokens(value) {
