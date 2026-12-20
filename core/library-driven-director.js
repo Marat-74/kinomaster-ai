@@ -229,7 +229,10 @@ function splitParagraphIntoBeats(paragraph) {
     } else {
       const sentences = line.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [line];
       for (const sentence of sentences) {
-        if (sentence.trim()) beats.push({ kind: "narration", text: sentence.trim() });
+        const cleaned = sentence.trim();
+        if (cleaned && !isProductionConstraint(cleaned)) {
+          beats.push({ kind: "narration", text: cleaned });
+        }
       }
     }
   }
@@ -432,7 +435,14 @@ function storyCoverageTokens(value) {
 function isProductionConstraint(sentence) {
   const text = String(sentence || "").trim();
   return isCrossLanguageProductionConstraint(text)
-    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн[а-яё]* движен[а-яё]* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/i.test(text);
+    || /^(?:сцена\s+(?:должна|должен|должно)|покажи\s+(?:эмоции|выразительность)|(?:покажи|сохраняй|сохранять|обеспечь)\b.*(?:эмоц|движен|внешност|неизмен)|естественн[а-яё]* движен[а-яё]* всего тела|все реплики\s+(?:должны|должен|должно)\s+быть\s+на\s+русском)/i.test(text)
+    // Project settings and production directions are constraints, not plot beats.
+    || /^(?:настройки|параметры|формат|язык|ориентация|длительность|хронометраж)\s*:/iu.test(text)
+    || /^(?:использовать|выбрать|брать)\s+(?:персонажей|героев)\s+из\s+библиотеки\b/iu.test(text)
+    || /^(?:действие|обе сцены|все сцены|вся история)\b.*(?:происходит|происходят|только|не переносить|без перехода)/iu.test(text)
+    || /^(?:не переносить|не добавлять|не менять|сохранять|сохранить|не описывать)\b/iu.test(text)
+    // "Пока не ..." in this context marks an excluded future action, not an event.
+    || /^пока\s+не\b/iu.test(text);
 }
 
 function semanticCoverageTokens(value) {
@@ -1161,6 +1171,7 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
   const selected = Array.isArray(characters) ? characters : [];
   const allIds = selected.map(character => character.id);
   const drafts = [];
+  const seenFallbackBeatKeys = new Set();
   let previousLocation = "Двор у дома";
   let lastSpeakerId = null;
   let previousParagraph = "";
@@ -1175,6 +1186,13 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
     const beats = [];
 
     for (const rawBeat of rawBeats) {
+      const normalizedBeat = normalizeText(rawBeat.text);
+      const repeatIsExplicit = /(?:снова|опять|еще раз|повторно)/u.test(normalizedBeat);
+      const beatKey = rawBeat.kind + ":" + normalizedBeat;
+      if (!normalizedBeat || (seenFallbackBeatKeys.has(beatKey) && !repeatIsExplicit)) {
+        continue;
+      }
+      seenFallbackBeatKeys.add(beatKey);
       const emotion = inferEmotion(rawBeat.text);
       if (rawBeat.kind === "dialogue") {
         const speaker = inferDialogueSpeaker(rawBeat.text, paragraph, previousParagraph, selected, lastSpeakerId);
@@ -1218,6 +1236,12 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
           camera: inferCamera(rawBeat.text, type)
         });
       }
+    }
+
+    // A paragraph containing only settings/constraints must not become an empty scene.
+    if (!beats.length) {
+      previousParagraph = paragraph;
+      continue;
     }
 
     for (const beat of beats) {
