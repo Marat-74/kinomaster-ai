@@ -1170,3 +1170,74 @@ test("replaces a scene summary that says refusal when its beats show task comple
   assert.doesNotMatch(scene.title, /не хочет/u);
   assert.match(scene.title, /отдал/u);
 });
+
+
+test("keeps outdoor action outside when a curtain or house window is mentioned", async () => {
+  const input = makeInput();
+  input.story = "Петрович и Кузьма остаются во дворе. Петрович отодвигает занавеску у окна дома и обнаруживает Кузьму.";
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes = [
+    {
+      title: "Во дворе",
+      description: "Петрович и Кузьма находятся во дворе.",
+      characterIds: [petrovich.id, kuzma.id],
+      durationSeconds: 10,
+      environment: { location: "Во дворе" },
+      beats: [{
+        type: "action",
+        description: "Петрович и Кузьма находятся во дворе.",
+        action: "Петрович стоит во дворе.",
+        characterIds: [petrovich.id, kuzma.id],
+        durationSeconds: 10,
+        dialogue: []
+      }]
+    },
+    {
+      title: "У окна",
+      description: "Петрович отодвигает занавеску у окна дома и обнаруживает Кузьму.",
+      characterIds: [petrovich.id, kuzma.id],
+      durationSeconds: 10,
+      environment: { location: "Кухня дома" },
+      beats: [{
+        type: "action",
+        description: "Петрович отодвигает занавеску у окна дома и обнаруживает Кузьму.",
+        action: "Петрович отодвигает занавеску и обнаруживает Кузьму.",
+        characterIds: [petrovich.id, kuzma.id],
+        durationSeconds: 10,
+        dialogue: []
+      }]
+    }
+  ];
+  const result = await directLibraryStory(input, async () => interpretation);
+  assert.equal(result.screenplay.scenes[1].environment.location, "Во дворе");
+  assert.equal(result.screenplay.scenes[1].beats[0].environment.location, "Во дворе");
+});
+
+test("keeps both actor and explicitly named recipient in a handoff shot", async () => {
+  const input = makeInput();
+  const [petrovich, kuzma] = input.characters;
+  input.story = "Кузьма виновато посмотрел на Петровича и протянул ему уцелевший кусочек.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes = [{
+    title: "Кузьма отдаёт кусочек",
+    description: input.story,
+    characterIds: [petrovich.id, kuzma.id],
+    durationSeconds: 5,
+    environment: { location: "Во дворе" },
+    beats: [{
+      type: "action",
+      description: input.story,
+      action: input.story,
+      characterIds: [kuzma.id],
+      durationSeconds: 5,
+      dialogue: []
+    }]
+  }];
+  const result = await directLibraryStory(input, async () => interpretation);
+  const beat = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(item => /протянул ему уцелевший кусочек/u.test(item.description));
+  assert.ok(beat, "handoff action must remain in the screenplay");
+  assert.ok(beat.characterIds.includes(kuzma.id));
+  assert.ok(beat.characterIds.includes(petrovich.id));
+});
