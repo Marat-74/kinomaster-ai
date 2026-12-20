@@ -214,7 +214,7 @@ function cleanStoryBody(story) {
 }
 
 function isSceneRecapInstruction(sentence) {
-  return /^в\s+(?:первой|первую|во\s+второй|вторую|третьей|третью|последней)\s+сцене\b/iu.test(String(sentence || "").trim());
+  return /^(?:в\s+(?:первой|первую|третьей|третью|последней)|во\s+(?:второй|вторую))\s+сцене\b/iu.test(String(sentence || "").trim());
 }
 
 function extractStoryParagraphs(story) {
