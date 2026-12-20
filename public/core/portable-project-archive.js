@@ -19,6 +19,16 @@ function assertJsonSafe(value, label) {
   }
 }
 
+function collectScreenplayBeatIds(screenplay) {
+  const ids = new Set();
+  for (const scene of Array.isArray(screenplay?.scenes) ? screenplay.scenes : []) {
+    for (const beat of Array.isArray(scene?.beats) ? scene.beats : []) {
+      if (typeof beat?.id === "string" && beat.id.trim()) ids.add(beat.id);
+    }
+  }
+  return ids;
+}
+
 export function validateProjectSnapshots(archive) {
   if (!isPlainObject(archive)) {
     throw new PortableProjectArchiveError("Архив должен быть JSON-объектом.");
@@ -52,9 +62,24 @@ export function validateProjectSnapshots(archive) {
     if (snapshot.directorNotes != null && !Array.isArray(snapshot.directorNotes)) {
       throw new PortableProjectArchiveError("Некорректные режиссёрские заметки сценария.");
     }
+
+    const screenplayBeatIds = collectScreenplayBeatIds(snapshot.screenplay);
     for (const scene of snapshot.productionPlan.scenes) {
       if (!isPlainObject(scene) || !Array.isArray(scene.shots) || scene.shots.length > 500) {
         throw new PortableProjectArchiveError("В производственном плане повреждена сцена или список кадров.");
+      }
+      for (const shot of scene.shots) {
+        if (!isPlainObject(shot)) {
+          throw new PortableProjectArchiveError("В производственном плане найден повреждённый кадр.");
+        }
+        if (shot.sourceBeatId != null) {
+          if (typeof shot.sourceBeatId !== "string" || !shot.sourceBeatId.trim()) {
+            throw new PortableProjectArchiveError("В кадре указан некорректный ID исходного события сценария.");
+          }
+          if (screenplayBeatIds.size && !screenplayBeatIds.has(shot.sourceBeatId)) {
+            throw new PortableProjectArchiveError("Кадр ссылается на отсутствующее событие сценария: " + shot.sourceBeatId);
+          }
+        }
       }
     }
     assertJsonSafe(snapshot, "Сценарий");
