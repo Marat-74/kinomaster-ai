@@ -219,16 +219,25 @@ function isSceneRecapInstruction(sentence) {
 }
 
 function extractStoryParagraphs(story) {
-  return cleanStoryBody(story)
-    .split(/\r?\n\s*\r?\n/)
-    .map(part => splitStorySentences(part)
-      .filter(sentence => !isProductionConstraint(sentence) && !isSceneRecapInstruction(sentence))
-      .join(" ")
-      .trim())
-    .filter(Boolean)
-    .filter(part => !/^конец[.!…]*$/i.test(part));
+  const rawParagraphs = cleanStoryBody(story).split(/\r?\n\s*\r?\n/);
+  const parsed = rawParagraphs.map(part => splitStorySentences(part));
+  const hasPlotSentences = parsed.some(sentences =>
+    sentences.some(sentence => !isProductionConstraint(sentence) && !isSceneRecapInstruction(sentence))
+  );
+  const seen = new Set();
+  return parsed.map(sentences => {
+    const kept = sentences.filter(sentence =>
+      !isProductionConstraint(sentence)
+      && (!hasPlotSentences || !isSceneRecapInstruction(sentence))
+    );
+    const paragraph = kept.join(" ").trim();
+    if (!paragraph) return null;
+    const key = normalizeText(paragraph);
+    if (seen.has(key)) return null;
+    seen.add(key);
+    return paragraph;
+  }).filter(Boolean).filter(part => !/^конец[.!…]*$/i.test(part));
 }
-
 function splitParagraphIntoBeats(paragraph) {
   const lines = String(paragraph || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const beats = [];
@@ -244,7 +253,7 @@ function splitParagraphIntoBeats(paragraph) {
     }
     for (const sentence of splitStorySentences(line)) {
       const cleaned = sentence.trim();
-      if (cleaned && !isProductionConstraint(cleaned) && !isSceneRecapInstruction(cleaned)) {
+      if (cleaned && !isProductionConstraint(cleaned)) {
         beats.push({ kind: "narration", text: cleaned });
       }
     }
@@ -457,8 +466,7 @@ function isProductionConstraint(sentence) {
     || /^(?:не переносить|не добавлять|не менять|сохранять|сохранить|не описывать)(?=\s|$)/iu.test(text)
     || /^пока\s+не(?=\s|$)/iu.test(text)
     || /^не\s+(?:вору|ест|крад|забира|трога)\w*/iu.test(text)
-    || /^сцена\s+\d+\s*[.:]?$/iu.test(text)
-    || isSceneRecapInstruction(text);
+    || /^сцена\s+\d+\s*[.:]?$/iu.test(text);
 }
 
 function semanticCoverageTokens(value) {
@@ -523,6 +531,13 @@ function splitStorySentences(text) {
     }
     if (quote !== null && char === quote) {
       quote = null;
+      const nextSentence = source.slice(index + 1).match(/^\s+([А-ЯЁ])/u);
+      if (/[.!?…]/u.test(source[index - 1] || "")
+        && (index + 1 >= source.length || nextSentence)) {
+        const sentence = source.slice(start, index + 1).trim();
+        if (sentence) result.push(sentence);
+        start = index + 1;
+      }
       continue;
     }
     if (quote === null && (char === '"' || char === "'")) {
