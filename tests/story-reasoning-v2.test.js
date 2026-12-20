@@ -215,3 +215,66 @@ test("separates reported intentions and passive facts from the speaker's own act
   assert.ok(events[3].spatialReferences.includes("сарай"));
   assert.ok(events[5].embeddedPropositions.some(p => p.actorName === "сосед" && p.actions.includes("treating")));
 });
+
+
+test("анализирует сюжет Петровича и Кузьмы без заголовков, запретов и ложных действий", () => {
+  const story = [
+    "Петрович и Кузьма: Пропавший пирог",
+    "",
+    "Сцена 1. Пирог во дворе",
+    "",
+    "Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог. Он поправляет тарелку, довольно потирает руки и осматривает угощение.",
+    "",
+    "Петрович: «Вот это пирог получился! Пусть пока остывает».",
+    "",
+    "Петрович отходит от стола, оставляя пирог во дворе.",
+    "",
+    "Сцена 2. Появление Кузьмы",
+    "",
+    "Из-за угла дома появляется Кузьма — белый гусёнок в коричневой клетчатой кепке и залатанном коричневом жилете.",
+    "",
+    "Он замечает пирог на столе, останавливается и оглядывается по сторонам. Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.",
+    "",
+    "Кузьма: «Ох, какой пирожок! Только попробую кусочек…»",
+    "",
+    "Кузьма подходит к столу и осторожно забирается на скамейку, чтобы дотянуться до пирога.",
+    "",
+    "Настройки: русский язык, вертикальный формат 9:16. Действие обеих сцен происходит только во дворе возле дома. Использовать персонажей из библиотеки. В первой сцене Петрович ставит пирог на стол. Во второй сцене Кузьма замечает пирог и забирается на скамейку. Пока не ворует и не ест пирог."
+  ].join("\n");
+  const result = reasonAboutStory({ text: story, language: "ru", characters });
+  const events = result.events;
+  const allText = events.map(event => event.text).join("\n");
+
+  assert.doesNotMatch(allText, /Петрович и Кузьма: Пропавший пирог|Сцена 1|Сцена 2|Пирог во дворе|Появление Кузьмы|Настройки:|Действие обеих сцен|Использовать персонажей|В первой сцене|Во второй сцене|Пока не ворует/u);
+
+  const placement = events.find(event => /Петрович ставит на деревянный стол/u.test(event.text));
+  const pronounPetrovich = events.find(event => /Он поправляет тарелку/u.test(event.text));
+  const petrovichDialogue = events.find(event => event.text.startsWith("Петрович:"));
+  const appearance = events.find(event => /появляется Кузьма/u.test(event.text));
+  const pronounKuzma = events.find(event => /Он замечает пирог/u.test(event.text));
+  const absenceSmile = events.find(event => /Убедившись, что Петровича рядом нет/u.test(event.text));
+  const kuzmaDialogue = events.find(event => event.text.startsWith("Кузьма:"));
+  const climb = events.find(event => /забирается на скамейку/u.test(event.text));
+
+  assert.equal(placement.actorCharacterId, "petrovich");
+  assert.ok(placement.actions.includes("placing"));
+  assert.equal(pronounPetrovich.actorCharacterId, "petrovich");
+  assert.ok(pronounPetrovich.actions.includes("adjusting"));
+  assert.ok(pronounPetrovich.actions.includes("rubbing_hands"));
+  assert.ok(pronounPetrovich.actions.includes("inspecting"));
+  assert.equal(petrovichDialogue.action, "speaking");
+  assert.equal(appearance.actorCharacterId, "kuzma");
+  assert.ok(appearance.actions.includes("appearing"));
+  assert.equal(pronounKuzma.actorCharacterId, "kuzma");
+  assert.deepEqual(pronounKuzma.characterIds, ["kuzma"]);
+  assert.equal(absenceSmile.actorCharacterId, "kuzma");
+  assert.deepEqual(absenceSmile.characterIds, ["kuzma"]);
+  assert.equal(kuzmaDialogue.action, "speaking");
+  assert.ok(kuzmaDialogue.intents.includes("eat"));
+  assert.ok(climb.actions.includes("approaching"));
+  assert.ok(climb.actions.includes("climbing"));
+  assert.ok(!climb.actions.includes("taking_object"));
+  assert.ok(result.analysis.detectedIntents.includes("eat"));
+  assert.ok(!result.analysis.detectedIntents.includes("steal"));
+  assert.ok(!result.relationships.some(item => item.type === "contrast" || item.type === "simultaneous"));
+});
