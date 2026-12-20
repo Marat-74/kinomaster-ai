@@ -523,6 +523,48 @@ test("preserves character acting, Russian dialogue and camera direction in the s
 });
 
 
+test("resolves the actor after a subordinate absence clause instead of assigning the mentioned absent character", async () => {
+  const input = makeInput();
+  input.story = [
+    "Из-за угла дома появляется Кузьма.",
+    "Он замечает пирог на столе, останавливается и оглядывается по сторонам.",
+    "Убедившись, что Петровича рядом нет, Кузьма хитро улыбается."
+  ].join(" ");
+  const interpretation = makeInterpretation(input);
+  const [petrovich, kuzma] = input.characters;
+  interpretation.scenes[0].beats = [
+    {
+      type: "action",
+      description: "Из-за угла дома появляется Кузьма.",
+      action: "Кузьма появляется",
+      characterIds: [kuzma.id],
+      durationSeconds: 4,
+      dialogue: []
+    },
+    {
+      type: "action",
+      description: "Он замечает пирог на столе, останавливается и оглядывается по сторонам.",
+      action: "Он замечает пирог на столе, останавливается и оглядывается по сторонам.",
+      characterIds: [kuzma.id],
+      durationSeconds: 4,
+      dialogue: []
+    },
+    {
+      type: "action",
+      description: "Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.",
+      action: "Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.",
+      characterIds: [petrovich.id],
+      durationSeconds: 4,
+      dialogue: []
+    }
+  ];
+  const result = await directLibraryStory(input, async () => interpretation);
+  const smile = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(beat => /Кузьма хитро улыбается/u.test(beat.description || beat.action || ""));
+  assert.ok(smile);
+  assert.deepEqual(smile.characterIds, [kuzma.id]);
+});
+
 test("uses the source title, fixes empty dialogue beats, and enforces the requested runtime", async () => {
   const input = makeInput();
   input.story = "Название: Гусь-беглец\n\nПетрович замечает Кузьму. Кузьма убегает.";
