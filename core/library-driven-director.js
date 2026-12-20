@@ -578,8 +578,9 @@ function isCrossLanguageProductionConstraint(sentence) {
 }
 
 function extractCrossLanguageSentences(story) {
-  return extractStoryParagraphs(story)
-    .flatMap(paragraph => paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph])
+  return cleanStoryBody(story)
+    .split(/\r?\n\s*\r?\n/)
+    .flatMap(paragraph => splitStorySentences(paragraph))
     .map(sentence => sentence.trim())
     .filter(Boolean);
 }
@@ -1399,28 +1400,31 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
   const bundle = buildDirectorInputBundle(input);
 
   const characters = bundle.characterContext.characters;
+  // The model receives plot-only text. Structural headings, production settings,
+  // recap notes and explicit exclusions remain in a separate requirements list.
+  const plotStory = extractStoryParagraphs(bundle.story).join("\\n\\n");
 
   // The language model needs descriptive character identity, not image payloads,
   // file references or binary assets. Those remain in the production bundle.
   const promptCharacters = characters.map(compactCharacterForDirector);
 
   const basePrompt = buildDirectorPrompt({
-    story: bundle.story,
+    story: plotStory,
     language: bundle.language,
     targetDurationSeconds: bundle.targetDurationSeconds,
     characters: promptCharacters
   });
 
   const russianLanguageContext = String(bundle.language || "ru").toLowerCase().startsWith("ru")
-    ? buildRussianLanguageContext(bundle.story, { maxEntries: 12 })
+    ? buildRussianLanguageContext(plotStory, { maxEntries: 12 })
     : null;
 
   const isCrossLanguage = isEnglishSourceForRussianOutput(
-    bundle.story,
+    plotStory,
     bundle.language
   );
   const crossLanguageSourceEvents = isCrossLanguage
-    ? extractCrossLanguageSourceEvents(bundle.story) : [];
+    ? extractCrossLanguageSourceEvents(plotStory) : [];
   const crossLanguageProductionConstraints = isCrossLanguage
     ? extractCrossLanguageProductionConstraints(bundle.story) : [];
 
@@ -1441,16 +1445,15 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     "Верни непустые title и logline, storyAnalysis с premise, conflict и ending, protagonistIds, goals, turningPoints и scenes. Суммарная длительность должна соответствовать targetDurationSeconds.",
     "Финальную сцену разбирай особенно внимательно: сохрани все последние действия, жесты, взгляды, реакции и финальную реплику.",
     "Исходный сюжет написан на английском или другом языке — передавай все события по смыслу, не сравнивая дословные переводы отдельных слов. Учитывай productionConstraintChecklist как отдельные производственные ограничения, а не как события сюжета.",
+    "В productionConstraintChecklist находятся настройки, запреты, ограничения локации и краткие пересказы сцен. Они обязательны как правила постановки, но никогда не являются сюжетными событиями, beats или репликами.",
     ...(crossLanguageSourceEvents.length ? [
       "Исходный сюжет может быть на другом языке: передавай смысл каждого sourceEventChecklist пункта по-русски.",
       "В каждом beat указывай sourceEventIds только для реально показанных событий. Каждый ID из sourceEventChecklist должен быть покрыт; не ставь ID формально."
     ] : [])
   ].join("\n");
 
-  const sameLanguageProductionConstraints = extractStoryParagraphs(bundle.story)
-    .flatMap(paragraph => paragraph.match(/[^.!?…]+(?:[.!?…]+|$)/g) || [paragraph])
-    .map(text => text.trim())
-    .filter(isProductionConstraint)
+  const sameLanguageProductionConstraints = extractCrossLanguageSentences(bundle.story)
+    .filter(text => isProductionConstraint(text) || isSceneRecapInstruction(text))
     .map((text, index) => ({ id: `REQ-${String(index + 1).padStart(3, "0")}`, text }));
 
   // Build an inference-only allowlist. The production bundle may contain
@@ -1460,7 +1463,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
   const userPayload = {
     schemaVersion: bundle.schemaVersion,
     language: bundle.language,
-    story: bundle.story,
+    story: plotStory,
     targetDurationSeconds: bundle.targetDurationSeconds,
     visualStyle: bundle.visualStyle,
     aspectRatio: bundle.aspectRatio,
@@ -1508,10 +1511,11 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
     user: JSON.stringify(userPayload),
     responseFormat,
     // Internal-only legacy pass enriches polarity; it is not duplicated in the model prompt.
-    sourceSemanticAnalysis: analyzeStoryMeaning(bundle.story),
+    sourceSemanticAnalysis: analyzeStoryMeaning(plotStory),
     // Internal-only event units preserve sentence/clause coverage without prompt duplication.
-    sourceEventUnits: extractStoryEventUnits(bundle.story),
+    sourceEventUnits: extractStoryEventUnits(plotStory),
     bundle,
+    plotStory,
     languageContext: russianLanguageContext,
     crossLanguageSourceEvents
   };
