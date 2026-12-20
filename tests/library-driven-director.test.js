@@ -1174,7 +1174,7 @@ test("replaces a scene summary that says refusal when its beats show task comple
 
 test("keeps outdoor action outside when a curtain or house window is mentioned", async () => {
   const input = makeInput();
-  input.story = "Петрович и Кузьма остаются во дворе. Петрович отодвигает занавеску у окна дома и обнаруживает Кузьму.";
+  input.story = "Петрович и Кузьма остаются во дворе. Петрович отодвинул занавеску и обнаружил Кузьму рядом с остатками пирога.";
   const [petrovich, kuzma] = input.characters;
   const interpretation = makeInterpretation(input);
   interpretation.scenes = [
@@ -1195,13 +1195,13 @@ test("keeps outdoor action outside when a curtain or house window is mentioned",
     },
     {
       title: "У окна",
-      description: "Петрович отодвигает занавеску у окна дома и обнаруживает Кузьму.",
+      description: "Петрович отодвинул занавеску и обнаружил Кузьму рядом с остатками пирога.",
       characterIds: [petrovich.id, kuzma.id],
       durationSeconds: 10,
       environment: { location: "Кухня дома" },
       beats: [{
         type: "action",
-        description: "Петрович отодвигает занавеску у окна дома и обнаруживает Кузьму.",
+        description: "Петрович отодвинул занавеску и обнаружил Кузьму рядом с остатками пирога.",
         action: "Петрович отодвигает занавеску и обнаруживает Кузьму.",
         characterIds: [petrovich.id, kuzma.id],
         durationSeconds: 10,
@@ -1214,6 +1214,12 @@ test("keeps outdoor action outside when a curtain or house window is mentioned",
     .find(beat => /отодвигает занавеску/u.test(beat.description || ""));
   assert.ok(outdoorBeat, "the curtain action must remain in the screenplay");
   assert.equal(outdoorBeat.environment.location, "Во дворе");
+  const discoveryBeat = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(beat => /обнаружил Кузьму/u.test(beat.description || ""));
+  assert.ok(discoveryBeat, "the discovery action must be a separate ordered beat");
+  assert.ok(discoveryBeat.characterIds.includes(petrovich.id));
+  assert.ok(discoveryBeat.characterIds.includes(kuzma.id));
+  assert.equal(discoveryBeat.environment.location, "Во дворе");
   assert.ok(result.screenplay.scenes.every(scene => scene.environment.location !== "Кухня дома"));
 });
 
