@@ -938,6 +938,39 @@ test("covers the concise Petrovich and Kuzma story using scene setting plus scre
   assert.ok(result.directorNotes.some(note => note.includes("Проверено покрытие ключевых событий")));
 });
 
+test("fallback excludes production instructions and negative future constraints from story beats", async () => {
+  const input = makeInput();
+  input.story = [
+    "Настройки: русский язык, вертикальный формат 9:16. Действие обеих сцен происходит только во дворе возле дома. Использовать персонажей из библиотеки.",
+    "В первой сцене Петрович ставит пирог на стол.",
+    "В первой сцене Петрович ставит пирог на стол.",
+    "Во второй сцене Кузьма замечает пирог и забирается на скамейку. Пока не ворует и не ест пирог."
+  ].join("\n\n");
+
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes[0].beats = [{
+    type: "action",
+    description: "Петрович ставит пирог на стол.",
+    action: "Петрович ставит пирог на стол.",
+    characterIds: [input.characters[0].id],
+    emotion: "neutral",
+    durationSeconds: 8,
+    dialogue: []
+  }];
+
+  const result = await directLibraryStory(input, async () => structuredClone(interpretation));
+  const beats = result.screenplay.scenes.flatMap(scene => scene.beats);
+  const beatText = beats.map(beat => [beat.description, beat.action].filter(Boolean).join(" ")).join(" ");
+  const sceneText = result.screenplay.scenes.map(scene => scene.description).join(" ");
+
+  assert.ok(result.directorNotes.some(note => note.includes("резервный сценарий непосредственно по исходному тексту")));
+  assert.equal(result.screenplay.scenes.length, 2);
+  assert.equal((beatText.match(/Петрович ставит пирог на стол/giu) || []).length, 2);
+  assert.match(beatText, /Кузьма замечает пирог и забирается на скамейку/u);
+  assert.doesNotMatch(beatText, /Использовать персонажей из библиотеки|Пока не ворует и не ест пирог/u);
+  assert.doesNotMatch(sceneText, /Настройки:|Использовать персонажей из библиотеки|Пока не ворует и не ест пирог/u);
+});
+
 test("builds a source-preserving fallback when the model repeatedly omits a story action", async () => {
   const input = makeInput();
   input.story = "Петрович подходит к корзине. Кузьма переставляет корзины местами.";
