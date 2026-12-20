@@ -710,8 +710,10 @@ function ensureObjectContinuity(interpretation, story) {
       .flatMap(beat => [beat.description, beat.action])
       .filter(Boolean).join(" "));
     let value;
-    if (/(хвата|схвати|берет|взял|забира|стащ|украл)/.test(beatText)) {
-      value = "Кузьма держит второй пирожок; после захвата пирожок перемещается вместе с ним.";
+    const explicitlyAcquiresFood = /(?:^|\\s)(?:хватает|хватал|хватала|схватил|схватила|схватили|берет|берёт|взял|взяла|взяли|забрал|забрала|забрали|забирает\\s+(?:пирог|пирожок|кусочек)|стащил|стащила|стащили|украл|украла|украли)(?=\\s|$|[,.!?])/iu.test(beatText);
+    const explicitlyHoldsFood = /(?:^|\\s)держит\\s+(?:второй\\s+)?(?:пирог|пирожок|кусочек)(?=\\s|$|[,.!?])/iu.test(beatText);
+    if (explicitlyAcquiresFood || explicitlyHoldsFood) {
+      value = "Кузьма держит второй пирожок; после явно показанного захвата пирожок перемещается вместе с ним.";
     } else if (/(пытается стащ|пытается укра|крадет|ворует)/.test(beatText)) {
       value = "Второй пирожок остаётся на лавочке, пока в beat явно не показан его захват.";
     } else if (/(ест|кусает)/.test(beatText) && /втор/.test(source)) {
@@ -738,11 +740,89 @@ function ensureObjectContinuity(interpretation, story) {
 }
 
 
+function mergeQuotedDialogueBeats(scene, characters) {
+  const sourceBeats = Array.isArray(scene.beats) ? scene.beats : [];
+  const merged = [];
+  const selected = Array.isArray(characters) ? characters : [];
+  for (let index = 0; index < sourceBeats.length; index += 1) {
+    const beat = sourceBeats[index];
+    if (Array.isArray(beat.dialogue) && beat.dialogue.length) {
+      merged.push(beat);
+      continue;
+    }
+    const rawText = String(beat.description || beat.action || "").trim();
+    const opening = rawText.match(/^([^:]{2,60}):\s*[«“"]([\s\S]*)$/u);
+    if (!opening) {
+      merged.push(beat);
+      continue;
+    }
+    const speaker = selected.find(character =>
+      normalizeText(character.name) === normalizeText(opening[1])
+    );
+    if (!speaker) {
+      merged.push(beat);
+      continue;
+    }
+
+    let text = opening[2];
+    let closingIndex = text.search(/[»”"]/u);
+    let lastIndex = index;
+    while (closingIndex < 0 && lastIndex + 1 < sourceBeats.length) {
+      const next = String(sourceBeats[lastIndex + 1].description || sourceBeats[lastIndex + 1].action || "").trim();
+      text += (text && next ? " " : "") + next;
+      lastIndex += 1;
+      closingIndex = text.search(/[»”"]/u);
+    }
+    if (closingIndex < 0) {
+      merged.push(beat);
+      continue;
+    }
+
+    const dialogueText = text.slice(0, closingIndex).trim();
+    if (!dialogueText) {
+      merged.push(beat);
+      continue;
+    }
+    const emotion = inferEmotion(dialogueText);
+    merged.push({
+      ...beat,
+      type: "dialogue",
+      description: speaker.name + " произносит реплику: «" + dialogueText + "»",
+      action: speaker.name + " говорит",
+      characterIds: [speaker.id],
+      emotion,
+      dialogue: [{
+        characterId: speaker.id,
+        text: dialogueText,
+        emotion,
+        delivery: emotion === "happy" ? "Радостно, с улыбкой"
+          : emotion === "angry" ? "Энергично, с возмущением"
+            : "Естественная разговорная речь"
+      }]
+    });
+    index = lastIndex;
+  }
+  scene.beats = merged;
+}
+
 function repairScreenplaySemantics(interpretation, story, characters) {
   if (!isObject(interpretation) || !Array.isArray(interpretation.scenes)) return;
   const selected = Array.isArray(characters) ? characters : [];
   const sourceLines = String(story || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const title = sourceLines.length > 1 ? normalizeText(cleanStoryTitle(story)) : "";
+  const sceneHeadingTitles = new Set(sourceLines
+    .map(line => line.match(/^сцена\s+\d+\s*[.:—–-]\s*(.+)$/iu)?.[1])
+    .filter(Boolean)
+    .map(normalizeText));
+  const isNonPlotBeat = value => {
+    const text = String(value || "").trim();
+    const normalized = normalizeText(text);
+    return !text
+      || isProductionConstraint(text)
+      || isSceneRecapInstruction(text)
+      || /^сцена\s+\d+\s*[.:]?$/iu.test(text)
+      || sceneHeadingTitles.has(normalized);
+  };
   let lastActorId = null;
   const findCharacterByName = (text) => selected.find(character => {
     const first = normalizeText(character.name).split(" ")[0];
@@ -763,6 +843,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
   };
   interpretation.scenes = interpretation.scenes.filter(scene => !isTitleOnly(scene));
   for (const scene of interpretation.scenes) {
+    mergeQuotedDialogueBeats(scene, selected);
     const repairedBeats = [];
     for (const beat of scene.beats || []) {
       beat.description = cleanAttribution(beat.description);
@@ -779,7 +860,8 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         }).filter(line => isText(line.text));
       }
       const text = [beat.description, beat.action, ...(beat.dialogue || []).map(line => line.text)].filter(Boolean).join(" ");
-      if (!text.trim() || (title && normalizeText(text) === title)) continue;
+      if (isNonPlotBeat(beat.description) || isNonPlotBeat(beat.action)
+        || !text.trim() || (title && normalizeText(text) === title)) continue;
 
       const normalizedBeatText = normalizeText(text);
       const beginsWithPersonalPronoun = /^(?:он|она|они|оно)(?=\\s|$)/u.test(normalizedBeatText);
@@ -831,6 +913,14 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       repairedBeats.push(beat);
     }
     scene.beats = repairedBeats;
+    if (sceneHeadingTitles.has(normalizeText(scene.description || ""))
+      || /(?:^|\\s)сцена\\s+\\d+\\s*[.:]/iu.test(String(scene.description || ""))
+      || /настройки\\s*:/iu.test(String(scene.description || ""))) {
+      scene.description = repairedBeats
+        .map(beat => String(beat.description || beat.action || "").trim())
+        .filter(Boolean)
+        .join(" ");
+    }
     const unknownSceneIds = (Array.isArray(scene.characterIds) ? scene.characterIds : [])
       .filter(id => !selected.some(character => character.id === id));
     scene.characterIds = [...new Set([
