@@ -1172,7 +1172,7 @@ test("replaces a scene summary that says refusal when its beats show task comple
 });
 
 
-test("keeps outdoor action outside when a curtain or house window is mentioned", async () => {
+test("does not infer an indoor location without an explicit story transition", async () => {
   const input = makeInput();
   input.story = "Петрович и Кузьма остаются во дворе. Петрович отодвинул занавеску и обнаружил Кузьму рядом с остатками пирога.";
   const [petrovich, kuzma] = input.characters;
