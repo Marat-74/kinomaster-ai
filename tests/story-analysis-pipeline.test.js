@@ -324,7 +324,10 @@ test("keeps the director prompt compact without discarding the full API analysis
   assert.equal(user.sourceSemanticAnalysis, undefined);
   assert.equal(user.sourceEventChecklist, undefined);
   assert.equal(user.semanticAnalysis.events.length, prompt.semanticAnalysis.events.length);
-  assert.equal(user.semanticAnalysis.events[0].sourceText, prompt.semanticAnalysis.events[0].text);
+  assert.equal(user.semanticAnalysis.events[0].sourceText, undefined);
+  assert.equal(user.semanticAnalysis.events[0].actions, undefined);
+  assert.equal(user.semanticAnalysis.events[0].embeddedPropositions, undefined);
+  assert.ok("action" in user.semanticAnalysis.events[0]);
   assert.equal(user.semanticAnalysis.events[0].resolvedReferences.length, 0);
   assert.equal(prompt.semanticAnalysis.source.text, input.story);
   assert.match(prompt.semanticAnalysis.events[0].text, /Петрович/);
@@ -360,6 +363,8 @@ test("keeps a longer Russian story inside a bounded director input", () => {
   assert.equal(user.sourceEventChecklist, undefined);
   assert.equal(prompt.semanticAnalysis.source.text, input.story);
   assert.deepEqual(user.semanticAnalysis.events.map(event => event.sequence), Array.from({ length: 16 }, (_, index) => index + 1));
+  assert.ok(user.semanticAnalysis.events.every(event => event.sourceText === undefined));
+  assert.ok(user.semanticAnalysis.events.every(event => event.actionSequence.length <= 3));
 });
 
 test("preserves the underlying model provider failure and repair attempt count", async () => {
