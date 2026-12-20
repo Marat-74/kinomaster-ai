@@ -1282,3 +1282,19 @@ test("splits a frown and laugh into ordered beats with separate emotions", async
   assert.equal(beats[1].emotion, "happy");
   assert.deepEqual(beats.map(beat => beat.characterIds), [[petrovich.id], [petrovich.id]]);
 });
+
+test("bounds oversized character passports without changing stored library records", () => {
+  const input = makeInput();
+  const originalAppearance = "Крепкий мужчина с густыми усами. " + "подробная деталь ".repeat(700);
+  input.characters[0].visualIdentity.appearanceDescription = originalAppearance;
+  input.characters[0].promptProfile.visualPrompt = "Сохранять внешность Петровича. " + "лишняя техническая деталь ".repeat(700);
+  input.characters[0].promptProfile.motionPrompt = "Естественные движения. " + "движение ".repeat(700);
+
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+
+  assert.match(prompt.user, /Крепкий мужчина с густыми усами/);
+  assert.match(prompt.user, /Сохранять внешность Петровича/);
+  assert.ok(prompt.user.length < 12000, `character prompt too large: ${prompt.user.length}`);
+  assert.equal(prompt.bundle.characterContext.characters[0].visualIdentity.appearanceDescription, originalAppearance);
+  assert.ok(prompt.bundle.characterContext.characters[0].promptProfile.motionPrompt.length > 7000);
+});
