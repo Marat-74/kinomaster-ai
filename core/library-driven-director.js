@@ -371,15 +371,16 @@ function ensureStoryAnalysis(interpretation, story, characters) {
   if (!isText(analysis.premise) || normalizeText(analysis.premise) === normalizeText(sourceStory)) {
     analysis.premise = body || sourceStory || "История о взаимодействии выбранных персонажей.";
   }
-  if (!isText(analysis.conflict) || normalizeText(analysis.conflict) === normalizeText(sourceStory)
-    || /конфликт раскрывается через события/i.test(analysis.conflict)) {
-    analysis.conflict = body.match(/(?:исчез|пропал|украл|убега|спор|не хочет|не может)[^.!?]*[.!?]?/i)?.[0]
-      || "Персонажи сталкиваются с проблемой, которая развивается через события истории.";
-  }
-  if (!isText(analysis.ending) || normalizeText(analysis.ending) === normalizeText(sourceStory)) {
-    analysis.ending = extractStoryParagraphs(sourceStory).slice(-2).join(" ")
-      || "История завершается согласно исходному сюжету.";
-  }
+  const plotSentences = extractStoryParagraphs(sourceStory).flatMap(splitStorySentences);
+  const explicitConflict = plotSentences.find(sentence =>
+    /(?:пропал|исчез|украл|украла|поссор|спор|конфликт|не дает|не даёт|отказал|запретил|поймал|обнаружил пропаж)/iu.test(sentence)
+  );
+  // Do not retain a model-invented conflict when the source excerpt contains
+  // only setup and intention. State plainly when no conflict is established.
+  analysis.conflict = explicitConflict
+    || "В присланном фрагменте явный конфликт ещё не сформирован.";
+  analysis.ending = plotSentences[plotSentences.length - 1]
+    || "В присланном фрагменте финал ещё не описан.";
 
   const mentioned = findMentionedCharacters(body, selected);
   const protagonists = mentioned.length ? mentioned : selected;
@@ -893,6 +894,11 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         const unknownIds = (Array.isArray(beat.characterIds) ? beat.characterIds : [])
           .filter(id => !selected.some(character => character.id === id));
         beat.characterIds = [...new Set([...participantIds, ...unknownIds])];
+      }
+      // Reject unsupported model emotions. A neutral action such as placing a pie
+      // must not become angry unless the source text actually signals anger.
+      if (beat.emotion === "angry" && !/(зл|серд|нахмур|крич|руг|разозл|возмущ)/iu.test(normalizedBeatText)) {
+        beat.emotion = inferEmotion(text);
       }
       if (beat.dialogue?.length) {
         const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
