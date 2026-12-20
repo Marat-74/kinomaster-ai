@@ -118,14 +118,28 @@ test("compacts oversized screenplay prompts before sending them to image generat
     payload: {
       pipelineVersion: "1.0.0",
       selectedCharacterIds: ["petrovich", "kuzma"],
-      scene: { ...plan().scenes[0], title: "Пропавший пирог" },
-      shot: longShot
+      scene: {
+        ...plan().scenes[0],
+        title: "Пропавший пирог",
+        description: "Действие продолжается во дворе у дома."
+      },
+      shot: {
+        ...longShot,
+        environment: { location: "Во дворе", visualDetails: ["лавочка", "забор"] },
+        continuityContext: {
+          location: "Во дворе",
+          prompt: "Предыдущий кадр: герои находятся рядом с лавочкой."
+        }
+      }
     }
   });
 
   assert.ok(sentPrompt.length <= 2048);
   assert.match(sentPrompt, /Петрович находит Кузьму/);
   assert.match(sentPrompt, /Петрович и Кузьма из библиотеки/);
+  assert.match(sentPrompt, /ЗАКРЕПЛЁННОЕ МЕСТО ДЕЙСТВИЯ: Во дворе/);
+  assert.match(sentPrompt, /лавочка/);
+  assert.match(sentPrompt, /Непрерывность предыдущего действия/);
 });
 
 test("does not submit video if keyframe generation fails", async () => {
