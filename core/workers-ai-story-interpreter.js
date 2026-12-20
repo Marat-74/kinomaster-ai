@@ -32,11 +32,14 @@ function isObject(value) {
 const MAX_INPUT_ESTIMATED_TOKENS = 20000;
 const MAX_COMPLETION_TOKENS = 3072;
 
-function estimateInputTokens(system, user, schema) {
-  // Russian text can tokenize more densely than English. Two characters per
-  // token is intentionally conservative and leaves room for provider overhead.
-  const characterCount = system.length + user.length + JSON.stringify(schema).length;
-  return Math.ceil(characterCount / 2);
+function estimateInputTokens(system, user) {
+  // Only message content occupies the model's conversational context.
+  // response_format.json_schema is sent as structured-output configuration,
+  // not as a system/user message; counting its JSON text here caused false
+  // context-window rejections for otherwise short stories.
+  // Russian text can tokenize more densely than English, so keep the
+  // conservative two-characters-per-token estimate and the existing reserve.
+  return Math.ceil((system.length + user.length) / 2);
 }
 
 /**
@@ -216,8 +219,7 @@ export function createWorkersAIStoryInterpreter(options = {}) {
     const jsonSchema = buildResponseSchema(prompt.responseFormat);
     const estimatedInputTokens = estimateInputTokens(
       prompt.system,
-      prompt.user,
-      jsonSchema
+      prompt.user
     );
 
     if (estimatedInputTokens > MAX_INPUT_ESTIMATED_TOKENS) {
@@ -226,6 +228,9 @@ export function createWorkersAIStoryInterpreter(options = {}) {
         {
           retryable: false,
           estimatedInputTokens,
+          systemCharacterCount: prompt.system.length,
+          userCharacterCount: prompt.user.length,
+          responseSchemaCharacterCount: JSON.stringify(jsonSchema).length,
           maxInputEstimatedTokens: MAX_INPUT_ESTIMATED_TOKENS,
           maxCompletionTokens: MAX_COMPLETION_TOKENS
         }
