@@ -10,8 +10,38 @@ function clean(value) {
 }
 
 function splitSentences(text) {
-  return String(text ?? "").match(/[^.!?…]+[.!?…]+(?:[»”"']+)?(?=\s|$)|[^.!?…]+$/gu)
-    ?.map(clean).filter(Boolean) ?? [];
+  const source = String(text ?? "").trim();
+  const result = [];
+  let start = 0;
+  let quote = null;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quote === null && (char === "«" || char === "“" || char === "„")) {
+      quote = char === "«" ? "»" : char === "“" ? "”" : "“";
+      continue;
+    }
+    if (quote !== null && char === quote) {
+      quote = null;
+      continue;
+    }
+    if (quote === null && (char === '"' || char === "'")) {
+      quote = char;
+      continue;
+    }
+    if (quote === null && /[.!?…]/u.test(char)) {
+      let end = index + 1;
+      while (end < source.length && /[.!?…»”"']/u.test(source[end])) end += 1;
+      if (end === source.length || /\s/u.test(source[end])) {
+        const sentence = clean(source.slice(start, end));
+        if (sentence) result.push(sentence);
+        start = end;
+        index = end - 1;
+      }
+    }
+  }
+  const tail = clean(source.slice(start));
+  if (tail) result.push(tail);
+  return result;
 }
 
 function splitClauses(sentence) {
@@ -61,13 +91,19 @@ function findActionRelations(text) {
 }
 
 function inferActorPhrase(text, relation) {
+  const source = String(text ?? "");
   const form = relation?.matchedForm;
   if (!form) return null;
-  const index = String(text ?? "").toLocaleLowerCase("ru").indexOf(form.toLocaleLowerCase("ru"));
-  if (index <= 0) return null;
-  const prefix = clean(String(text).slice(0, index))
+  const lower = source.toLocaleLowerCase("ru").replace(/ё/gu, "е");
+  const index = lower.indexOf(String(form).toLocaleLowerCase("ru").replace(/ё/gu, "е"));
+  if (index < 0) return null;
+  const prefix = clean(source.slice(0, index))
     .replace(/^(?:и|а|но|затем|потом|после этого)\s+/iu, "");
-  return prefix || null;
+  const leadingSubject = prefix.match(/^(он|она|они|оно|[А-ЯЁ][а-яё-]+)(?=\s|$)/u);
+  if (leadingSubject) return leadingSubject[1];
+  const suffix = clean(source.slice(index + String(form).length));
+  const postVerbalSubject = suffix.match(/^(?:[—–,:]\s*)?([А-ЯЁ][а-яё-]+)(?=\s|$)/u);
+  return postVerbalSubject?.[1] || null;
 }
 
 function inferTargetPhrase(text, relation) {
@@ -83,40 +119,39 @@ export function analyzeStoryMeaning(story) {
 
   for (const sentence of splitSentences(story)) {
     if (PRODUCTION_LINE.test(sentence)) continue;
+    const actions = findActionRelations(sentence);
+    const orderedActions = actions.map((action, actionIndex) => {
+      const inferredActor = inferActorPhrase(sentence, action);
+      const actorPhrase = inferredActor || lastExplicitActor;
+      if (inferredActor && !/^(?:он|она|они|оно)$/iu.test(inferredActor)) {
+        lastExplicitActor = inferredActor;
+      }
+      return {
+        ...action,
+        order: actionIndex + 1,
+        actorPhrase,
+        targetPhrase: inferTargetPhrase(sentence, action)
+      };
+    });
 
-    for (const clause of splitClauses(sentence)) {
-      if (!clause) continue;
-      const actions = findActionRelations(clause);
-      const orderedActions = actions.map((action, actionIndex) => {
-        const inferredActor = inferActorPhrase(clause, action);
-        const actorPhrase = inferredActor || lastExplicitActor;
-        if (inferredActor && !/^(?:он|она|они|оно)$/iu.test(inferredActor)) {
-          lastExplicitActor = inferredActor;
-        }
-        return {
-          ...action,
-          order: actionIndex + 1,
-          actorPhrase,
-          targetPhrase: inferTargetPhrase(clause, action)
-        };
-      });
-
-      events.push({
-        id: "EVT-" + String(events.length + 1).padStart(3, "0"),
-        sequence: events.length + 1,
-        sourceText: clause,
-        actions: orderedActions,
-        negated: detectNegation(clause),
-        embeddedNegation: hasEmbeddedNegation(clause),
-        modality: detectModality(clause),
-        interpretationGuidance: [
-          "Preserve the event's actor and affected participant/object.",
-          "Preserve action direction, manner, result, negation, and modality.",
-          "Do not replace an action with its antonym or turn an attempt/intention into a completed event.",
-          "Resolve pronouns and omitted subjects using the surrounding story, not by guessing."
-        ]
-      });
-    }
+    events.push({
+      id: "EVT-" + String(events.length + 1).padStart(3, "0"),
+      sequence: events.length + 1,
+      // Keep the complete original sentence. Individual actions are represented
+      // in actions[]; sourceText is never a shortened clause or model paraphrase.
+      sourceText: sentence,
+      actions: orderedActions,
+      negated: detectNegation(sentence),
+      embeddedNegation: hasEmbeddedNegation(sentence),
+      modality: detectModality(sentence),
+      interpretationGuidance: [
+        "Preserve the event's actor and affected participant/object.",
+        "Preserve action direction, manner, result, negation, and modality.",
+        "A negated action is not a completed event or an intention to perform it.",
+        "Do not replace an action with its antonym or turn an attempt/intention into a completed event.",
+        "Resolve pronouns and omitted subjects using the surrounding story, not by guessing."
+      ]
+    });
   }
 
   return {
@@ -125,7 +160,9 @@ export function analyzeStoryMeaning(story) {
     events,
     globalRules: [
       "Events are ordered by their appearance in the source story.",
-      "A sentence may contain multiple independent actions; preserve each action.",
+      "Keep one complete original sentence in sourceText even when it contains multiple actions.",
+      "A sentence may contain multiple independent actions; preserve each action in actions[] in source order.",
+      "Negated actions remain marked as negated and must not be treated as performed.",
       "Production instructions are not plot events.",
       "Unknown wording must be interpreted compositionally from context; do not silently discard it."
     ]
