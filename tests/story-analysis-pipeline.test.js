@@ -378,3 +378,19 @@ test("preserves the underlying model provider failure and repair attempt count",
     }
   );
 });
+
+test("bounds semantic hints for long stories while preserving the complete source story", () => {
+  const input = makeInput();
+  input.story = Array.from(
+    { length: 75 },
+    (_, index) => `Кузьма смотрит на Петровича и улыбается в эпизоде номер ${index + 1}.`
+  ).join(" ");
+  const prompt = buildStoryAnalysisPipelinePrompt(input);
+  const user = JSON.parse(prompt.user);
+
+  assert.equal(prompt.semanticAnalysis.events.length, 75);
+  assert.equal(user.story, input.story);
+  assert.equal(user.semanticAnalysis.events.length, 60);
+  assert.equal(user.semanticAnalysis.omittedEventCount, 15);
+  assert.ok(prompt.user.length < 35000, `bounded director payload too large: ${prompt.user.length}`);
+});
