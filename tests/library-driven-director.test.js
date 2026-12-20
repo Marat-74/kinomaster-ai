@@ -1480,6 +1480,7 @@ test("semantic analysis preserves quoted sentences, action order and negative po
   assert.ok(analysis.events[0].actions.some(action => action.id === "placement.put"));
   assert.ok(analysis.events[2].actions.some(action => action.id === "movement.appear"));
   assert.ok(analysis.events[3].actions.some(action => action.id === "perception.notice"));
+  assert.equal(analysis.events[3].actions[0].actorPhrase, "Кузьма");
   assert.equal(analysis.events[4].negated, true);
   assert.ok(analysis.events[4].actions.some(action => action.id === "consumption.eat"));
 });
