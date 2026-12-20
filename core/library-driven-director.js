@@ -58,6 +58,45 @@ function compactPromptValue(value, depth = 0) {
   return result;
 }
 
+function compactCharacterForDirector(character) {
+  const text = (value, limit = 240) =>
+    typeof value === "string" ? value.slice(0, limit) : value ?? null;
+  const list = (value, limit = 6) =>
+    (Array.isArray(value) ? value : []).slice(0, limit).map(item => text(item, 120));
+  const visual = isObject(character.visualIdentity) ? character.visualIdentity : {};
+  const personality = isObject(character.personality) ? character.personality : {};
+  const profile = isObject(character.promptProfile) ? character.promptProfile : {};
+
+  return {
+    id: character.id,
+    name: text(character.name, 80),
+    visualIdentity: {
+      appearanceDescription: text(visual.appearanceDescription, 500),
+      bodyType: text(visual.bodyType, 120),
+      faceDescription: text(visual.faceDescription, 300),
+      clothing: list(visual.clothing, 8),
+      colors: list(visual.colors, 8),
+      distinctiveFeatures: list(visual.distinctiveFeatures, 8),
+      visualStyle: text(visual.visualStyle, 120)
+    },
+    personality: {
+      characterDescription: text(personality.characterDescription, 300),
+      behavior: text(personality.behavior, 240),
+      speakingStyle: text(personality.speakingStyle, 180),
+      emotionalTraits: list(personality.emotionalTraits, 6)
+    },
+    ageDescription: text(character.ageDescription, 120),
+    preferredVoice: text(character.preferredVoice, 80),
+    preferredLanguage: text(character.preferredLanguage, 40),
+    negativeVisualConstraints: list(character.negativeVisualConstraints, 8),
+    promptProfile: {
+      visualPrompt: text(profile.visualPrompt, 350),
+      motionPrompt: text(profile.motionPrompt, 180),
+      voicePrompt: text(profile.voicePrompt, 180)
+    }
+  };
+}
+
 function requireObject(value, name) {
   if (!isObject(value)) {
     throw new LibraryDrivenDirectorError(
@@ -1293,17 +1332,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
 
   // The language model needs descriptive character identity, not image payloads,
   // file references or binary assets. Those remain in the production bundle.
-  const promptCharacters = characters.map(character => compactPromptValue({
-    id: character.id,
-    name: character.name,
-    visualIdentity: character.visualIdentity,
-    personality: character.personality,
-    ageDescription: character.ageDescription,
-    preferredVoice: character.preferredVoice,
-    preferredLanguage: character.preferredLanguage,
-    negativeVisualConstraints: character.negativeVisualConstraints,
-    promptProfile: character.promptProfile
-  }));
+  const promptCharacters = characters.map(compactCharacterForDirector);
 
   const basePrompt = buildDirectorPrompt({
     story: bundle.story,
