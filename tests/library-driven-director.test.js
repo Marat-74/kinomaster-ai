@@ -1250,3 +1250,35 @@ test("keeps both actor and explicitly named recipient in a handoff shot", async 
   assert.ok(beat.characterIds.includes(kuzma.id));
   assert.ok(beat.characterIds.includes(petrovich.id));
 });
+
+
+test("splits a frown and laugh into ordered beats with separate emotions", async () => {
+  const input = makeInput();
+  const [petrovich] = input.characters;
+  input.story = "Петрович сначала нахмурился, но затем не выдержал и рассмеялся.";
+  const interpretation = makeInterpretation(input);
+  interpretation.scenes = [{
+    title: "Реакция Петровича",
+    description: input.story,
+    characterIds: [petrovich.id],
+    durationSeconds: 6,
+    environment: { location: "Во дворе" },
+    beats: [{
+      type: "reaction",
+      description: input.story,
+      action: input.story,
+      characterIds: [petrovich.id],
+      emotion: "happy",
+      durationSeconds: 6,
+      dialogue: []
+    }]
+  }];
+  const result = await directLibraryStory(input, async () => interpretation);
+  const beats = result.screenplay.scenes.flatMap(scene => scene.beats);
+  assert.equal(beats.length, 2);
+  assert.match(beats[0].description, /нахмурился/u);
+  assert.match(beats[1].description, /рассмеялся/u);
+  assert.equal(beats[0].emotion, "angry");
+  assert.equal(beats[1].emotion, "happy");
+  assert.deepEqual(beats.map(beat => beat.characterIds), [[petrovich.id], [petrovich.id]]);
+});
