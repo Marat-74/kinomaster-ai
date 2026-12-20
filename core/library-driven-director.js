@@ -722,8 +722,11 @@ function repairScreenplaySemantics(interpretation, story, characters) {
           beat.action = speaker.name + " говорит";
           const unknownIds = (Array.isArray(beat.characterIds) ? beat.characterIds : [])
             .filter(id => !selected.some(character => character.id === id));
+          const existingParticipants = (Array.isArray(beat.characterIds) ? beat.characterIds : [])
+            .filter(id => selected.some(character => character.id === id));
           beat.characterIds = [...new Set([
             speaker.id,
+            ...existingParticipants,
             ...(findCharacterByName(beat.dialogue[0].text) ? [findCharacterByName(beat.dialogue[0].text).id] : []),
             ...unknownIds
           ])];
