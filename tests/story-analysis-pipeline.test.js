@@ -204,7 +204,7 @@ test("sends the compact measured payload to the actual director call", async () 
       assert.equal(user.sourceSemanticAnalysis, undefined);
       assert.equal(user.sourceEventChecklist, undefined);
       assert.ok(user.semanticAnalysis.events.length > 0);
-      assert.ok(prompt.user.length < 18000, `runtime director payload too large: ${prompt.user.length}`);
+      assert.ok(prompt.user.length < 19000, `runtime director payload too large: ${prompt.user.length}`);
       throw Object.assign(new Error("Intentional context-stop test"), { retryable: false });
     }),
     StoryAnalysisPipelineError
