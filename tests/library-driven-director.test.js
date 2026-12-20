@@ -1210,8 +1210,11 @@ test("keeps outdoor action outside when a curtain or house window is mentioned",
     }
   ];
   const result = await directLibraryStory(input, async () => interpretation);
-  assert.equal(result.screenplay.scenes[1].environment.location, "Во дворе");
-  assert.equal(result.screenplay.scenes[1].beats[0].environment.location, "Во дворе");
+  const outdoorBeat = result.screenplay.scenes.flatMap(scene => scene.beats)
+    .find(beat => /отодвигает занавеску/u.test(beat.description || ""));
+  assert.ok(outdoorBeat, "the curtain action must remain in the screenplay");
+  assert.equal(outdoorBeat.environment.location, "Во дворе");
+  assert.ok(result.screenplay.scenes.every(scene => scene.environment.location !== "Кухня дома"));
 });
 
 test("keeps both actor and explicitly named recipient in a handoff shot", async () => {
