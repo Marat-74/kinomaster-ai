@@ -389,8 +389,7 @@ function makeEvent(unit, index, characters, previousEvents) {
   if (dialogueSpeaker && !actionSequence.some(item => item.action === "speaking")) {
     actionSequence.unshift({ action: "speaking", matchedText: dialogueSpeaker[1] + ":", index: 0 });
   }
-  const actions = [...new Set(actionSequence.map(item => item.action))];
-  const embeddedPropositions = extractEmbeddedPropositions(unit, actor, previousEvents, characters);
+   const embeddedPropositions = extractEmbeddedPropositions(unit, actor, previousEvents, characters);
   const spatialReferences = inferSpatialReferences(unit);
   const embeddedMarker = unit.match(/(?:,?\s+)что\s+/iu);
   const topLevelText = embeddedMarker && embeddedMarker.index !== undefined
