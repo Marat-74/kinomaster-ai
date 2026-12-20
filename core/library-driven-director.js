@@ -210,11 +210,14 @@ function inferEmotion(text) {
 
 function inferEnvironment(text, previousLocation) {
   const value = normalizeText(text);
+  // A window, curtain, table or plate can be outdoors. Change location only
+  // when the text explicitly places the characters inside a named place.
   let location = previousLocation || "Двор у дома";
-  if (/(кухн|стол|окн|тарел)/.test(value)) location = "Кухня дома";
-  else if (/(сара|амбар)/.test(value)) location = "Возле сарая";
-  else if (/(гряд|бочк|пугал|забор|двор)/.test(value)) location = "Двор и огород";
-  else if (/(комнат|дом|крыльц)/.test(value)) location = "Дом и прилегающий двор";
+  if (/(?:на кухне|в кухне|на кухню|в кухню)/.test(value)) location = "Кухня дома";
+  else if (/(?:в комнате|в комнату)/.test(value)) location = "В комнате";
+  else if (/(?:в доме|в дом|домой)/.test(value)) location = "В доме";
+  else if (/(?:в сарае|в сарай|у сарая|возле сарая|около сарая)/.test(value)) location = "Возле сарая";
+  else if (/(гряд|бочк|пугал|забор|двор|улиц)/.test(value)) location = "Двор и огород";
 
   const timeOfDay = /(утр|рассвет)/.test(value) ? "Утро"
     : /(вечер|закат)/.test(value) ? "Вечер"
@@ -235,7 +238,6 @@ function inferEnvironment(text, previousLocation) {
     visualDetails
   };
 }
-
 function inferCamera(text, kind) {
   const value = normalizeText(text);
   if (kind === "dialogue") return {
@@ -700,10 +702,15 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       }
       if (actor) {
         lastActorId = actor.id;
-        const participantIds = [actor.id];
+        // Preserve the acting character and every explicitly named participant.
+        // Replacing this list with only the actor dropped recipients from handoff shots.
+        const participantIds = [
+          actor.id,
+          ...findMentionedCharacters(text, selected).map(character => character.id)
+        ];
         for (const line of beat.dialogue || []) {
           const speaker = selected.find(character => character.id === line.characterId);
-          if (speaker && !participantIds.includes(speaker.id)) participantIds.push(speaker.id);
+          if (speaker) participantIds.push(speaker.id);
         }
         const unknownIds = (Array.isArray(beat.characterIds) ? beat.characterIds : [])
           .filter(id => !selected.some(character => character.id === id));
@@ -812,11 +819,15 @@ function repairScreenplaySemantics(interpretation, story, characters) {
 
 function inferGroundedLocation(text, fallback = "Локация не указана") {
   const value = String(text || "");
+  // "у окна дома" is still compatible with an outdoor scene. A location
+  // changes only on a clear locative phrase, not on the noun "дом" alone.
   const candidates = [
-    { pattern: /(?:^|[\s,;])(?:во двор|во дворе|на дворе)(?=[\s,;.!?]|$)/iu, location: "Во дворе" },
-    { pattern: /(?:^|[\s,;])(?:в сарай|в сарае)(?=[\s,;.!?]|$)/iu, location: "В сарае" },
-    { pattern: /(?:^|[\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\s,;.!?]|$)/iu, location: "На кухне" },
-    { pattern: /(?:^|[\s,;])(?:в дом|дома|в доме)(?=[\s,;.!?]|$)/iu, location: "В доме" }
+    { pattern: /(?:^|[\\s,;])(?:во двор|во дворе|на дворе|на улицу|на улице|по улице)(?=[\\s,;.!?]|$)/iu, location: "Во дворе" },
+    { pattern: /(?:^|[\\s,;])(?:в сарай|в сарае|у сарая|возле сарая)(?=[\\s,;.!?]|$)/iu, location: "В сарае" },
+    { pattern: /(?:^|[\\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\\s,;.!?]|$)/iu, location: "На кухне" },
+    { pattern: /(?:^|[\\s,;])(?:в комнату|в комнате)(?=[\\s,;.!?]|$)/iu, location: "В комнате" },
+    { pattern: /(?:^|[\\s,;])(?:в дом|в доме)(?=[\\s,;.!?]|$)/iu, location: "В доме" },
+    { pattern: /(?:вош[её]л|вошла|заш[её]л|зашла|вернул[сяась]+|приш[её]л|пришла)\\s+домой(?=[\\s,;.!?]|$)/iu, location: "В доме" }
   ];
   const matches = candidates
     .map(candidate => ({ ...candidate, index: value.search(candidate.pattern) }))
@@ -824,7 +835,6 @@ function inferGroundedLocation(text, fallback = "Локация не указа�
     .sort((a, b) => a.index - b.index);
   return matches[0]?.location || fallback;
 }
-
 function sanitizeEnvironment(value, sourceText, fallbackLocation) {
   const source = isObject(value) ? value : {};
   const text = String(sourceText || "");
