@@ -858,7 +858,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     if (first.length < 3) return false;
     const normalized = normalizeText(text);
     const explicitSubject = new RegExp("(^|[.!?;,]\\s*|\\bи\\s+)" + first + "(?=\\s+(?:[а-яё]+))", "u");
-    const postVerbalSubject = new RegExp("\\b(?:появляется|появился|появилась|появились|выходит|вышел|вышла|возникает|показывается)\\s+" + first + "(?=\\s|$)", "u");
+    const postVerbalSubject = new RegExp("(^|\\s)(?:появляется|появился|появилась|появились|выходит|вышел|вышла|возникает|показывается)\\s+" + first + "(?=\\s|$)", "u");
     return explicitSubject.test(normalized) || postVerbalSubject.test(normalized);
   });
   const cleanAttribution = (text) => String(text || "")
