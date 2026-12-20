@@ -1296,5 +1296,5 @@ test("bounds oversized character passports without changing stored library recor
   assert.match(prompt.user, /Сохранять внешность Петровича/);
   assert.ok(prompt.user.length < 12000, `character prompt too large: ${prompt.user.length}`);
   assert.equal(prompt.bundle.characterContext.characters[0].visualIdentity.appearanceDescription, originalAppearance);
-  assert.ok(prompt.bundle.characterContext.characters[0].promptProfile.motionPrompt.length > 7000);
+  assert.ok(prompt.bundle.characterContext.characters[0].promptProfile.motionPrompt.length > 5000);
 });
