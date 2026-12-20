@@ -942,12 +942,9 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       }
       // Reject unsupported model emotions. A neutral action such as placing a pie
       // must not become angry unless the source text actually signals anger.
-      const sourceEmotion = inferEmotion(text);
-      if (sourceEmotion !== "neutral") {
-        beat.emotion = sourceEmotion;
-      } else if (beat.emotion === "angry" && !/(зл|серд|нахмур|крич|руг|разозл|возмущ)/iu.test(normalizedBeatText)) {
-        beat.emotion = "neutral";
-      }
+      // The source text is authoritative: model-inferred emotion must not
+      // override a neutral action or invent anger from incidental substrings.
+      beat.emotion = inferEmotion(text);
       if (beat.dialogue?.length) {
         const speaker = selected.find(character => character.id === beat.dialogue[0].characterId);
         if (speaker) {
