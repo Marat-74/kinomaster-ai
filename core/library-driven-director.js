@@ -822,12 +822,12 @@ function inferGroundedLocation(text, fallback = "Локация не указа�
   // "у окна дома" is still compatible with an outdoor scene. A location
   // changes only on a clear locative phrase, not on the noun "дом" alone.
   const candidates = [
-    { pattern: /(?:^|[\\s,;])(?:во двор|во дворе|на дворе|на улицу|на улице|по улице)(?=[\\s,;.!?]|$)/iu, location: "Во дворе" },
-    { pattern: /(?:^|[\\s,;])(?:в сарай|в сарае|у сарая|возле сарая)(?=[\\s,;.!?]|$)/iu, location: "В сарае" },
-    { pattern: /(?:^|[\\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\\s,;.!?]|$)/iu, location: "На кухне" },
-    { pattern: /(?:^|[\\s,;])(?:в комнату|в комнате)(?=[\\s,;.!?]|$)/iu, location: "В комнате" },
-    { pattern: /(?:^|[\\s,;])(?:в дом|в доме)(?=[\\s,;.!?]|$)/iu, location: "В доме" },
-    { pattern: /(?:вош[её]л|вошла|заш[её]л|зашла|вернул[сяась]+|приш[её]л|пришла)\\s+домой(?=[\\s,;.!?]|$)/iu, location: "В доме" }
+    { pattern: /(?:^|[\s,;])(?:во двор|во дворе|на дворе|на улицу|на улице|по улице)(?=[\s,;.!?]|$)/iu, location: "Во дворе" },
+    { pattern: /(?:^|[\s,;])(?:в сарай|в сарае|у сарая|возле сарая)(?=[\s,;.!?]|$)/iu, location: "В сарае" },
+    { pattern: /(?:^|[\s,;])(?:на кухню|на кухне|в кухню|в кухне)(?=[\s,;.!?]|$)/iu, location: "На кухне" },
+    { pattern: /(?:^|[\s,;])(?:в комнату|в комнате)(?=[\s,;.!?]|$)/iu, location: "В комнате" },
+    { pattern: /(?:^|[\s,;])(?:в дом|в доме)(?=[\s,;.!?]|$)/iu, location: "В доме" },
+    { pattern: /(?:вош[её]л|вошла|заш[её]л|зашла|вернул[сяась]+|приш[её]л|пришла)\s+домой(?=[\s,;.!?]|$)/iu, location: "В доме" }
   ];
   const matches = candidates
     .map(candidate => ({ ...candidate, index: value.search(candidate.pattern) }))
