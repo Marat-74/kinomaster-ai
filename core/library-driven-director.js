@@ -839,12 +839,18 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     .map(line => line.match(/^сцена\s+\d+\s*[.:—–-]\s*(.+)$/iu)?.[1])
     .filter(Boolean)
     .map(normalizeText));
+  const sourceSentences = cleanStoryBody(story)
+    .split(/\r?\n\s*\r?\n/)
+    .flatMap(part => splitStorySentences(part));
+  const hasActualPlotSentences = sourceSentences.some(sentence =>
+    !isProductionConstraint(sentence) && !isSceneRecapInstruction(sentence)
+  );
   const isNonPlotBeat = value => {
     const text = String(value || "").trim();
     const normalized = normalizeText(text);
     return !text
       || isProductionConstraint(text)
-      || isSceneRecapInstruction(text)
+      || (hasActualPlotSentences && isSceneRecapInstruction(text))
       || /^сцена\s+\d+\s*[.:]?$/iu.test(text)
       || sceneHeadingTitles.has(normalized);
   };
