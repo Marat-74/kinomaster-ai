@@ -64,7 +64,6 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
   // The original story remains complete in the user payload. Semantic analysis
   // is a supporting hint, so bound its size instead of duplicating every
   // low-level parser detail in the model context.
-  const MAX_PROMPT_EVENTS = 32;
   const compactText = (value, limit = 100) => {
     if (typeof value === "string") return value.slice(0, limit);
     if (value === null || value === undefined) return null;
@@ -74,42 +73,38 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
     }
     return value;
   };
-  const compactList = (value, limit = 4) =>
-    (Array.isArray(value) ? value : []).slice(0, limit).map(item =>
-      compactText(item, 100)
-    );
-  // Keep the opening and ending events when a very long story exceeds the
-  // hint budget. The full story is still passed unchanged in directorUser.story.
-  const selectedEvents = sourceEvents.length <= MAX_PROMPT_EVENTS
-    ? sourceEvents
-    : [...sourceEvents.slice(0, 24), ...sourceEvents.slice(-(MAX_PROMPT_EVENTS - 24))];
-  const events = selectedEvents.map(event => {
+  const compactList = value =>
+    (Array.isArray(value) ? value : []).map(item => compactText(item));
+  // Preserve every semantic event in source order. The size guard in the
+  // Workers AI adapter rejects genuinely oversized requests instead of
+  // silently dropping middle events from the screenplay.
+  const events = sourceEvents.map(event => {
     const legacy = legacyEvents.get(event.index + 1) || {};
     return {
       id: event.id,
       sequence: event.index + 1,
       actorCharacterId: event.actorCharacterId ?? null,
-      actorName: compactText(event.actorName, 50),
+      actorName: compactText(event.actorName),
       actorAmbiguous: Boolean(event.actorAmbiguous),
-      characterIds: compactList(event.characterIds, 3),
-      action: compactText(event.action, 50) ?? "unspecified",
-      actionSequence: (event.actionSequence || []).slice(0, 3).map(item => ({
-        action: compactText(item.action, 35),
-        object: compactText(item.object ?? item.target, 40)
+      characterIds: compactList(event.characterIds),
+      action: compactText(event.action) ?? "unspecified",
+      actionSequence: (event.actionSequence || []).map(item => ({
+        action: compactText(item.action),
+        object: compactText(item.object ?? item.target)
       })),
       targetCharacterId: event.targetCharacterId ?? null,
-      resolvedReferences: (event.resolvedReferences || []).slice(0, 2).map(reference => ({
-        pronoun: compactText(reference.pronoun, 20),
-        referent: compactText(reference.referent, 40),
+      resolvedReferences: (event.resolvedReferences || []).map(reference => ({
+        pronoun: compactText(reference.pronoun),
+        referent: compactText(reference.referent),
         characterId: reference.characterId ?? null
       })),
-      emotion: compactText(event.emotion, 30),
-      intents: compactList(event.intents, 2),
+      emotion: compactText(event.emotion),
+      intents: compactList(event.intents),
       negated: Boolean(legacy.negated),
       embeddedNegation: Boolean(legacy.embeddedNegation),
       modality: legacy.modality ?? "asserted",
-      temporalMarkers: compactList(event.temporalMarkers, 2),
-      causalMarkers: compactList(event.causalMarkers, 2)
+      temporalMarkers: compactList(event.temporalMarkers),
+      causalMarkers: compactList(event.causalMarkers)
     };
   });
 
@@ -120,18 +115,18 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
       unitCount: analysis.source?.unitCount ?? sourceEvents.length
     },
     events,
-    omittedEventCount: Math.max(0, sourceEvents.length - events.length),
-    relationships: (analysis.relationships || []).slice(0, 60).map(item => ({
+    omittedEventCount: 0,
+    relationships: (analysis.relationships || []).map(item => ({
       fromEventId: item.fromEventId,
       toEventId: item.toEventId,
       type: item.type
     })),
     analysis: {
       eventCount: analysis.analysis?.eventCount ?? sourceEvents.length,
-      identifiedCharacters: compactList(analysis.analysis?.identifiedCharacters, 8),
-      unresolvedEvents: compactList(analysis.analysis?.unresolvedEvents, 8),
-      detectedIntents: compactList(analysis.analysis?.detectedIntents, 8),
-      detectedEmotions: compactList(analysis.analysis?.detectedEmotions, 8),
+      identifiedCharacters: compactList(analysis.analysis?.identifiedCharacters),
+      unresolvedEvents: compactList(analysis.analysis?.unresolvedEvents),
+      detectedIntents: compactList(analysis.analysis?.detectedIntents),
+      detectedEmotions: compactList(analysis.analysis?.detectedEmotions),
       needsDeeperInterpretation: Boolean(analysis.analysis?.needsDeeperInterpretation)
     }
   };
