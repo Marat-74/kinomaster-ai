@@ -720,8 +720,8 @@ function ensureObjectContinuity(interpretation, story) {
       .flatMap(beat => [beat.description, beat.action])
       .filter(Boolean).join(" "));
     let value;
-    const explicitlyAcquiresFood = /(?:^|\\s)(?:хватает|хватал|хватала|схватил|схватила|схватили|берет|берёт|взял|взяла|взяли|забрал|забрала|забрали|забирает\\s+(?:пирог|пирожок|кусочек)|стащил|стащила|стащили|украл|украла|украли)(?=\\s|$|[,.!?])/iu.test(beatText);
-    const explicitlyHoldsFood = /(?:^|\\s)держит\\s+(?:второй\\s+)?(?:пирог|пирожок|кусочек)(?=\\s|$|[,.!?])/iu.test(beatText);
+    const explicitlyAcquiresFood = /(?:^|\s)(?:хватает|хватал|хватала|схватил|схватила|схватили|берет|берёт|взял|взяла|взяли|забрал|забрала|забрали|забирает\s+(?:пирог|пирожок|кусочек)|стащил|стащила|стащили|украл|украла|украли)(?=\s|$|[,.!?])/iu.test(beatText);
+    const explicitlyHoldsFood = /(?:^|\s)держит\s+(?:второй\s+)?(?:пирог|пирожок|кусочек)(?=\s|$|[,.!?])/iu.test(beatText);
     if (explicitlyAcquiresFood || explicitlyHoldsFood) {
       value = "Кузьма держит второй пирожок; после явно показанного захвата пирожок перемещается вместе с ним.";
     } else if (/(пытается стащ|пытается укра|крадет|ворует)/.test(beatText)) {
@@ -929,8 +929,8 @@ function repairScreenplaySemantics(interpretation, story, characters) {
     }
     scene.beats = repairedBeats;
     if (sceneHeadingTitles.has(normalizeText(scene.description || ""))
-      || /(?:^|\\s)сцена\\s+\\d+\\s*[.:]/iu.test(String(scene.description || ""))
-      || /настройки\\s*:/iu.test(String(scene.description || ""))) {
+      || /(?:^|\s)сцена\s+\d+\s*[.:]/iu.test(String(scene.description || ""))
+      || /настройки\s*:/iu.test(String(scene.description || ""))) {
       scene.description = repairedBeats
         .map(beat => String(beat.description || beat.action || "").trim())
         .filter(Boolean)
