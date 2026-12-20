@@ -60,63 +60,75 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
     (Array.isArray(legacyAnalysis.events) ? legacyAnalysis.events : [])
       .map(event => [event.sequence, event])
   );
-  const events = (Array.isArray(analysis.events) ? analysis.events : []).map(event => {
+  const sourceEvents = Array.isArray(analysis.events) ? analysis.events : [];
+  // The original story remains complete in the user payload. Semantic analysis
+  // is a supporting hint, so bound its size instead of duplicating every
+  // low-level parser detail in the model context.
+  const MAX_PROMPT_EVENTS = 60;
+  const compactText = (value, limit = 100) =>
+    typeof value === "string" ? value.slice(0, limit) : value ?? null;
+  const compactList = (value, limit = 4) =>
+    (Array.isArray(value) ? value : []).slice(0, limit).map(item =>
+      typeof item === "string" ? compactText(item, 100) : item
+    );
+  const events = sourceEvents.slice(0, MAX_PROMPT_EVENTS).map(event => {
     const legacy = legacyEvents.get(event.index + 1) || {};
-    return ({
-    id: event.id,
-    sequence: event.index + 1,
-    actorCharacterId: event.actorCharacterId ?? null,
-    actorName: event.actorName ?? null,
-    actorAmbiguous: Boolean(event.actorAmbiguous),
-    characterIds: Array.isArray(event.characterIds) ? event.characterIds : [],
-    action: event.action ?? "unspecified",
-    actionSequence: (event.actionSequence || []).map(item => ({
-      action: item.action,
-      object: item.object ?? item.target ?? null
-    })),
-    targetCharacterId: event.targetCharacterId ?? null,
-    resolvedReferences: (event.resolvedReferences || []).map(reference => ({
-      pronoun: reference.pronoun,
-      referent: reference.referent,
-      characterId: reference.characterId ?? null,
-      kind: reference.kind
-    })),
-    embeddedPropositions: (event.embeddedPropositions || []).map(item => ({
-      actions: item.actions || [],
-      actorCharacterId: item.actorCharacterId ?? null,
-      actorName: item.actorName ?? null,
-      modality: item.modality ?? "asserted",
-      causal: Boolean(item.causal)
-    })),
-    spatialReferences: event.spatialReferences || [],
-    emotion: event.emotion ?? null,
-    intents: event.intents || [],
-    negated: Boolean(legacy.negated),
-    embeddedNegation: Boolean(legacy.embeddedNegation),
-    modality: legacy.modality ?? "asserted",
-    temporalMarkers: event.temporalMarkers || [],
-    causalMarkers: event.causalMarkers || []
-  });
+    return {
+      id: event.id,
+      sequence: event.index + 1,
+      actorCharacterId: event.actorCharacterId ?? null,
+      actorName: compactText(event.actorName, 60),
+      actorAmbiguous: Boolean(event.actorAmbiguous),
+      characterIds: compactList(event.characterIds, 8),
+      action: compactText(event.action, 80) ?? "unspecified",
+      actionSequence: (event.actionSequence || []).slice(0, 5).map(item => ({
+        action: compactText(item.action, 60),
+        object: compactText(item.object ?? item.target, 60)
+      })),
+      targetCharacterId: event.targetCharacterId ?? null,
+      resolvedReferences: (event.resolvedReferences || []).slice(0, 5).map(reference => ({
+        pronoun: compactText(reference.pronoun, 30),
+        referent: compactText(reference.referent, 60),
+        characterId: reference.characterId ?? null,
+        kind: compactText(reference.kind, 30)
+      })),
+      embeddedPropositions: (event.embeddedPropositions || []).slice(0, 2).map(item => ({
+        actions: compactList(item.actions, 4),
+        actorCharacterId: item.actorCharacterId ?? null,
+        actorName: compactText(item.actorName, 60),
+        modality: item.modality ?? "asserted",
+        causal: Boolean(item.causal)
+      })),
+      spatialReferences: compactList(event.spatialReferences, 4),
+      emotion: compactText(event.emotion, 40),
+      intents: compactList(event.intents, 4),
+      negated: Boolean(legacy.negated),
+      embeddedNegation: Boolean(legacy.embeddedNegation),
+      modality: legacy.modality ?? "asserted",
+      temporalMarkers: compactList(event.temporalMarkers, 4),
+      causalMarkers: compactList(event.causalMarkers, 4)
+    };
   });
 
   return {
     version: analysis.version,
     source: {
       language: analysis.source?.language ?? "auto",
-      unitCount: analysis.source?.unitCount ?? events.length
+      unitCount: analysis.source?.unitCount ?? sourceEvents.length
     },
     events,
-    relationships: (analysis.relationships || []).map(item => ({
+    omittedEventCount: Math.max(0, sourceEvents.length - events.length),
+    relationships: (analysis.relationships || []).slice(0, 60).map(item => ({
       fromEventId: item.fromEventId,
       toEventId: item.toEventId,
       type: item.type
     })),
     analysis: {
-      eventCount: analysis.analysis?.eventCount ?? events.length,
-      identifiedCharacters: analysis.analysis?.identifiedCharacters || [],
-      unresolvedEvents: analysis.analysis?.unresolvedEvents || [],
-      detectedIntents: analysis.analysis?.detectedIntents || [],
-      detectedEmotions: analysis.analysis?.detectedEmotions || [],
+      eventCount: analysis.analysis?.eventCount ?? sourceEvents.length,
+      identifiedCharacters: compactList(analysis.analysis?.identifiedCharacters, 12),
+      unresolvedEvents: compactList(analysis.analysis?.unresolvedEvents, 12),
+      detectedIntents: compactList(analysis.analysis?.detectedIntents, 12),
+      detectedEmotions: compactList(analysis.analysis?.detectedEmotions, 12),
       needsDeeperInterpretation: Boolean(analysis.analysis?.needsDeeperInterpretation)
     }
   };
