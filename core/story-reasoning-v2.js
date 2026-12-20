@@ -414,7 +414,13 @@ function makeEvent(unit, index, characters, previousEvents) {
     if (intent === "eat") return !/не\\s+(?:ест|съедает)/iu.test(unit);
     return true;
   });
-
+  const effectiveActionSequence = negated
+    ? actionSequence.filter(item => !["eating", "taking_object"].includes(item.action))
+    : actionSequence;
+  const effectiveTopLevelActions = negated
+    ? topLevelActions.filter(item => !["eating", "taking_object"].includes(item.action))
+    : topLevelActions;
+  const effectiveActions = [...new Set(effectiveActionSequence.map(item => item.action))];
   return {
     id: "event-" + (index + 1),
     index,
@@ -422,14 +428,10 @@ function makeEvent(unit, index, characters, previousEvents) {
     characterIds: participants,
     characterNames: participants.map(id => characters.find(character => character.id === id)?.name).filter(Boolean),
     ...actor,
-    actions: negated ? actions.filter(action => !["eating", "taking_object"].includes(action)) : actions,
-    action: actionSequence[0]?.action ?? "unspecified",
-    actionSequence: negated
-      ? actionSequence.filter(item => !["eating", "taking_object"].includes(item.action))
-      : actionSequence,
-    topLevelActions: negated
-      ? topLevelActions.filter(item => !["eating", "taking_object"].includes(item.action))
-      : topLevelActions,
+    actions: effectiveActions,
+    action: effectiveActionSequence[0]?.action ?? "unspecified",
+    actionSequence: effectiveActionSequence,
+    topLevelActions: effectiveTopLevelActions,
     targetCharacterId,
     resolvedReferences,
     embeddedPropositions,
