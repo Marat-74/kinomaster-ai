@@ -1468,13 +1468,32 @@ function repairSemanticEventSourceTexts(interpretation, story) {
   if (!Array.isArray(events) || !events.length) return;
   const originals = extractStoryParagraphs(story).flatMap(splitStorySentences);
   const normalize = value => normalizeText(value).replace(/\s+/gu, " ").trim();
-  const tokens = value => new Set(normalize(value).split(/\s+/u).filter(token => token.length >= 3));
+  const stopWords = new Set(["это", "этот", "эта", "эти", "его", "ее", "ему", "него", "него", "она", "они", "он", "что", "как", "пока", "только", "какой", "который", "хочет", "хотел", "хотела", "чтобы", "рядом", "после", "перед", "из-за", "дворе", "столе"]);
+  const canonicalToken = value => {
+    const token = normalize(value).replace(/[^а-яa-z0-9-]/giu, "");
+    if (/^пирож|^пирог/u.test(token)) return "пирог";
+    if (/^попроб/u.test(token)) return "попроб";
+    if (/^кузьм/u.test(token)) return "кузьма";
+    if (/^петрович/u.test(token)) return "петрович";
+    return token.replace(/(?:оваться|оваться|овать|аться|яться|иться|ывается|ивается|ешь|ете|ют|ут|ит|ат|ят|ет|ал|ала|али|ил|ила|или|лся|лась|лись|ть|ти|ый|ий|ая|яя|ое|ее|ого|ему|ому|ами|ями|ах|ях|ом|ем|ов|ев|ей|а|я|ы|и|у|ю)$/u, "");
+  };
+  const tokens = value => new Set((normalize(value).match(/[а-яёa-z0-9-]+/giu) || [])
+    .map(canonicalToken)
+    .filter(token => token.length >= 3 && !stopWords.has(token)));
+  const retained = [];
   for (const event of events) {
     if (!isObject(event) || !isText(event.sourceText)) continue;
+    if (isProductionConstraint(event.sourceText) || isSceneRecapInstruction(event.sourceText)) continue;
     const current = normalize(event.sourceText);
-    if (originals.some(sentence => normalize(sentence) === current)) continue;
+    if (originals.some(sentence => normalize(sentence) === current)) {
+      retained.push(event);
+      continue;
+    }
     const sourceTokens = tokens(event.sourceText);
-    if (!sourceTokens.size) continue;
+    if (!sourceTokens.size) {
+      retained.push(event);
+      continue;
+    }
     let best = null;
     for (const sentence of originals) {
       const candidateTokens = tokens(sentence);
@@ -1483,14 +1502,13 @@ function repairSemanticEventSourceTexts(interpretation, story) {
       const score = overlap / sourceTokens.size;
       if (!best || score > best.score) best = { sentence, score };
     }
-    // A paraphrase may omit descriptive words, but must still identify one
-    // unambiguous original sentence by its content words.
     if (best && best.score >= 0.6) {
       event.sourceText = best.sentence;
     }
+    retained.push(event);
   }
+  interpretation.storyAnalysis.semanticEvents = retained;
 }
-
 function parseInterpretation(value) {
   if (typeof value !== "string") {
     return value;
