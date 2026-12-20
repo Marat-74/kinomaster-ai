@@ -903,6 +903,10 @@ function repairScreenplaySemantics(interpretation, story, characters) {
       if (!actor && beat.dialogue?.length) {
         actor = selected.find(character => character.id === beat.dialogue[0].characterId) || null;
       }
+      if (!actor) {
+        const singleExplicitMention = findMentionedCharacters(text, selected);
+        if (singleExplicitMention.length === 1) actor = singleExplicitMention[0];
+      }
       if (actor) {
         lastActorId = actor.id;
         // Preserve the acting character and every explicitly named participant.
