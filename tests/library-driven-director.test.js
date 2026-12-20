@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createCharacter } from "../core/engine-contracts.js";
+import { analyzeStoryMeaning } from "../core/story-semantic-analyzer.js";
 
 import {
   LIBRARY_DRIVEN_DIRECTOR_VERSION,
@@ -1462,4 +1463,23 @@ test("repairs split dialogue, false scene beats and premature pie acquisition in
   assert.ok(result.screenplay.scenes.every(scene => scene.continuity.every(item => !/Кузьма держит второй пирожок/u.test(item.value))));
   assert.doesNotMatch(result.screenplay.metadata.analysis.conflict, /украл пирог|не дал/u);
   assert.doesNotMatch(result.screenplay.metadata.analysis.ending, /не смог попробовать|не дал/u);
+});
+
+
+test("semantic analysis preserves quoted sentences, action order and negative polarity", () => {
+  const story = [
+    "Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог.",
+    "Петрович: «Вот это пирог получился! Пусть пока остывает».",
+    "Из-за угла дома появляется Кузьма.",
+    "Он замечает пирог, останавливается и оглядывается по сторонам.",
+    "Пока не ворует и не ест пирог."
+  ].join("\n");
+  const analysis = analyzeStoryMeaning(story);
+
+  assert.equal(analysis.events[1].sourceText, "Петрович: «Вот это пирог получился! Пусть пока остывает».");
+  assert.ok(analysis.events[0].actions.some(action => action.id === "placement.put"));
+  assert.ok(analysis.events[2].actions.some(action => action.id === "movement.appear"));
+  assert.ok(analysis.events[3].actions.some(action => action.id === "perception.notice"));
+  assert.equal(analysis.events[4].negated, true);
+  assert.ok(analysis.events[4].actions.some(action => action.id === "consumption.eat"));
 });
