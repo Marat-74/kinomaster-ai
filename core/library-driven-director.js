@@ -1199,6 +1199,10 @@ function normalizeScreenplayForProduction(interpretation, targetDurationSeconds,
         beat.action,
         ...lines.map(line => line.text)
       ].filter(Boolean).join(" ");
+      const groundedEmotion = inferEmotion(cameraText);
+      if (groundedEmotion !== "neutral" || beat.emotion === "angry") {
+        beat.emotion = groundedEmotion;
+      }
       const inferred = inferCamera(cameraText, beat.type);
       const current = isObject(beat.camera) ? beat.camera : {};
       const currentIsStatic = !isText(current.movement) || current.movement === "static";
