@@ -191,3 +191,23 @@ test("builds a strict JSON schema for semantic event roles and modality", async 
   assert.ok(eventSchema.required.includes("embeddedNegation"));
   assert.ok(eventSchema.required.includes("unresolvedReferences"));
 });
+
+test("accepts a complete prompt within the raised input budget", async () => {
+  let called = false;
+  const interpreter = createWorkersAIStoryInterpreter({
+    binding: {
+      run: async () => {
+        called = true;
+        return { response: "{}" };
+      }
+    }
+  });
+
+  await interpreter({
+    system: "с".repeat(38000),
+    user: "полный сюжет",
+    responseFormat: { title: "Output" }
+  });
+
+  assert.equal(called, true);
+});
