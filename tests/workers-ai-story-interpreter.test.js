@@ -139,7 +139,7 @@ test("rejects oversized prompts before calling Workers AI", async () => {
 
   await assert.rejects(
     interpreter({
-      system: "с".repeat(36000),
+      system: "с".repeat(42002),
       user: "сюжет",
       responseFormat: { title: "Output" }
     }),
