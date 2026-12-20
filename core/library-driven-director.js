@@ -200,7 +200,7 @@ function splitParagraphIntoBeats(paragraph) {
 function inferEmotion(text) {
   const value = normalizeText(text);
   if (/(сме|радост|улыба|доволь|ура|весел)/.test(value)) return "happy";
-  if (/(зл|серд|крич|разозл|руг)/.test(value)) return "angry";
+  if (/(зл|серд|крич|разозл|руг|нахмур)/.test(value)) return "angry";
   if (/(испуг|страш|боится|дрож)/.test(value)) return "afraid";
   if (/(удив|неожидан|вдруг|изумл)/.test(value)) return "surprised";
   if (/(груст|печал|опускает голову|вздых)/.test(value)) return "sad";
@@ -1100,6 +1100,7 @@ function splitAndTrackSpatialBeats(interpretation, characters) {
           type: parts.length > 1 ? "action" : beat.type,
           description: part,
           action: part,
+          emotion: parts.length > 1 ? inferEmotion(part) : beat.emotion,
           characterIds: participants.length ? participants : (beat.characterIds || []),
           durationSeconds: partDuration ?? beat.durationSeconds,
           dialogue: [],
