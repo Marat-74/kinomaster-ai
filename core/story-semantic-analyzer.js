@@ -22,6 +22,13 @@ function splitSentences(text) {
     }
     if (quote !== null && char === quote) {
       quote = null;
+      const nextSentence = source.slice(index + 1).match(/^\s+([А-ЯЁ])/u);
+      if (/[.!?…]/u.test(source[index - 1] || "")
+        && (index + 1 >= source.length || nextSentence)) {
+        const sentence = source.slice(start, index + 1).trim();
+        if (sentence) result.push(sentence);
+        start = index + 1;
+      }
       continue;
     }
     if (quote === null && (char === '"' || char === "'")) {
