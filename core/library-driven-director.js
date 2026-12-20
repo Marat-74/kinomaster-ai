@@ -705,7 +705,7 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         lastActorId = actor.id;
         // Preserve the acting character and every explicitly named participant.
         // Replacing this list with only the actor dropped recipients from handoff shots.
-        const isHandoffOrDirectInteraction = /(?:переда|отда|протяг|вручи|пода[её]|дает|да[её]т|дарит)/iu
+        const isHandoffOrDirectInteraction = /(?:переда|отда|протян|вручи|пода[её]|дает|да[её]т|дарит|заметил|заметила|замечает|увидел|увидела|видит|обнаружил|обнаружила|обнаруживает|наш[её]л|нашла|находит|смотрит\\s+на|посмотрел\\s+на|посмотрела\\s+на|подош[её]л\\s+к|подошла\\s+к|позвал|позвала|догнал|догнала|поймал|поймала|схватил|схватила|обнял|обняла)/iu
           .test(normalizedBeatText);
         const explicitInteractionIds = isHandoffOrDirectInteraction
           ? findMentionedCharacters(text, selected).map(character => character.id)
