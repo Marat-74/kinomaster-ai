@@ -8,6 +8,7 @@ import {
   validateContinuity,
   buildShotContinuityContext
 } from "./continuity-engine.js";
+import { buildContinuityLedger } from "./continuity-state-ledger.js";
 
 export const SCREENPLAY_PRODUCTION_PLANNER_VERSION = "1.0";
 
@@ -144,7 +145,7 @@ function getBeatDescription(beat, sceneIndex, beatIndex) {
   return description;
 }
 
-function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex, previousBeat = null) {
+function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex, previousBeat = null, ledgerEntry = null) {
   if (!isObject(beat)) {
     throw new ScreenplayProductionPlannerError(
       "Every beat must be an object",
@@ -224,8 +225,9 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex, previo
       ...(Array.isArray(beat.continuity) ? beat.continuity : [])
     ],
     continuityContext,
-    stateBefore: isObject(beat.stateBefore) ? structuredClone(beat.stateBefore) : null,
-    stateAfter: isObject(beat.stateAfter) ? structuredClone(beat.stateAfter) : null,
+    stateBefore: ledgerEntry?.stateBefore ?? (isObject(beat.stateBefore) ? structuredClone(beat.stateBefore) : null),
+    stateAfter: ledgerEntry?.stateAfter ?? (isObject(beat.stateAfter) ? structuredClone(beat.stateAfter) : null),
+    continuityLedger: ledgerEntry ? structuredClone(ledgerEntry) : null,
     transition: isObject(beat.transition) ? structuredClone(beat.transition) : null,
     camera: normalizeCamera(beat.camera),
     durationSeconds,
@@ -252,6 +254,7 @@ export function planScreenplayProduction(input = {}) {
 
   const selectedIds = new Set(input.selectedCharacterIds);
   const plannedScenes = [];
+  const continuityLedger = buildContinuityLedger(input.screenplay.scenes);
 
   for (
     let sceneIndex = 0;
@@ -332,7 +335,8 @@ export function planScreenplayProduction(input = {}) {
           beatIndex + 1,
           sceneIndex,
           beatIndex,
-          beatIndex > 0 ? sourceScene.beats[beatIndex - 1] : null
+          beatIndex > 0 ? sourceScene.beats[beatIndex - 1] : null,
+          continuityLedger.scenes[sceneIndex][beatIndex]
         )
     );
 
@@ -395,6 +399,7 @@ export function planScreenplayProduction(input = {}) {
 
     scenes: plannedScenes,
     continuityReport,
+    continuityLedger,
 
     summary: {
       sceneCount: plannedScenes.length,
