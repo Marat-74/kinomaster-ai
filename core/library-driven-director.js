@@ -1249,7 +1249,7 @@ function ensureFallbackScenes(interpretation, story, characters, targetDurationS
         if (!sceneIds.includes(id)) sceneIds.push(id);
       }
     }
-    const joined = rawBeats.map(item => item.text).join(" ");
+    const joined = beats.map(beat => beat.description).filter(Boolean).join(" ");
     drafts.push({
       title: environment.location + " — сцена " + (drafts.length + 1),
       description: joined,
