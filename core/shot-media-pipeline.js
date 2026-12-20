@@ -23,25 +23,35 @@ function isObject(value) {
 }
 
 function buildCompactKeyframePrompt({ scene, shot, identityPrompt = "" }) {
-  const clean = value => String(value ?? "").replace(/\\s+/gu, " ").trim();
+  const clean = value => String(value ?? "").replace(/\s+/gu, " ").trim();
   const action = clean(shot.action || shot.shotDescription || shot.visualPrompt);
   const title = clean(scene.title);
+  const sceneContext = clean(scene.description).slice(0, 260);
   const emotion = clean(shot.emotion);
   const framing = clean(shot.camera?.framing);
+  const location = clean(shot.environment?.location || shot.continuityContext?.location);
+  const continuity = clean(shot.continuityContext?.prompt).slice(0, 360);
+  const visualDetails = Array.isArray(shot.environment?.visualDetails)
+    ? shot.environment.visualDetails.filter(Boolean).map(clean).slice(0, 4).join("; ")
+    : "";
   const identity = clean(identityPrompt).slice(0, 420);
   const fixed = "Сохранить внешность, одежду и пропорции героев по приложенным эталонным фото.";
   const compose = text => [
-    title ? `Сцена: ${title}.` : "",
-    `Действие: ${text}.`,
-    emotion ? `Эмоция: ${emotion}.` : "",
-    framing ? `План: ${framing}.` : "",
-    identity ? `Персонажи: ${identity}` : "",
+    title ? \`Сцена: \${title}.\` : "",
+    sceneContext ? \`Контекст сцены только для фона: \${sceneContext}.\` : "",
+    location ? \`ЗАКРЕПЛЁННОЕ МЕСТО ДЕЙСТВИЯ: \${location}. Не переносить героев в другое помещение или место.\` : "",
+    \`ГЛАВНОЕ ДЕЙСТВИЕ КАДРА — показать только это: \${text}.\`,
+    emotion ? \`Эмоция: \${emotion}.\` : "",
+    framing ? \`План: \${framing}.\` : "",
+    visualDetails ? \`Детали окружения: \${visualDetails}.\` : "",
+    continuity ? \`Непрерывность предыдущего действия: \${continuity}.\` : "",
+    identity ? \`Персонажи и их внешний вид: \${identity}\` : "",
     fixed
-  ].filter(Boolean).join("\\n");
+  ].filter(Boolean).join("\n");
   let prompt = compose(action);
   if (prompt.length > 2048) {
     const overhead = compose("").length;
-    const limit = Math.max(250, 2048 - overhead - 1);
+    const limit = Math.max(180, 2048 - overhead - 1);
     prompt = compose(action.slice(0, limit).trimEnd() + "…");
   }
   return prompt.slice(0, 2048);
