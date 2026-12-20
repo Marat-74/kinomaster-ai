@@ -1336,3 +1336,130 @@ test("bounds oversized character passports without changing stored library recor
   assert.equal(prompt.bundle.characterContext.characters[0].visualIdentity.appearanceDescription, originalAppearance);
   assert.ok(prompt.bundle.characterContext.characters[0].promptProfile.motionPrompt.length > 5000);
 });
+
+
+test("separates scene headings and production instructions from the Russian plot", () => {
+  const input = makeInput();
+  input.story = [
+    "Петрович и Кузьма: Пропавший пирог",
+    "",
+    "Сцена 1. Пирог во дворе",
+    "",
+    "Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог. Он поправляет тарелку, довольно потирает руки и осматривает угощение.",
+    "",
+    "Петрович: «Вот это пирог получился! Пусть пока остывает».",
+    "",
+    "Петрович отходит от стола, оставляя пирог во дворе.",
+    "",
+    "Сцена 2. Появление Кузьмы",
+    "",
+    "Из-за угла дома появляется Кузьма — белый гусёнок в коричневой клетчатой кепке и залатанном коричневом жилете.",
+    "",
+    "Он замечает пирог на столе, останавливается и оглядывается по сторонам. Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.",
+    "",
+    "Кузьма: «Ох, какой пирожок! Только попробую кусочек…»",
+    "",
+    "Кузьма подходит к столу и осторожно забирается на скамейку, чтобы дотянуться до пирога.",
+    "",
+    "Настройки: русский язык, вертикальный формат 9:16. Действие обеих сцен происходит только во дворе возле дома. Использовать персонажей из библиотеки. В первой сцене Петрович ставит пирог на стол. Во второй сцене Кузьма замечает пирог и забирается на скамейку. Пока не ворует и не ест пирог."
+  ].join("\n");
+
+  const prompt = buildLibraryDrivenDirectorPrompt(input);
+  const payload = JSON.parse(prompt.user);
+
+  assert.doesNotMatch(payload.story, /Сцена 1|Сцена 2|Настройки:|Пока не ворует|В первой сцене|Во второй сцене/u);
+  assert.match(JSON.stringify(payload.productionConstraintChecklist), /русский язык/u);
+  assert.match(JSON.stringify(payload.productionConstraintChecklist), /Пока не ворует и не ест пирог/u);
+
+  const placement = prompt.sourceSemanticAnalysis.events.find(event => /ставит на деревянный стол/u.test(event.sourceText));
+  assert.ok(placement);
+  assert.match(placement.sourceText, /^Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог\.$/u);
+  assert.ok(placement.actions.some(action => action.id === "placement.put"));
+
+  const quotedLine = prompt.sourceSemanticAnalysis.events.find(event => event.sourceText.startsWith("Петрович:"));
+  assert.ok(quotedLine);
+  assert.match(quotedLine.sourceText, /Вот это пирог получился! Пусть пока остывает/u);
+
+  const negativeInstruction = prompt.sourceSemanticAnalysis.events.find(event => /не ворует и не ест/u.test(event.sourceText));
+  assert.equal(negativeInstruction, undefined);
+});
+
+test("repairs split dialogue, false scene beats and premature pie acquisition in the supplied story", async () => {
+  const input = makeInput();
+  input.targetDurationSeconds = 60;
+  input.story = [
+    "Петрович и Кузьма: Пропавший пирог",
+    "",
+    "Сцена 1. Пирог во дворе",
+    "",
+    "Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог. Он поправляет тарелку, довольно потирает руки и осматривает угощение.",
+    "",
+    "Петрович: «Вот это пирог получился! Пусть пока остывает».",
+    "",
+    "Петрович отходит от стола, оставляя пирог во дворе.",
+    "",
+    "Сцена 2. Появление Кузьмы",
+    "",
+    "Из-за угла дома появляется Кузьма — белый гусёнок в коричневой клетчатой кепке и залатанном коричневом жилете.",
+    "",
+    "Он замечает пирог на столе, останавливается и оглядывается по сторонам. Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.",
+    "",
+    "Кузьма: «Ох, какой пирожок! Только попробую кусочек…»",
+    "",
+    "Кузьма подходит к столу и осторожно забирается на скамейку, чтобы дотянуться до пирога.",
+    "",
+    "Настройки: русский язык, вертикальный формат 9:16. Действие обеих сцен происходит только во дворе возле дома. Использовать персонажей из библиотеки. В первой сцене Петрович ставит пирог на стол. Во второй сцене Кузьма замечает пирог и забирается на скамейку. Пока не ворует и не ест пирог."
+  ].join("\n");
+  const [petrovich, kuzma] = input.characters;
+  const interpretation = makeInterpretation(input);
+  interpretation.storyAnalysis.conflict = "Кузьма украл пирог, но Петрович его не дал.";
+  interpretation.storyAnalysis.ending = "Кузьма не смог попробовать пирог, но Петрович его не дал.";
+  interpretation.scenes = [{
+    title: "Двор и огород — эпизод 1",
+    description: "Сцена 1. Пирог во дворе Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог.",
+    characterIds: [petrovich.id, kuzma.id],
+    durationSeconds: 60,
+    environment: { location: "Во дворе" },
+    beats: [
+      { type: "action", description: "Сцена 1.", action: "Сцена 1.", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Пирог во дворе", action: "Пирог во дворе", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог.", action: "Во дворе возле дома Петрович ставит на деревянный стол свежий румяный пирог.", characterIds: [petrovich.id, kuzma.id], emotion: "angry", durationSeconds: 3, dialogue: [] },
+      { type: "action", description: "Он поправляет тарелку, довольно потирает руки и осматривает угощение.", action: "Он поправляет тарелку, довольно потирает руки и осматривает угощение.", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 3, dialogue: [] },
+      { type: "action", description: "Петрович: «Вот это пирог получился!", action: "Петрович: «Вот это пирог получился!", characterIds: [petrovich.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Пусть пока остывает».", action: "Пусть пока остывает».", characterIds: [petrovich.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Петрович отходит от стола, оставляя пирог во дворе.", action: "Петрович отходит от стола, оставляя пирог во дворе.", characterIds: [petrovich.id], emotion: "neutral", durationSeconds: 3, dialogue: [] },
+      { type: "action", description: "Сцена 2.", action: "Сцена 2.", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Появление Кузьмы", action: "Появление Кузьмы", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Из-за угла дома появляется Кузьма — белый гусёнок в коричневой клетчатой кепке и залатанном коричневом жилете.", action: "Из-за угла дома появляется Кузьма — белый гусёнок в коричневой клетчатой кепке и залатанном коричневом жилете.", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 3, dialogue: [] },
+      { type: "reaction", description: "Он замечает пирог на столе, останавливается и оглядывается по сторонам.", action: "Он замечает пирог на столе, останавливается и оглядывается по сторонам.", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 3, dialogue: [] },
+      { type: "reaction", description: "Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.", action: "Убедившись, что Петровича рядом нет, Кузьма хитро улыбается.", characterIds: [petrovich.id, kuzma.id], emotion: "happy", durationSeconds: 3, dialogue: [] },
+      { type: "action", description: "Кузьма: «Ох, какой пирожок!", action: "Кузьма: «Ох, какой пирожок!", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Только попробую кусочек…", action: "Только попробую кусочек…", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "»", action: "»", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Кузьма подходит к столу и осторожно забирается на скамейку, чтобы дотянуться до пирога.", action: "Кузьма подходит к столу и осторожно забирается на скамейку, чтобы дотянуться до пирога.", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 4, dialogue: [] },
+      { type: "action", description: "Настройки: русский язык, вертикальный формат 9:16.", action: "Настройки: русский язык, вертикальный формат 9:16.", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Действие обеих сцен происходит только во дворе возле дома.", action: "Действие обеих сцен происходит только во дворе возле дома.", characterIds: [petrovich.id, kuzma.id], emotion: "angry", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Использовать персонажей из библиотеки.", action: "Использовать персонажей из библиотеки.", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "В первой сцене Петрович ставит пирог на стол.", action: "В первой сцене Петрович ставит пирог на стол.", characterIds: [petrovich.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Во второй сцене Кузьма замечает пирог и забирается на скамейку.", action: "Во второй сцене Кузьма замечает пирог и забирается на скамейку.", characterIds: [kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] },
+      { type: "action", description: "Пока не ворует и не ест пирог.", action: "Пока не ворует и не ест пирог.", characterIds: [petrovich.id, kuzma.id], emotion: "neutral", durationSeconds: 2, dialogue: [] }
+    ],
+    continuity: [{ type: "object_state", description: "Пирожок", value: "Кузьма держит второй пирожок; после захвата пирожок перемещается вместе с ним." }]
+  }];
+
+  const result = await directLibraryStory(input, async () => interpretation);
+  const beats = result.screenplay.scenes.flatMap(scene => scene.beats);
+  const allText = beats.map(beat => [beat.description, beat.action].join(" ")).join(" ");
+
+  assert.doesNotMatch(allText, /Сцена 1\.|Сцена 2\.|Пирог во дворе|Появление Кузьмы|Настройки:|Действие обеих сцен|Использовать персонажей|Пока не ворует|В первой сцене|Во второй сцене/u);
+  assert.equal(beats.filter(beat => beat.dialogue?.length).length, 2);
+  const petrovichLine = beats.find(beat => beat.dialogue?.some(line => line.characterId === petrovich.id));
+  const kuzmaLine = beats.find(beat => beat.dialogue?.some(line => line.characterId === kuzma.id));
+  assert.equal(petrovichLine.dialogue[0].text, "Вот это пирог получился! Пусть пока остывает");
+  assert.equal(kuzmaLine.dialogue[0].text, "Ох, какой пирожок! Только попробую кусочек…");
+  assert.deepEqual(beats.find(beat => /Он замечает пирог/u.test(beat.description)).characterIds, [kuzma.id]);
+  assert.equal(beats.find(beat => /ставит на деревянный стол/u.test(beat.description)).emotion, "neutral");
+  assert.ok(result.screenplay.scenes.every(scene => scene.continuity.every(item => !/Кузьма держит второй пирожок/u.test(item.value))));
+  assert.doesNotMatch(result.screenplay.metadata.analysis.conflict, /украл пирог|не дал/u);
+  assert.doesNotMatch(result.screenplay.metadata.analysis.ending, /не смог попробовать|не дал/u);
+});
