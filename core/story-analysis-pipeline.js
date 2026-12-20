@@ -65,13 +65,25 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
   // is a supporting hint, so bound its size instead of duplicating every
   // low-level parser detail in the model context.
   const MAX_PROMPT_EVENTS = 60;
-  const compactText = (value, limit = 100) =>
-    typeof value === "string" ? value.slice(0, limit) : value ?? null;
+  const compactText = (value, limit = 100) => {
+    if (typeof value === "string") return value.slice(0, limit);
+    if (value === null || value === undefined) return null;
+    if (typeof value === "object") {
+      try { return JSON.stringify(value).slice(0, limit); }
+      catch { return "[объект]"; }
+    }
+    return value;
+  };
   const compactList = (value, limit = 4) =>
     (Array.isArray(value) ? value : []).slice(0, limit).map(item =>
-      typeof item === "string" ? compactText(item, 100) : item
+      compactText(item, 100)
     );
-  const events = sourceEvents.slice(0, MAX_PROMPT_EVENTS).map(event => {
+  // Keep the opening and ending events when a very long story exceeds the
+  // hint budget. The full story is still passed unchanged in directorUser.story.
+  const selectedEvents = sourceEvents.length <= MAX_PROMPT_EVENTS
+    ? sourceEvents
+    : [...sourceEvents.slice(0, 45), ...sourceEvents.slice(-(MAX_PROMPT_EVENTS - 45))];
+  const events = selectedEvents.map(event => {
     const legacy = legacyEvents.get(event.index + 1) || {};
     return {
       id: event.id,
