@@ -211,7 +211,8 @@ function buildShot(beat, scene, sceneId, sequence, sceneIndex, beatIndex, previo
     `Окружение: ${JSON.stringify(shotEnvironment)}`,
     "Сохранять утверждённый внешний вид персонажей и непрерывность сцены.",
     "Не добавлять события, которых нет в сценарии.",
-    continuityContext.prompt
+    continuityContext.prompt,
+    ledgerEntry?.prompt
   ].filter(Boolean).join("\n");
 
   return {
