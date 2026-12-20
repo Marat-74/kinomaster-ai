@@ -841,8 +841,10 @@ function repairScreenplaySemantics(interpretation, story, characters) {
   const findSubjectCharacter = (text) => selected.find(character => {
     const first = normalizeText(character.name).split(" ")[0];
     if (first.length < 3) return false;
-    return new RegExp("(^|[.!?;,]\\s*|\\bи\\s+)" + first + "(?=\\s+(?:[а-яё]+))", "u")
-      .test(normalizeText(text));
+    const normalized = normalizeText(text);
+    const explicitSubject = new RegExp("(^|[.!?;,]\\s*|\\bи\\s+)" + first + "(?=\\s+(?:[а-яё]+))", "u");
+    const postVerbalSubject = new RegExp("\\b(?:появляется|появился|появилась|появились|выходит|вышел|вышла|возникает|показывается)\\s+" + first + "(?=\\s|$)", "u");
+    return explicitSubject.test(normalized) || postVerbalSubject.test(normalized);
   });
   const cleanAttribution = (text) => String(text || "")
     .replace(/\s*[—–-]\s*(?:сказал[аои]?|ответил[аои]?|спросил[аои]?|крикнул[аои]?|возмутилс[яь]|рассмеялс[яь]|улыбнулс[яь]|добавил[аои]?|прошептал[аои]?|произн[её]с[аои]?|воскликнул[аои]?|буркнул[аои]?|пробормотал[аои]?|усмехнулс[яь]|хмыкнул[аои]?|заорал[аои]?|сме[её]тся|сердится)\s+(?:Петрович|Кузьма)\s*[.!?…]*$/iu, "")
