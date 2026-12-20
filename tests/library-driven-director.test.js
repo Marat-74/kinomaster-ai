@@ -1211,7 +1211,7 @@ test("keeps outdoor action outside when a curtain or house window is mentioned",
   ];
   const result = await directLibraryStory(input, async () => interpretation);
   const outdoorBeat = result.screenplay.scenes.flatMap(scene => scene.beats)
-    .find(beat => /отодвигает занавеску/u.test(beat.description || ""));
+    .find(beat => /отодвинул занавеску/u.test(beat.description || ""));
   assert.ok(outdoorBeat, "the curtain action must remain in the screenplay");
   assert.equal(outdoorBeat.environment.location, "Во дворе");
   const discoveryBeat = result.screenplay.scenes.flatMap(scene => scene.beats)
