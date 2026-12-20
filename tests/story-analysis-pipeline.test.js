@@ -400,3 +400,34 @@ test("bounds semantic hints for long stories while preserving the complete sourc
   assert.equal(user.semanticAnalysis.events.at(-1).sequence, 75);
   assert.deepEqual(user.semanticAnalysis.events.map(event => event.sequence), Array.from({ length: 75 }, (_, index) => index + 1));
 });
+
+
+test("keeps two- and four-scene story payloads within the message context budget", () => {
+  const scenes = [
+    "Петрович ставит пирог на стол во дворе.",
+    "Кузьма замечает пирог и подходит к столу.",
+    "Кузьма забирается на скамейку и берёт кусочек.",
+    "Петрович замечает пропажу и зовёт Кузьму."
+  ];
+
+  for (const sceneCount of [2, 4]) {
+    const input = {
+      ...makeInput(),
+      story: scenes.slice(0, sceneCount).join(" "),
+      targetDurationSeconds: 60
+    };
+    const prompt = buildStoryAnalysisPipelinePrompt(input);
+    const estimatedMessageTokens = Math.ceil(
+      (prompt.system.length + prompt.user.length) / 2
+    );
+    const user = JSON.parse(prompt.user);
+
+    assert.equal(prompt.semanticAnalysis.events.length, sceneCount);
+    assert.equal(user.semanticAnalysis.events.length, sceneCount);
+    assert.equal(user.semanticAnalysis.omittedEventCount, 0);
+    assert.ok(
+      estimatedMessageTokens <= 20000,
+      `${sceneCount} scenes estimated at ${estimatedMessageTokens} message tokens`
+    );
+  }
+});
