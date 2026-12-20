@@ -11,7 +11,7 @@ export class StoryReasoningError extends Error {
 
 const ACTION_RULES = [
   ["running", /\b(?:runs?|running|ran)|(?:бежит|бегут|побежал|побежала|убегает|убегают|убежал|убежала)/iu],
-  ["walking", /\b(?:walks?|walking|walked)|(?:ид[её]т|идут|шагает|шагают|подош[её]л|подошла|подходят|подходит)/iu],
+  ["walking", /\b(?:walks?|walking|walked)|(?:ид[её]т|идут|шагает|шагают)/iu],
   ["sitting", /\b(?:sits?|sitting|sat)|(?:сидит|сидят|сел|села|уселся|уселась)/iu],
   ["eating", /\b(?:eats?|eating|ate)|(?:ест|едят|поедает|съел|съела|кушает)/iu],
   ["feeding", /(?:кормит|кормят|покормил|покормила|покормили|накормил|накормил[аи]?|покормит|накормит)/iu],
