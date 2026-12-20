@@ -705,10 +705,12 @@ function repairScreenplaySemantics(interpretation, story, characters) {
         lastActorId = actor.id;
         // Preserve the acting character and every explicitly named participant.
         // Replacing this list with only the actor dropped recipients from handoff shots.
-        const participantIds = [
-          actor.id,
-          ...findMentionedCharacters(text, selected).map(character => character.id)
-        ];
+        const isHandoffOrDirectInteraction = /(?:переда|отда|протяг|вручи|пода[её]|дает|да[её]т|дарит)/iu
+          .test(normalizedBeatText);
+        const explicitInteractionIds = isHandoffOrDirectInteraction
+          ? findMentionedCharacters(text, selected).map(character => character.id)
+          : [];
+        const participantIds = [actor.id, ...explicitInteractionIds];
         for (const line of beat.dialogue || []) {
           const speaker = selected.find(character => character.id === line.characterId);
           if (speaker) participantIds.push(speaker.id);
