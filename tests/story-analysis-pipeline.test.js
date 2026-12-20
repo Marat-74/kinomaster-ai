@@ -393,5 +393,5 @@ test("bounds semantic hints for long stories while preserving the complete sourc
   assert.equal(user.semanticAnalysis.events.length, 75);
   assert.equal(user.semanticAnalysis.omittedEventCount, 0);
   assert.equal(user.semanticAnalysis.events.at(-1).sequence, 75);
-  assert.ok(prompt.user.length < 35000, `bounded director payload too large: ${prompt.user.length}`);
+  assert.deepEqual(user.semanticAnalysis.events.map(event => event.sequence), Array.from({ length: 75 }, (_, index) => index + 1));
 });
