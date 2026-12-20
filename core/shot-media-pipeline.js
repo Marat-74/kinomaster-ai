@@ -37,15 +37,15 @@ function buildCompactKeyframePrompt({ scene, shot, identityPrompt = "" }) {
   const identity = clean(identityPrompt).slice(0, 420);
   const fixed = "Сохранить внешность, одежду и пропорции героев по приложенным эталонным фото.";
   const compose = text => [
-    title ? \`Сцена: \${title}.\` : "",
-    sceneContext ? \`Контекст сцены только для фона: \${sceneContext}.\` : "",
-    location ? \`ЗАКРЕПЛЁННОЕ МЕСТО ДЕЙСТВИЯ: \${location}. Не переносить героев в другое помещение или место.\` : "",
-    \`ГЛАВНОЕ ДЕЙСТВИЕ КАДРА — показать только это: \${text}.\`,
-    emotion ? \`Эмоция: \${emotion}.\` : "",
-    framing ? \`План: \${framing}.\` : "",
-    visualDetails ? \`Детали окружения: \${visualDetails}.\` : "",
-    continuity ? \`Непрерывность предыдущего действия: \${continuity}.\` : "",
-    identity ? \`Персонажи и их внешний вид: \${identity}\` : "",
+    title ? "Сцена: " + title + "." : "",
+    sceneContext ? "Контекст сцены только для фона: " + sceneContext + "." : "",
+    location ? "ЗАКРЕПЛЁННОЕ МЕСТО ДЕЙСТВИЯ: " + location + ". Не переносить героев в другое помещение или место." : "",
+    "ГЛАВНОЕ ДЕЙСТВИЕ КАДРА — показать только это: " + text + ".",
+    emotion ? "Эмоция: " + emotion + "." : "",
+    framing ? "План: " + framing + "." : "",
+    visualDetails ? "Детали окружения: " + visualDetails + "." : "",
+    continuity ? "Непрерывность предыдущего действия: " + continuity + "." : "",
+    identity ? "Персонажи и их внешний вид: " + identity : "",
     fixed
   ].filter(Boolean).join("\n");
   let prompt = compose(action);
