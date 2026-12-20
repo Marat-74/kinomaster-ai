@@ -12,20 +12,34 @@ function snapshot(jobId = "job-1") {
     sourceStory: "Петрович и Кузьма делят пирожок.",
     projectSettings: { targetDurationSeconds: 60, aspectRatio: "9:16" },
     project: { id: "project-1", title: "Тестовый мультфильм" },
-    screenplay: { scenes: [{ id: "scene-1" }] },
+    screenplay: {
+      scenes: [{
+        id: "source-scene-1",
+        beats: [{ id: "beat-1", action: "Кузьма подходит к столу." }]
+      }]
+    },
     semanticAnalysis: { version: "2.1" },
     productionPlan: {
       projectId: "project-1",
-      scenes: [{ id: "scene-1", sequence: 1, shots: [{ id: "shot-1", shotDescription: "Герои у стола" }] }]
+      scenes: [{
+        id: "planned_scene_1",
+        sequence: 1,
+        shots: [{
+          id: "shot-1",
+          sourceBeatId: "beat-1",
+          shotDescription: "Герои у стола"
+        }]
+      }]
     },
     directorNotes: ["Сохранять непрерывность."]
   };
 }
 
-test("archive validation accepts a complete production plan", () => {
+test("archive validation accepts a complete production plan and screenplay beat link", () => {
   const projects = validateProjectSnapshots({ projects: [snapshot()] });
   assert.equal(projects.length, 1);
-  assert.equal(projects[0].productionPlan.scenes[0].shots[0].id, "shot-1");
+  assert.equal(projects[0].productionPlan.scenes[0].id, "planned_scene_1");
+  assert.equal(projects[0].productionPlan.scenes[0].shots[0].sourceBeatId, "beat-1");
 });
 
 test("archive validation accepts legacy archives without project snapshots", () => {
@@ -41,6 +55,21 @@ test("archive validation rejects incomplete or malformed production plans", () =
     () => validateProjectSnapshots({ projects: [{ ...snapshot(), productionPlan: { scenes: [{}] } }] }),
     /повреждена сцена/i
   );
+});
+
+test("archive validation rejects a shot linked to a missing screenplay beat", () => {
+  const broken = snapshot();
+  broken.productionPlan.scenes[0].shots[0].sourceBeatId = "beat-missing";
+  assert.throws(
+    () => validateProjectSnapshots({ projects: [broken] }),
+    /отсутствующее событие сценария/i
+  );
+});
+
+test("archive validation allows older shots without sourceBeatId", () => {
+  const legacy = snapshot();
+  delete legacy.productionPlan.scenes[0].shots[0].sourceBeatId;
+  assert.equal(validateProjectSnapshots({ projects: [legacy] }).length, 1);
 });
 
 test("archive validation rejects duplicate project job IDs", () => {
@@ -73,19 +102,24 @@ test("full screenplay survives JSON export/import round trip without losing prod
     screenplay: {
       title: "Пирожок для Кузьмы",
       scenes: [{
-        id: "scene-1",
-        location: "Кухня",
-        action: "Пирожки лежат на столе; Кузьма осторожно приближается.",
-        dialogue: [{ characterId: "kuzma", text: "Я только посмотрю!" }]
+        id: "source-scene-1",
+        title: "Кухня",
+        description: "Пирожки лежат на столе; Кузьма осторожно приближается.",
+        beats: [{
+          id: "beat-1",
+          action: "Кузьма делает шаг к столу.",
+          dialogue: [{ characterId: "kuzma", text: "Я только посмотрю!" }]
+        }]
       }]
     },
     productionPlan: {
       projectId: "project-1",
       scenes: [{
-        id: "scene-1",
+        id: "planned_scene_1",
         sequence: 1,
         shots: [{
           id: "shot-1",
+          sourceBeatId: "beat-1",
           shotDescription: "Общий план кухни, пирожки на столе.",
           action: "Кузьма делает шаг к столу.",
           dialogue: [{ characterId: "kuzma", text: "Я только посмотрю!" }],
@@ -106,4 +140,5 @@ test("full screenplay survives JSON export/import round trip without losing prod
   assert.deepEqual(restored.productionPlan, original.productionPlan);
   assert.deepEqual(restored.directorNotes, original.directorNotes);
   assert.equal(restored.productionPlan.scenes[0].shots[0].dialogue[0].text, "Я только посмотрю!");
+  assert.equal(restored.productionPlan.scenes[0].shots[0].sourceBeatId, restored.screenplay.scenes[0].beats[0].id);
 });
