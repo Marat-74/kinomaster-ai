@@ -83,28 +83,29 @@ function compactSemanticAnalysisForPrompt(analysis, legacyAnalysis = {}) {
     return {
       id: event.id,
       sequence: event.index + 1,
+      sourceText: event.text,
+      characterIds: event.characterIds || [],
+      characterNames: event.characterNames || [],
       actorCharacterId: event.actorCharacterId ?? null,
-      actorName: compactText(event.actorName),
+      actorName: event.actorName ?? null,
       actorAmbiguous: Boolean(event.actorAmbiguous),
-      characterIds: compactList(event.characterIds),
-      action: compactText(event.action) ?? "unspecified",
-      actionSequence: (event.actionSequence || []).map(item => ({
-        action: compactText(item.action),
-        object: compactText(item.object ?? item.target)
-      })),
+      actions: event.actions || [],
+      action: event.action ?? "unspecified",
+      actionSequence: event.actionSequence || [],
+      topLevelActions: event.topLevelActions || [],
       targetCharacterId: event.targetCharacterId ?? null,
-      resolvedReferences: (event.resolvedReferences || []).map(reference => ({
-        pronoun: compactText(reference.pronoun),
-        referent: compactText(reference.referent),
-        characterId: reference.characterId ?? null
-      })),
-      emotion: compactText(event.emotion),
-      intents: compactList(event.intents),
+      resolvedReferences: event.resolvedReferences || [],
+      embeddedPropositions: event.embeddedPropositions || [],
+      spatialReferences: event.spatialReferences || [],
+      lastMentionedCharacterId: event.lastMentionedCharacterId ?? null,
+      emotion: event.emotion ?? null,
+      intents: event.intents || [],
+      causalMarkers: event.causalMarkers || [],
+      temporalMarkers: event.temporalMarkers || [],
+      hasUnresolvedPronoun: Boolean(event.hasUnresolvedPronoun),
       negated: Boolean(legacy.negated),
       embeddedNegation: Boolean(legacy.embeddedNegation),
-      modality: legacy.modality ?? "asserted",
-      temporalMarkers: compactList(event.temporalMarkers),
-      causalMarkers: compactList(event.causalMarkers)
+      modality: legacy.modality ?? "asserted"
     };
   });
 
