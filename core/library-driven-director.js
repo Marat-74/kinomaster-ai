@@ -1535,7 +1535,7 @@ export function buildLibraryDrivenDirectorPrompt(input = {}) {
   const characters = bundle.characterContext.characters;
   // The model receives plot-only text. Structural headings, production settings,
   // recap notes and explicit exclusions remain in a separate requirements list.
-  const plotStory = extractStoryParagraphs(bundle.story).join("\\n\\n");
+  const plotStory = extractStoryParagraphs(bundle.story).join("\n\n");
 
   // The language model needs descriptive character identity, not image payloads,
   // file references or binary assets. Those remain in the production bundle.
